@@ -18,14 +18,14 @@ const manifest = {
 };
 
 test('plugin preflight checks the manifest and entry without running plugin code or registering it', (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'orrery-test-plugin-inspect-'));
+  const directory = mkdtempSync(join(tmpdir(), 'baryc-test-plugin-inspect-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const name = '-plugin with spaces.json';
   const path = join(directory, name);
   const marker = join(directory, 'executed');
   const registration = join(directory, 'external-plugins.json');
   const inspect = () => spawnSync(process.execPath, [script, name], {
-    cwd: directory, encoding: 'utf8', env: { ...process.env, ORRERY_HOME: directory },
+    cwd: directory, encoding: 'utf8', env: { ...process.env, BARYC_HOME: directory },
   });
 
   writeFileSync(path, JSON.stringify(manifest));

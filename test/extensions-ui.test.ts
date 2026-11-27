@@ -72,7 +72,7 @@ test('extensions ui: an older skill-list response cannot replace the post-instal
 });
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 
 test('extensions ui in the page: open from the sidebar, install an app skill, overwrite after confirming, refusals, keyboard, 375 px', { skip, timeout: 120_000 }, async () => {
   const { home, shared } = fixtureHome(realpathSync(tempDir()));

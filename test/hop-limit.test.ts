@@ -111,14 +111,14 @@ test('hop 1: a new database and a migrated v6 database both default to 6; hop 6 
 // A Windows restart checks the registry, hubs directory, and existing key in separate PowerShell calls, each up to 8 s.
 const CLI_START_TIMEOUT_MS = 30_000;
 
-/** `node src/main.ts` (what `npm start` runs) with its own temp data and the given ORRERY_MAX_HOPS. */
+/** `node src/main.ts` (what `npm start` runs) with its own temp data and the given BARYC_MAX_HOPS. */
 async function spawnHub(dir: string, maxHops: string) {
   const home = join(dir, 'home');
   const registry = join(dir, 'registry');
   const child = spawn(process.execPath, ['src/main.ts'], {
     cwd: REPO_ROOT,
-    env: { ...process.env, ORRERY_PORT: '0', ORRERY_HOME: home, ORRERY_DB: join(dir, 'h.db'), ORRERY_REGISTRY: registry,
-      ORRERY_MAX_HOPS: maxHops, ORRERY_API_TOKEN: TEST_TOKEN },
+    env: { ...process.env, BARYC_PORT: '0', BARYC_HOME: home, BARYC_DB: join(dir, 'h.db'), BARYC_REGISTRY: registry,
+      BARYC_MAX_HOPS: maxHops, BARYC_API_TOKEN: TEST_TOKEN },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stdout = '';
@@ -154,10 +154,10 @@ async function spawnHub(dir: string, maxHops: string) {
 }
 
 test('hop 2: a CLI startup error reports the exit and stderr', async () => {
-  await assert.rejects(spawnHub(tempDir(), 'invalid'), /test Hub exited with code 1 before ready[\s\S]*stderr:[\s\S]*ORRERY_MAX_HOPS/);
+  await assert.rejects(spawnHub(tempDir(), 'invalid'), /test Hub exited with code 1 before ready[\s\S]*stderr:[\s\S]*BARYC_MAX_HOPS/);
 });
 
-test('hop 2: ORRERY_MAX_HOPS applies until a value is saved; after a restart with the same variable the saved value wins', async () => {
+test('hop 2: BARYC_MAX_HOPS applies until a value is saved; after a restart with the same variable the saved value wins', async () => {
   const dir = tempDir();
   const first = await spawnHub(dir, '3');
   try {
@@ -380,7 +380,7 @@ test('hop 7: a malformed saved value stops the Hub from starting, naming the set
   // Nor does a start-up value that is no safe integer become one.
   const mem = new Store(':memory:');
   try {
-    assert.throws(() => new Hub({ store: mem, nativeAdapters: {}, limits: { maxHops: 2 ** 53 } }), /ORRERY_MAX_HOPS/);
+    assert.throws(() => new Hub({ store: mem, nativeAdapters: {}, limits: { maxHops: 2 ** 53 } }), /BARYC_MAX_HOPS/);
   } finally {
     mem.close();
   }
@@ -420,7 +420,7 @@ test('hop 9: the MCP tool list is unchanged, and message text cannot change the 
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     const res = await fetch(app.url + '/mcp', {
       method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret },
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret },
     });
     const { tools } = (await res.json()).result;
     assert.ok(['list_agents', 'send_message', 'read_messages', 'ack_messages'].every((name) => tools.some((t: any) => t.name === name)));

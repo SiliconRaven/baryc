@@ -1,20 +1,20 @@
 // Collaboration MCP tools over Streamable HTTP (stateless). Every tool is scoped to the caller's cluster.
 // Caller kinds, checked in this order (docs/native-mode.md, "身份认证"); every one needs the bridge secret:
-//   1. x-orrery-bridge: <secret> + x-orrery-session: <session id> (+ x-orrery-harness: <h>, default claude): a native
-//      member whose bridge names its session: Claude via the orrery bridge, DeepSeek Harness via its plugin.
-//   2. x-orrery-bridge: <secret>, thread id in each tools/call's _meta.threadId: a native Codex member.
-//   3. x-orrery-bridge: <secret> + x-orrery-harness: antigravity, no session header: a native Antigravity member, named
-//      by the hook-signed `orreryCaller` argument of each tools/call (./antigravity.ts). Only this caller's arguments
+//   1. x-baryc-bridge: <secret> + x-baryc-session: <session id> (+ x-baryc-harness: <h>, default claude): a native
+//      member whose bridge names its session: Claude via the baryc bridge, DeepSeek Harness via its plugin.
+//   2. x-baryc-bridge: <secret>, thread id in each tools/call's _meta.threadId: a native Codex member.
+//   3. x-baryc-bridge: <secret> + x-baryc-harness: antigravity, no session header: a native Antigravity member, named
+//      by the hook-signed `barycCaller` argument of each tools/call (./antigravity.ts). Only this caller's arguments
 //      are ever read for identity.
-//   4. The same bridge secret + x-orrery-harness: kimi: the runtime names its session in each call's
+//   4. The same bridge secret + x-baryc-harness: kimi: the runtime names its session in each call's
 //      _meta["kimi/sessionId"]; without it, Kimi is nobody (docs/adapters/kimi.md).
-//   5. The same bridge secret + x-orrery-harness: zcode: the runtime names its session in each call's _meta
+//   5. The same bridge secret + x-baryc-harness: zcode: the runtime names its session in each call's _meta
 //      (root_session_id ?? session_id, ./zcode.ts). Only this caller gets wait_for_messages (docs/adapters/zcode.md).
-//   6. A session header from a bridge of a harness on the background-wait route (x-orrery-harness: workbuddy): the
+//   6. A session header from a bridge of a harness on the background-wait route (x-baryc-harness: workbuddy): the
 //      bridge took the id from CODEBUDDY_SESSION_ID or else its WorkBuddy.exe parent's --session-id, never from tool
 //      arguments. Its callers also get wait_for_messages (docs/adapters/workbuddy.md).
-//   7. The same bridge secret + x-orrery-harness: qoder (its plugin's MCP relay): each call's
-//      _meta["com.qoder/turnContext"].sessionId, nothing else, not even x-orrery-session (./qoder.ts, docs/adapters/qoder.md).
+//   7. The same bridge secret + x-baryc-harness: qoder (its plugin's MCP relay): each call's
+//      _meta["com.qoder/turnContext"].sessionId, nothing else, not even x-baryc-session (./qoder.ts, docs/adapters/qoder.md).
 // Any other harness without a session header is nobody, never the Codex path.
 // A missing or wrong secret is 401; an Authorization header names nobody (there are no member tokens). A conversation that is no native member gets an empty list_agents and an error from the
 // other tools, and writes nothing. Identity is checked when the request arrives and again when each tool runs:
@@ -55,20 +55,20 @@ const fail = (e: unknown) => ({
 });
 
 type ToolError = ReturnType<typeof fail>;
-const NOT_MEMBER = fail(new Error('这个对话还不是任何 orrery 集群的成员'));
+const NOT_MEMBER = fail(new Error('这个对话还不是任何 baryc 集群的成员'));
 // A hidden membership (docs/cluster-members.md「隐身」): every tool, reading ones too, answers this and does nothing.
 const HIDDEN = fail(new Error(HIDDEN_TOOL_TEXT));
-const UNSIGNED = fail(new Error('这次调用没有 orrery hook 的签名，Hub 认不出是哪个 Antigravity 对话：请按 orrery 的 Antigravity 设置说明安装 hook'));
+const UNSIGNED = fail(new Error('这次调用没有 baryc hook 的签名，Hub 认不出是哪个 Antigravity 对话：请按 baryc 的 Antigravity 设置说明安装 hook'));
 
 const SET_CLUSTER_PAUSED = 'Pause or resume this cluster’s delivery when the coordinator policy permits it (paused). '
   + 'The enabled coordinator with deliveryControl may instead hide a member (memberId and hidden: true): a hidden member receives no messages, '
-  + 'is not shown to the other members and its orrery tools do nothing; hidden: false shows it again. Nobody can hide itself, and the coordinator cannot be hidden.';
+  + 'is not shown to the other members and its baryc tools do nothing; hidden: false shows it again. Nobody can hide itself, and the coordinator cannot be hidden.';
 
 /** Each request's server: its plugin tools of plugins that are not running (not listed; a call of one is answered). */
 const dormantTools = new WeakMap<McpServer, Set<string>>();
 
-export const SESSION_HEADER = 'x-orrery-session';
-export const HARNESS_HEADER = 'x-orrery-harness';
+export const SESSION_HEADER = 'x-baryc-session';
+export const HARNESS_HEADER = 'x-baryc-harness';
 
 type Caller =
   | { kind: 'session'; harness: string; sessionId: string }   // through a bridge (Claude, WorkBuddy) or plugin (DeepSeek)
@@ -132,7 +132,7 @@ function resolveMembers(hub: Hub, secret: string, caller: Caller, meta: Record<s
 }
 
 function buildServer(hub: Hub, secret: string, caller: Caller, hubUrl: string): McpServer {
-  const server = new McpServer({ name: 'orrery', version: '0.10.0-beta.2' });
+  const server = new McpServer({ name: 'baryc', version: '0.10.0-beta.2' });
   /** Only trusted credentials name the conversation; model arguments do not choose an identity. */
   const current = (meta: Record<string, unknown> | undefined, args?: Record<string, unknown>) => currentMembers(hub, secret, caller, meta, args);
   /** A clusterId naming a membership that is hidden gets HIDDEN, not the list of the caller's other clusters. */
@@ -162,9 +162,9 @@ function buildServer(hub: Hub, secret: string, caller: Caller, hubUrl: string): 
 
   // An Antigravity caller's tools take the hook's argument too: arguments outside the schema never reach a handler.
   const signed: Record<string, z.ZodOptional<z.ZodString>> = caller.kind === 'antigravity' ? { [CALLER_ARG]: z.string().optional().describe(CALLER_ARG_HELP) } : {};
-  const clusterId = z.string().optional().describe('Cluster ID from the orrery envelope; required for a conversation in multiple clusters unless message IDs identify one cluster.');
+  const clusterId = z.string().optional().describe('Cluster ID from the baryc envelope; required for a conversation in multiple clusters unless message IDs identify one cluster.');
 
-  const LIST_AGENTS = 'List the members of your orrery cluster: memberId, name, harness, model, status, observed activity, '
+  const LIST_AGENTS = 'List the members of your baryc cluster: memberId, name, harness, model, status, observed activity, '
     + 'business roles (id and name) and current load (working, assigned, reviewing). Load counts active tasks of this cluster only.';
   /** Per-member active-task load for list_agents: working, assigned, reviewing. The aggregation reads every
    * active task, so a long completed history can never hide one (no page/cursor limit). Absent without a task plugin. */
@@ -203,7 +203,7 @@ function buildServer(hub: Hub, secret: string, caller: Caller, hubUrl: string): 
       + '`warning` says the message only stays in the chat record and names the members available in this cluster (both come from the first send; '
       + 'a repeat with the same `clientMessageId` returns only the original messageId and deliveredTo). '
       + 'Whether each did shows later as `deliveries` on your own messages in read_messages (`history: true`); '
-      + 'recipients it did not reach or whose result is unknown are also named in your next orrery delivery. '
+      + 'recipients it did not reach or whose result is unknown are also named in your next baryc delivery. '
       + 'Speak only to ask, deliver a result, report a blockage or ask someone to act; acknowledgement belongs to ack_messages. '
       + 'Set `fyi: true` when nobody has to act (a progress note, thanks): never set `fyi` when answering someone\'s question; when `fyi: true` is used, named members keep it unread without being woken, except if `replyTo` is set and the sender of the replied-to message is still an active member explicitly named in this message, that asker IS woken and `fyiOverridden` lists their name. '
       + 'Task results and evidence go into the `summary` of task_action submit: the Hub notifies the reviewer, so do not @ the reviewer separately; '
@@ -216,7 +216,7 @@ function buildServer(hub: Hub, secret: string, caller: Caller, hubUrl: string): 
       to: z.array(z.string()).optional().describe('member names to deliver to; when set, the body is plain text'),
       taskIds: z.array(z.string()).optional().describe('Tasks in this cluster to link to this message: #number (e.g. #12), full ID, or a unique prefix of at least 8 characters (bare 8+ digit numbers remain ID prefixes).'),
       attachments: z.array(z.string()).max(MAX_FILES_PER_MESSAGE).optional()
-        .describe(`native members only: names of files you copied into your own orrery outbox folder (its path is in each orrery delivery); bare file names, no paths; real copies, not links; at most ${MAX_FILES_PER_MESSAGE}, 20 MB each. The Hub copies them and never deletes anything in the outbox`),
+        .describe(`native members only: names of files you copied into your own baryc outbox folder (its path is in each baryc delivery); bare file names, no paths; real copies, not links; at most ${MAX_FILES_PER_MESSAGE}, 20 MB each. The Hub copies them and never deletes anything in the outbox`),
       clientMessageId: z.string().min(1).max(200).optional()
         .describe('an id you generate for this message. Sending again with the same value returns the existing messageId with `duplicate: true` and writes nothing new, even if the body differs; use it to retry after a lost response. The Hub never resends by itself'),
       fyi: z.boolean().optional().describe('true: for information only (never set when answering a question). Named members keep it unread without being woken, except an explicitly addressed active sender of `replyTo` is still woken (`fyiOverridden`)'),
@@ -403,19 +403,19 @@ function buildServer(hub: Hub, secret: string, caller: Caller, hubUrl: string): 
 
   if (caller.kind === 'zcode') {
     waitTool(ZCODE_WAIT, {
-      description: 'Join your orrery cluster chat from this ZCode conversation: returns a command to run with Bash in the background '
+      description: 'Join your baryc cluster chat from this ZCode conversation: returns a command to run with Bash in the background '
         + '(run_in_background: true). It waits for cluster messages; when some arrive it prints them and exits, which starts a turn here. '
         + 'Read its output file, handle each message once, then run the same command again in the background. Only one at a time.',
       who: (meta) => {
         const who = zcodeCaller(meta);
         if (who?.subagent) return fail(new Error('只能在主对话里挂等待：子代理里的后台命令最多运行 1 小时，结束后它的通知不会送到主对话'));
-        if (who?.remote) return fail(new Error('远程工作区（SSH、WSL）的对话不能挂等待：等待命令在远程机器上运行，连不到本机的 orrery'));
+        if (who?.remote) return fail(new Error('远程工作区（SSH、WSL）的对话不能挂等待：等待命令在远程机器上运行，连不到本机的 baryc'));
         return who ? { sessionId: who.sessionId } : NOT_MEMBER;
       },
       ticket: ticketFor,
       command: waitCommand,
       waitsOf,
-      instructions: (running) => (running ? `这个对话现在已经有 ${running} 条这样的命令连着 orrery：不要再运行，照常结束这一轮。` : '')
+      instructions: (running) => (running ? `这个对话现在已经有 ${running} 条这样的命令连着 baryc：不要再运行，照常结束这一轮。` : '')
         + `用 Bash 在后台运行 command（run_in_background: true，description 写「${WAIT_DESCRIPTION}」），然后照常结束这一轮。`
         + '它等群里发给你的消息，收到就打印出来并退出，这会开一轮：读它的输出文件，每条消息只处理一次（按 messageId 认），'
         + '处理完再在后台运行同一条命令。这个对话里已经有这条命令在运行时，不要再运行第二条。'
@@ -423,13 +423,13 @@ function buildServer(hub: Hub, secret: string, caller: Caller, hubUrl: string): 
     });
   }
 
-  // WorkBuddy's bridge names the conversation in every request's x-orrery-session header, taken from its own process
+  // WorkBuddy's bridge names the conversation in every request's x-baryc-session header, taken from its own process
   // environment: the model cannot choose it. The envelope carries chat content only (WorkBuddy's AI guard may block
   // "run it again" wording in command output), so the re-arm rule is in this description and the skill.
   if (caller.kind === 'session' && caller.harness === WORKBUDDY) {
     const sessionId = caller.sessionId;
     waitTool(WORKBUDDY_WAIT, {
-      description: '在 WorkBuddy 的这个对话里加入 orrery 群聊：返回一条等待命令，用终端在后台运行（run_in_background: true）。'
+      description: '在 WorkBuddy 的这个对话里加入 baryc 群聊：返回一条等待命令，用终端在后台运行（run_in_background: true）。'
         + '命令等群里的消息，收到就把消息打印出来并退出，WorkBuddy 因此在这个对话里开一轮。'
         + '读它的输出文件，每条消息只处理一次（按 messageId 认），处理完把同一条命令再挂到后台；同一时间只挂一条。'
         + '这条命令被停止（不是正常结束）时，不要再把它挂到后台，也不要再处理之前处理过的消息。',
@@ -437,7 +437,7 @@ function buildServer(hub: Hub, secret: string, caller: Caller, hubUrl: string): 
       ticket: workbuddyTicketFor,
       command: workbuddyWaitCommand,
       waitsOf: workbuddyWaitsOf,
-      instructions: (running) => (running ? `这个对话现在已经有 ${running} 条这样的命令连着 orrery：不要再运行，照常结束这一轮。` : '')
+      instructions: (running) => (running ? `这个对话现在已经有 ${running} 条这样的命令连着 baryc：不要再运行，照常结束这一轮。` : '')
         + `用终端在后台运行 command（run_in_background: true，description 写「${WAIT_DESCRIPTION}」），然后照常结束这一轮。`
         + '它等群里发给你的消息，收到就打印出来并退出，这会开一轮：读它的输出文件，每条消息只处理一次（按 messageId 认），'
         + '处理完把同一条命令再挂到后台。这个对话里已经有这条命令在运行时，不要再运行第二条。'
@@ -593,7 +593,7 @@ function buildServer(hub: Hub, secret: string, caller: Caller, hubUrl: string): 
 /** List the registered declarations through the same SDK path as a remote tools/list. */
 async function registeredTools(hub: Hub, secret: string, caller: Caller, hubUrl: string) {
   const server = buildServer(hub, secret, caller, hubUrl);
-  const client = new Client({ name: 'orrery-tool-list', version: '1' });
+  const client = new Client({ name: 'baryc-tool-list', version: '1' });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   try {
     await server.connect(serverTransport);

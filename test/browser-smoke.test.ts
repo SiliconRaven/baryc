@@ -1,6 +1,6 @@
 // End-to-end smoke test: a test Hub with one mock member, the real page in a headless installed browser (test/browser.ts).
 // One message round trip through the real composer, then one sidebar collapse. Skipped when no supported browser is
-// installed, unless ORRERY_REQUIRE_BROWSER=1 (then a missing browser fails).
+// installed, unless BARYC_REQUIRE_BROWSER=1 (then a missing browser fails).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -11,11 +11,11 @@ import { DEFAULT_DB_MODE } from '../src/core/store.ts';
 import { startTestHub, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const required = process.env.ORRERY_REQUIRE_BROWSER === '1';
+const required = process.env.BARYC_REQUIRE_BROWSER === '1';
 const skip = found.path === null && !required ? `no supported browser: ${found.reason}` : false;
 
 test('browser smoke: a message to a mock member round-trips through the real page', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const hub = await startTestHub({ dbMode: DEFAULT_DB_MODE });   // the product's database settings, not the test fast mode
   let browser: Browser | null = null;
   let step = 'start the browser';
@@ -85,7 +85,7 @@ test('browser smoke: a message to a mock member round-trips through the real pag
 });
 
 test('browser smoke: the settings dialog switches sections by mouse and keyboard, opens plugin details and applies the theme', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const hub = await startTestHub();
   let browser: Browser | null = null;
   let step = 'start the browser';
@@ -137,7 +137,7 @@ test('browser smoke: the settings dialog switches sections by mouse and keyboard
     assert.equal(await page.evaluate(`document.querySelector('input[name="theme"]:checked').value`), 'light');
     await page.click(`document.querySelector('input[name="theme"][value="system"]').parentElement`, 'the 跟随系统 choice');
     assert.equal(await page.evaluate(`document.documentElement.hasAttribute('data-theme')`), false);
-    assert.equal(await page.evaluate(`localStorage.getItem('orrery.theme')`), null);
+    assert.equal(await page.evaluate(`localStorage.getItem('baryc.theme')`), null);
 
     step = 'close';
     await page.click(`document.getElementById('settings-close')`, 'the close button');
@@ -154,7 +154,7 @@ test('browser smoke: the settings dialog switches sections by mouse and keyboard
 });
 
 test('browser start-up: a DevTools handshake that never opens fails in bounded time, leaves no browser and frees its profile slot', { skip, timeout: 180_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   // A socket that never fires open or error: launchBrowser has to give up on its own and clean up, since the caller
   // gets no handle to close.
   class StuckSocket extends EventTarget { close() {} send() {} }

@@ -19,7 +19,7 @@ import { startShell } from '../shell.mjs';
 import { createFakeFfi, fakeWindow } from './fake-ffi.mjs';
 import { checkTempDir } from './temp-dir.mjs';
 
-const dir = checkTempDir('orrery-desktop-strip-');   // deleted after this process exits (temp-dir.mjs)
+const dir = checkTempDir('baryc-desktop-strip-');   // deleted after this process exits (temp-dir.mjs)
 app.setPath('userData', join(dir, 'shell'));
 app.on('window-all-closed', () => { /* the check closes the shell itself */ });
 BrowserWindow.prototype.show = function show() { /* never shown */ };
@@ -83,7 +83,7 @@ const until = async (cond, ms = 3000) => { const end = Date.now() + ms; while (!
 const block = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);   // the main thread does nothing meanwhile
 
 app.whenReady().then(async () => {
-  console.log(`orrery desktop + panel checks (hidden), Electron ${process.versions.electron}`);
+  console.log(`baryc desktop + panel checks (hidden), Electron ${process.versions.electron}`);
   const server = createServer((_q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<!doctype html><title>hub</title><body>hub</body>'); });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const ffi = createFakeFfi([]);
@@ -249,7 +249,7 @@ async function settingsView({ h, ffi, center, down, up, settle, open, openPanel,
   const gear = await center(h.tabs, '#settings');
   const clickGear = async () => { down(h.tabs, gear); moveFocus('shell'); up(h.tabs, gear); await settle(); if (shown()) moveFocus('settings'); };
   await until(() => !h.settingsPage.isLoading());
-  const probe = await js('({ require: typeof require, process: typeof process, api: Object.keys(window.orrery ?? {}).join() })');
+  const probe = await js('({ require: typeof require, process: typeof process, api: Object.keys(window.baryc ?? {}).join() })');
   check(probe.require === 'undefined' && probe.process === 'undefined'
     && probe.api === 'onState,onUpdateState,detect,use,pick,clear,language,close,checkUpdate,downloadUpdate,installUpdate',
     'its page: sandboxed, no node; its preload exposes onState, detect, use, pick, clear, language and close only', JSON.stringify(probe));
@@ -280,7 +280,7 @@ async function settingsView({ h, ffi, center, down, up, settle, open, openPanel,
     ['settings:pick', from(h.collab), 'kimi-code'], ['settings:clear', from(h.tabs), 'kimi-code'], ['settings:detect', from(h.strips), 'zcode'], ['settings:close', from(h.collab)],
     ['settings:use', page, ZCODE], ['settings:use', page, 'zcode', ZCODE], ['settings:pick', page, CALC], ['settings:pick', page, { id: 'kimi-code', path: CALC }],
     ['settings:use', page, 'calc'], ['settings:clear', page], ['settings:close', page, 'x'],
-    ['tabs:settings', page, 10], ['tabs:settings', from(h.tabs), 'zcode'], ['tabs:settings', from(h.collab), 10], ['strip:pick', page, 'zcode'], ['tabs:select', page, 'orrery'],
+    ['tabs:settings', page, 10], ['tabs:settings', from(h.tabs), 'zcode'], ['tabs:settings', from(h.collab), 10], ['strip:pick', page, 'zcode'], ['tabs:select', page, 'baryc'],
   ];
   for (const [channel, event, ...args] of reject) ipcMain.emit(channel, event, ...args);
   check(h.ipc.rejected === before.rejected + reject.length && h.ipc.accepted === before.accepted && appPaths() === null && shown(),
@@ -440,7 +440,7 @@ async function updateView(h) {
     }
     return false;
   };
-  await js("orrery.onUpdateState((snapshot) => { window.lastUpdateState = snapshot; }); true");
+  await js("baryc.onUpdateState((snapshot) => { window.lastUpdateState = snapshot; }); true");
   check(await dom("document.querySelector('#update-version').textContent.includes('0.10.0-beta.4')"), 'trusted settings receives the running version');
   const click = () => js("document.querySelector('#update-action').click(); true");
   await click();

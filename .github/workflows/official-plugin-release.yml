@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'SiliconRaven/orrery' && github.server_url == 'https://github.com' && github.ref == 'refs/heads/main' && !github.event.repository.private
+    if: github.repository == 'SiliconRaven/baryc' && github.server_url == 'https://github.com' && github.ref == 'refs/heads/main' && !github.event.repository.private
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,7 +48,7 @@ jobs:
         if: inputs.operation == 'publish'
         env:
           GH_TOKEN: ${{ github.token }}
-          ORRERY_OFFICIAL_PLUGIN_SIGNING_KEY: ${{ secrets.ORRERY_OFFICIAL_PLUGIN_SIGNING_KEY }}
+          BARYC_OFFICIAL_PLUGIN_SIGNING_KEY: ${{ secrets.BARYC_OFFICIAL_PLUGIN_SIGNING_KEY }}
           PLUGIN_ID: ${{ inputs.plugin }}
           PLUGIN_VERSION: ${{ inputs.version }}
         run: node scripts/publish-official-plugin.ts publish "$PLUGIN_ID" "$PLUGIN_VERSION"

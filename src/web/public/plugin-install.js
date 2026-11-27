@@ -186,7 +186,7 @@ export function mountPluginInstall(container, { api, onInstalled } = {}) {
     if (disposed) return;
     container.replaceChildren(installed ? h('section', { class: 'settings-card', role: 'status' },
       h('h4', {}, t('已安装，等待重启 Hub')),
-      note(t('使用设置里的“退出 orrery”，然后重新打开 orrery，使插件生效。')),
+      note(t('使用设置里的“退出 baryc”，然后重新打开 baryc，使插件生效。')),
       errorView(), h('button', { type: 'button', onclick: () => { installed = false; error = ''; draw(); } }, t('安装另一个插件')))
       : preview ? review() : sourceForm());
   }

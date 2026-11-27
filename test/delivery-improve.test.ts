@@ -148,7 +148,7 @@ test('the same clientMessageId from the same sender returns the first message an
       const send = async (args: Record<string, unknown>) => {
         const res = await fetch(`${app.url}/mcp`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, 'x-orrery-session': 's1', 'x-orrery-harness': 'mock' },
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, 'x-baryc-session': 's1', 'x-baryc-harness': 'mock' },
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'send_message', arguments: args } }),
         });
         const { result } = await res.json();

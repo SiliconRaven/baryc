@@ -23,14 +23,14 @@ jobs:
     timeout-minutes: 45
     env:
       # The headless-browser smoke test must run here (the image ships Chrome and Edge), not skip.
-      ORRERY_REQUIRE_BROWSER: '1'
+      BARYC_REQUIRE_BROWSER: '1'
       # node --test runs CPUs - 1 test files at once by default: one at a time on a 2-CPU runner. The files mostly
       # wait on child processes and I/O: 4 at once halves the time on 2 CPUs and is about the default on 4 CPUs.
       # More gained little and starved timing-sensitive tests in local trials.
-      ORRERY_TEST_CONCURRENCY: '4'
+      BARYC_TEST_CONCURRENCY: '4'
       # A hung test fails by name after 2 minutes (the slowest test takes about 6 s locally on 2 CPUs). A file whose
       # hung test left handles open can still keep running; the outer check limit then still applies.
-      ORRERY_TEST_TIMEOUT_MS: '120000'
+      BARYC_TEST_TIMEOUT_MS: '120000'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

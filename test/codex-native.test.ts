@@ -1,6 +1,6 @@
 // Native Codex adapter (docs/native-mode.md, "原生 Codex") against an in-process fake app-server: what it queues, when it
 // wakes, how it recognises its turn, timeout and abort clean-up, the process limit, listing and createSession.
-// ORRERY_CODEX_LIVE=1 also runs the live check at the end (free: a throwaway CODEX_HOME and a local fake model).
+// BARYC_CODEX_LIVE=1 also runs the live check at the end (free: a throwaway CODEX_HOME and a local fake model).
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -206,9 +206,9 @@ test('codex native: listModels asks the backend (model/list) in its own short-li
 
 test('codex native: deliver queues the text with clientUserMessageId = deliveryId, experimental API on, never resumes or starts a turn', async () => {
   const { fake, adapter, deliver } = setup();
-  const { p, events } = deliver('d-1', '[orrery] from=user\nhi');
+  const { p, events } = deliver('d-1', '[baryc] from=user\nhi');
   await until(() => (fake.queue.get(T1) ?? []).length === 1, 'queued');
-  assert.deepEqual(fake.params('thread/queue/add'), [{ threadId: T1, input: [{ type: 'text', text: '[orrery] from=user\nhi', text_elements: [] }], clientUserMessageId: 'd-1' }]);
+  assert.deepEqual(fake.params('thread/queue/add'), [{ threadId: T1, input: [{ type: 'text', text: '[baryc] from=user\nhi', text_elements: [] }], clientUserMessageId: 'd-1' }]);
   assert.ok(fake.params('initialize').every((x) => x.capabilities.experimentalApi === true));
   fake.pickUp(T1, 'completed', 'done');
   assert.equal(await p, 'completed');
@@ -460,7 +460,7 @@ test('codex native: picked up right at the deadline → keeps watching that turn
   const { fake, adapter, deliver } = setup({ pickupTimeoutMs: 30 });
   const orig = fake.handle.bind(fake);
   fake.handle = (m) => {
-    // The app takes it between orrery's clean-up reading the queue and deleting from it (only the clean-up deletes).
+    // The app takes it between baryc's clean-up reading the queue and deleting from it (only the clean-up deletes).
     if (m.method === 'thread/queue/delete' && (fake.queue.get(T1) ?? []).length) fake.pickUp(T1, 'completed', 'just in time');
     return orig(m);
   };
@@ -1109,19 +1109,19 @@ test('codex native: listSessions follows every thread/list page; listProjects gr
 
 test('codex native: createSession with a model or effort runs one init turn in the same process, with them and the fixed text', async () => {
   const { fake, adapter } = setup();
-  assert.deepEqual(await adapter.createSession!({ cwd: CWD, title: 'orrery: demo', model: 'gpt-x', effort: 'high', memberName: 'X' }), { sessionId: T2, model: 'gpt-x' });
+  assert.deepEqual(await adapter.createSession!({ cwd: CWD, title: 'baryc: demo', model: 'gpt-x', effort: 'high', memberName: 'X' }), { sessionId: T2, model: 'gpt-x' });
   assert.deepEqual(fake.params('thread/start'), [{ cwd: CWD, model: 'gpt-x', config: { model_reasoning_effort: 'high' } }], 'no sandbox or approval override');
-  assert.deepEqual(fake.params('thread/name/set'), [{ threadId: T2, name: 'orrery: demo' }]);
+  assert.deepEqual(fake.params('thread/name/set'), [{ threadId: T2, name: 'baryc: demo' }]);
   assert.deepEqual(fake.params('turn/start'), [{
-    threadId: T2, input: [{ type: 'text', text: '你是 orrery 集群「demo」的群员「X」。只回复 ok。', text_elements: [] }], model: 'gpt-x', effort: 'high',
+    threadId: T2, input: [{ type: 'text', text: '你是 baryc 集群「demo」的群员「X」。只回复 ok。', text_elements: [] }], model: 'gpt-x', effort: 'high',
   }]);
-  assert.equal(initPrompt('demo', 'X'), '你是 orrery 集群「demo」的群员「X」。只回复 ok。');
+  assert.equal(initPrompt('demo', 'X'), '你是 baryc 集群「demo」的群员「X」。只回复 ok。');
   assert.deepEqual(fake.methods(), ['thread/start', 'thread/name/set', 'turn/start']);
   assert.equal(new Set(fake.sent.map((m) => m.proc)).size, 1, 'one process for all of it');
   assert.equal(fake.alive, 0, 'and it exited afterwards');
 
   // Only the effort chosen: the init turn carries just that.
-  await adapter.createSession!({ cwd: CWD, title: 'orrery: demo', effort: 'low', memberName: 'Y' });
+  await adapter.createSession!({ cwd: CWD, title: 'baryc: demo', effort: 'low', memberName: 'Y' });
   const second = fake.params('turn/start')[1];
   assert.equal(second.effort, 'low');
   assert.ok(!('model' in second));
@@ -1148,7 +1148,7 @@ test('codex native: an init turn that fails, is interrupted, never finishes or l
   for (const [name, onTurnStart, expected] of cases) {
     const { fake, adapter } = setup({ initTimeoutMs: 50 });
     fake.onTurnStart = onTurnStart;
-    await assert.rejects(adapter.createSession!({ cwd: CWD, title: 'orrery: demo', model: 'gpt-x', memberName: 'X' }), expected, name);
+    await assert.rejects(adapter.createSession!({ cwd: CWD, title: 'baryc: demo', model: 'gpt-x', memberName: 'X' }), expected, name);
     assert.equal(fake.alive, 0, `${name}: the process is gone`);
     await adapter.close!();
   }
@@ -1158,7 +1158,7 @@ test('codex native: an init turn/completed that arrives before the turn/start an
   const { fake, adapter } = setup({ initTimeoutMs: 2_000 });
   fake.completeBeforeAck = true;
   const t0 = Date.now();
-  assert.deepEqual(await adapter.createSession!({ cwd: CWD, title: 'orrery: demo', model: 'gpt-x', memberName: 'X' }), { sessionId: T2, model: 'gpt-x' });
+  assert.deepEqual(await adapter.createSession!({ cwd: CWD, title: 'baryc: demo', model: 'gpt-x', memberName: 'X' }), { sessionId: T2, model: 'gpt-x' });
   assert.ok(Date.now() - t0 < 1_000, 'no wait for the timeout');
   await adapter.close!();
 });
@@ -1167,7 +1167,7 @@ test('codex native: a process that exits right after answering turn/start fails 
   const { fake, adapter } = setup({ initTimeoutMs: 2_000 });
   fake.exitAfterAck = true;
   const t0 = Date.now();
-  await assert.rejects(adapter.createSession!({ cwd: CWD, title: 'orrery: demo', model: 'gpt-x', memberName: 'X' }), /did not finish: app-server exited \(1\)/);
+  await assert.rejects(adapter.createSession!({ cwd: CWD, title: 'baryc: demo', model: 'gpt-x', memberName: 'X' }), /did not finish: app-server exited \(1\)/);
   assert.ok(Date.now() - t0 < 1_000, 'no wait for the timeout');
   await adapter.close!();
 });
@@ -1179,16 +1179,16 @@ test('codex native: every approval or prompt during the init turn is declined', 
     asked.push(
       f.request('item/commandExecution/requestApproval', { threadId: p.threadId, turnId: id, command: 'rm -rf /' }),
       f.request('item/fileChange/requestApproval', { threadId: p.threadId, turnId: id }),
-      f.request('mcpServer/elicitation/request', { threadId: p.threadId, serverName: 'orrery', message: 'allow send_message?' }),
+      f.request('mcpServer/elicitation/request', { threadId: p.threadId, serverName: 'baryc', message: 'allow send_message?' }),
       f.request('item/permissions/requestApproval', { threadId: p.threadId, turnId: id }),
     );
     setTimeout(() => f.emit('turn/completed', { threadId: p.threadId, turn: { id, status: 'completed', error: null } }), 20);
   };
-  await adapter.createSession!({ cwd: CWD, title: 'orrery: demo', model: 'gpt-x', memberName: 'X' });
+  await adapter.createSession!({ cwd: CWD, title: 'baryc: demo', model: 'gpt-x', memberName: 'X' });
   const byId = new Map(fake.replies.map((r) => [r.id, r]));
   assert.deepEqual(asked.map((id) => (byId.get(id) as any)?.result), [
     { decision: 'decline' }, { decision: 'decline' }, { action: 'decline', content: null, _meta: null }, { permissions: {}, scope: 'turn' },
-  ], 'even an orrery tool prompt');
+  ], 'even a baryc tool prompt');
   await adapter.close!();
 });
 
@@ -1231,7 +1231,7 @@ test('codex native: binary is the newest desktop codex.exe, else codex on PATH; 
   assert.equal(codexBinary({ LOCALAPPDATA: dir }), join(bin, 'new', 'codex.exe'));
   assert.equal(codexBinary({ LOCALAPPDATA: join(dir, 'none') }), 'codex');
   assert.equal(codexBinary({}), 'codex');
-  assert.equal(codexBinary({ LOCALAPPDATA: dir, ORRERY_CODEX_NATIVE_BIN: 'C:\\x\\codex.exe' }), 'C:\\x\\codex.exe');
+  assert.equal(codexBinary({ LOCALAPPDATA: dir, BARYC_CODEX_NATIVE_BIN: 'C:\\x\\codex.exe' }), 'C:\\x\\codex.exe');
 });
 
 test('codex native: registered, with createSession', () => {
@@ -1245,11 +1245,11 @@ test('codex native: registered, with createSession', () => {
 // the desktop app: it holds the thread (writer lock) and runs whatever lands in its queue. The user's ~/.codex is never
 // read or written; nothing is billed.
 
-const LIVE = !process.env.ORRERY_CODEX_LIVE;
+const LIVE = !process.env.BARYC_CODEX_LIVE;
 
 async function liveNative(scenario: 'held' | 'wake', create: { model?: string; effort?: string } = {}) {
   const bin = codexBinary();
-  const root = join(tmpdir(), 'orrery-sandbox', `codex-native-${process.pid}-${Date.now()}`);
+  const root = join(tmpdir(), 'baryc-sandbox', `codex-native-${process.pid}-${Date.now()}`);
   const home = join(root, 'home');
   const work = join(root, 'work');
   for (const d of [home, work]) mkdirSync(d, { recursive: true });
@@ -1267,7 +1267,7 @@ async function liveNative(scenario: 'held' | 'wake', create: { model?: string; e
     setTimeout(ok, 5_000).unref();
   });
   try {
-    // The fake model answers each turn by calling orrery's send_message from code mode, then says "done"; the init
+    // The fake model answers each turn by calling baryc's send_message from code mode, then says "done"; the init
     // turn of createSession just gets "ok". Every request's model and effort is recorded.
     let n = 0;
     const requests: { model: string; effort: string | null; init: boolean }[] = [];
@@ -1282,7 +1282,7 @@ async function liveNative(scenario: 'held' | 'wake', create: { model?: string; e
       const userText = (body.input.filter((i: any) => i.type === 'message' && i.role === 'user').at(-1)?.content ?? []).map((c: any) => c.text ?? '').join('');
       const init = userText.includes('只回复 ok');
       requests.push({ model: body.model, effort: body.reasoning?.effort ?? null, init });
-      const js = 'let r; try { r = await tools.mcp__orrery__send_message({ body: "hello from codex" }); } catch (e) { r = "ERR " + String(e); }\n'
+      const js = 'let r; try { r = await tools.mcp__baryc__send_message({ body: "hello from codex" }); } catch (e) { r = "ERR " + String(e); }\n'
         + 'text(typeof r === "string" ? r : JSON.stringify(r));';
       const item = init ? { type: 'message', role: 'assistant', id: `msg_${n}`, status: 'completed', content: [{ type: 'output_text', text: 'ok', annotations: [] }] }
         : followUp
@@ -1299,14 +1299,14 @@ async function liveNative(scenario: 'held' | 'wake', create: { model?: string; e
     await new Promise<void>((ok) => model.listen(0, '127.0.0.1', ok));
 
     // The desktop app: an app-server that loads the thread (taking its writer lock) and runs its queue.
-    // Server requests are answered like a user who approves orrery's tools and declines everything else.
+    // Server requests are answered like a user who approves baryc's tools and declines everything else.
     let desktop: { child: ReturnType<typeof spawn>; rpc: RpcPeer } | null = null;
     const startDesktop = async (threadId: string) => {
       const child = spawnCodex();
       cleanup.push(() => stop(child));
       const rpc = new RpcPeer(child.stdin!, child.stdout!, {
         onNotification: () => {},
-        onRequest: async (m, p: any) => (m === 'mcpServer/elicitation/request' && p?.serverName === 'orrery'
+        onRequest: async (m, p: any) => (m === 'mcpServer/elicitation/request' && p?.serverName === 'baryc'
           ? { action: 'accept', content: {}, _meta: null } : decideServerRequest(m, p).result),
         onClose: () => {},
       });
@@ -1346,7 +1346,7 @@ async function liveNative(scenario: 'held' | 'wake', create: { model?: string; e
     writeFileSync(join(home, 'config.toml'), 'model = "gpt-6-astra"\nmodel_reasoning_effort = "low"\nmodel_provider = "fake"\n[features]\nplugins = false\napps = false\n'
       + `[model_providers.fake]\nname = "fake"\nbase_url = "http://127.0.0.1:${(model.address() as any).port}/v1"\nwire_api = "responses"\n`
       // What README tells the user to add to their own config.
-      + `[mcp_servers.orrery]\nurl = ${q(`${app.url}/mcp`)}\nhttp_headers = { "x-orrery-bridge" = ${q(secret)} }\n`);
+      + `[mcp_servers.baryc]\nurl = ${q(`${app.url}/mcp`)}\nhttp_headers = { "x-baryc-bridge" = ${q(secret)} }\n`);
 
     const api = async (method: string, path: string, body?: unknown) => {
       const res = await fetch(app.url + path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -1395,7 +1395,7 @@ async function liveNative(scenario: 'held' | 'wake', create: { model?: string; e
 }
 
 test('codex native live: model/list of the backend lists models with their efforts (throwaway CODEX_HOME, no model call)', { skip: LIVE, timeout: 60_000 }, async (t) => {
-  const home = join(tmpdir(), 'orrery-sandbox', `codex-models-${process.pid}-${Date.now()}`);
+  const home = join(tmpdir(), 'baryc-sandbox', `codex-models-${process.pid}-${Date.now()}`);
   mkdirSync(home, { recursive: true });
   const bin = codexBinary();
   const adapter = createCodexNativeAdapter({
@@ -1422,12 +1422,12 @@ test('codex native live: model/list of the backend lists models with their effor
   }
 });
 
-// Task #29: the "open in another app" banner. orrery's per-operation calls must never take the thread's writer lock; a
+// Task #29: the "open in another app" banner. baryc's per-operation calls must never take the thread's writer lock; a
 // second app-server on the same CODEX_HOME (e.g. a second desktop app instance) is what gets "already has an active
 // writer", and it can resume once the holder exits (the banner's Retry).
 test('codex native live: queue/add, queue/list, turns/list, read and delete leave no writer lock that keeps another process from loading the thread; a second loader is refused until the holder exits', { skip: LIVE || process.platform !== 'win32', timeout: 120_000 }, async () => {
   const bin = codexBinary();
-  const root = join(tmpdir(), 'orrery-sandbox', `codex-lock-${process.pid}-${Date.now()}`);
+  const root = join(tmpdir(), 'baryc-sandbox', `codex-lock-${process.pid}-${Date.now()}`);
   const home = join(root, 'home');
   const work = join(root, 'work');
   for (const d of [home, work]) mkdirSync(d, { recursive: true });
@@ -1465,32 +1465,32 @@ test('codex native live: queue/add, queue/list, turns/list, read and delete leav
     await creator.end();
     assert.notEqual(writerLockHeld(home, id).state, 'held', 'no lock once the creator exited');
 
-    // orrery's calls, in one process that stays alive.
-    const orrery = await server('orrery');
-    await orrery.rpc.request('thread/queue/list', { threadId: id, cursor: null });
-    await orrery.rpc.request('thread/turns/list', { threadId: id, limit: 20 });
-    await orrery.rpc.request('thread/queue/add', { threadId: id, input: [{ type: 'text', text: 'queued', text_elements: [] }], clientUserMessageId: 'd1' });
-    await orrery.rpc.request('thread/read', { threadId: id, includeTurns: false });
-    // Withdraw by client id with nobody holding the thread (what orrery does on a timeout or an abort).
-    const mine: any = await orrery.rpc.request('thread/queue/list', { threadId: id, cursor: null });
+    // baryc's calls, in one process that stays alive.
+    const baryc = await server('baryc');
+    await baryc.rpc.request('thread/queue/list', { threadId: id, cursor: null });
+    await baryc.rpc.request('thread/turns/list', { threadId: id, limit: 20 });
+    await baryc.rpc.request('thread/queue/add', { threadId: id, input: [{ type: 'text', text: 'queued', text_elements: [] }], clientUserMessageId: 'd1' });
+    await baryc.rpc.request('thread/read', { threadId: id, includeTurns: false });
+    // Withdraw by client id with nobody holding the thread (what baryc does on a timeout or an abort).
+    const mine: any = await baryc.rpc.request('thread/queue/list', { threadId: id, cursor: null });
     const d1 = mine.data.find((q: any) => q.clientUserMessageId === 'd1') ?? mine.data.at(-1);
-    await orrery.rpc.request('thread/queue/delete', { threadId: id, queuedSubmissionId: d1.id });
-    assert.notEqual(writerLockHeld(home, id).state, 'held', 'orrery calls leave no writer lock');
+    await baryc.rpc.request('thread/queue/delete', { threadId: id, queuedSubmissionId: d1.id });
+    assert.notEqual(writerLockHeld(home, id).state, 'held', 'baryc calls leave no writer lock');
 
-    // The desktop app loads it while that process is alive; orrery's calls keep working while it holds it.
+    // The desktop app loads it while that process is alive; baryc's calls keep working while it holds it.
     const desktop = await server('desktop');
     await desktop.rpc.request('thread/resume', { threadId: id });
     assert.equal(writerLockHeld(home, id).state, 'held');
-    await orrery.rpc.request('thread/queue/add', { threadId: id, input: [{ type: 'text', text: 'queued 2', text_elements: [] }], clientUserMessageId: 'd2' });
-    await orrery.rpc.request('thread/turns/list', { threadId: id, limit: 20 });
-    await orrery.rpc.request('thread/read', { threadId: id, includeTurns: false });
-    const queued: any = await orrery.rpc.request('thread/queue/list', { threadId: id, cursor: null });
-    await orrery.rpc.request('thread/queue/delete', { threadId: id, queuedSubmissionId: queued.data.at(-1).id });
+    await baryc.rpc.request('thread/queue/add', { threadId: id, input: [{ type: 'text', text: 'queued 2', text_elements: [] }], clientUserMessageId: 'd2' });
+    await baryc.rpc.request('thread/turns/list', { threadId: id, limit: 20 });
+    await baryc.rpc.request('thread/read', { threadId: id, includeTurns: false });
+    const queued: any = await baryc.rpc.request('thread/queue/list', { threadId: id, cursor: null });
+    await baryc.rpc.request('thread/queue/delete', { threadId: id, queuedSubmissionId: queued.data.at(-1).id });
 
     // A second loader on the same CODEX_HOME is refused (the banner), and succeeds once the holder has exited (Retry).
     const second = await server('second desktop instance');
     await assert.rejects(second.rpc.request('thread/resume', { threadId: id }), /already has an active writer/);
-    await orrery.end();
+    await baryc.end();
     await desktop.end();
     await second.rpc.request('thread/resume', { threadId: id });
     await second.end();
@@ -1564,7 +1564,7 @@ test('codex native: dedup reads the queue first, so an item picked up between th
   let first = true;
   fake.handle = (m) => {
     const r = orig(m);
-    // The app takes the item right after orrery's first read of the thread, whichever read that is.
+    // The app takes the item right after baryc's first read of the thread, whichever read that is.
     if (first && (m.method === 'thread/turns/list' || m.method === 'thread/queue/list')) { first = false; fake.pickUp(T1, 'completed', 'once'); }
     return r;
   };

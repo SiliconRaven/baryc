@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test';
 import { compareVersions, UpdateChecker } from '../src/update-check.ts';
 
 function fixture(t: TestContext, currentVersion: string, fetcher: typeof fetch, timeoutMs?: number) {
-  const home = mkdtempSync(join(tmpdir(), 'orrery-update-check-'));
+  const home = mkdtempSync(join(tmpdir(), 'baryc-update-check-'));
   const checker = new UpdateChecker({ home, currentVersion, fetcher, timeoutMs });
   t.after(() => { checker.close(); rmSync(home, { recursive: true, force: true }); });
   return { checker, home };
@@ -28,7 +28,7 @@ test('Beta picks the highest release, caches ETag and never trusts a provider do
   let calls = 0;
   const { checker, home } = fixture(t, '0.10.0-beta.1', async (url, options) => {
     calls++;
-    assert.equal(url, 'https://api.github.com/repos/SiliconRaven/orrery/releases?per_page=100');
+    assert.equal(url, 'https://api.github.com/repos/SiliconRaven/baryc/releases?per_page=100');
     const headers = new Headers(options?.headers);
     assert.equal(headers.has('authorization'), false);
     if (calls === 2) {
@@ -43,7 +43,7 @@ test('Beta picks the highest release, caches ETag and never trusts a provider do
   assert.equal(state.status, 'available');
   assert.equal(state.channel, 'beta');
   assert.equal(state.latestVersion, '0.10.0-beta.11');
-  assert.equal(state.releaseUrl, 'https://github.com/SiliconRaven/orrery/releases/tag/v0.10.0-beta.11');
+  assert.equal(state.releaseUrl, 'https://github.com/SiliconRaven/baryc/releases/tag/v0.10.0-beta.11');
   assert.equal((await checker.check()).status, 'available');
   assert.equal(calls, 2);
   const cached = new UpdateChecker({ home, currentVersion: '0.10.0-beta.1', fetcher: async () => { throw new Error('Unexpected network request.'); } });

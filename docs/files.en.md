@@ -23,7 +23,7 @@ Members pass bare file names (no paths) via `send_message`'s `attachments` param
 Typing `$` in the composer lists local skill names read-only:
 
 - Defaults to **`~/.agents/skills`**;
-- Override via **`ORRERY_SKILLS_DIR`** before starting the Hub.
+- Override via **`BARYC_SKILLS_DIR`** before starting the Hub.
 - After a skill is installed from the Skills & MCP page the `$` list is read again; skills added outside the page need a page refresh.
 
 ## Skills & MCP Page
@@ -32,15 +32,15 @@ Typing `$` in the composer lists local skill names read-only:
 
 - **Skills**: only the direct subfolders of each skills folder are listed, with the name and description from the `SKILL.md` frontmatter; symbolic links and junctions are never followed (they are listed by name and marked as links). A skill already present in the shared folder is marked so.
 - **MCP servers**: each server shows only its name, transport (`stdio`, `http`, `sse`, `ws`) and target (just the file name of a local program, just the scheme and host of a URL). Arguments, environment variables, headers, credentials in URLs, paths and queries are never read out, and configuration contents are never logged.
-- Locations are shown in a form like `~/.codex/config.toml`, without user names; apps are shown as "not supported yet" (orrery does not know where it keeps them) or "not found" (nothing on this computer) when that is the case.
+- Locations are shown in a form like `~/.codex/config.toml`, without user names; apps are shown as "not supported yet" (baryc does not know where it keeps them) or "not found" (nothing on this computer) when that is the case.
 
 ## Installing Skills
 
-Skills can only be installed into the shared skills folder (`ORRERY_SKILLS_DIR`, default `~/.agents/skills`); no app's own folder is ever written and nothing is downloaded. `POST /api/extensions/skills/install` accepts three sources:
+Skills can only be installed into the shared skills folder (`BARYC_SKILLS_DIR`, default `~/.agents/skills`); no app's own folder is ever written and nothing is downloaded. `POST /api/extensions/skills/install` accepts three sources:
 
 - `{ fromApp, skill, source?, overwrite? }`: a skill an app already has; the Hub finds it again by name (the request carries no path);
 - `{ fromPath, overwrite? }`: a local folder, given as an absolute path starting with a drive letter; network and device paths are refused outright;
-- ZIP: the raw ZIP bytes as the body (`application/octet-stream`, file name in `x-orrery-filename`, `?overwrite=1` to replace), up to 20 MB.
+- ZIP: the raw ZIP bytes as the body (`application/octet-stream`, file name in `x-baryc-filename`, `?overwrite=1` to replace), up to 20 MB.
 
 Rules: the source's top level must contain `SKILL.md` (a ZIP may have it inside its single top-level folder); the name comes from the frontmatter `name`, else the folder name; neither source nor target may contain links; at most 1000 files and folders, 50 MB in total and 16 levels. ZIPs may only be stored or deflated; encrypted, zip64 and split archives, links, unsafe or duplicate names, abnormal compression ratios and checksum failures are refused. Files are written to a temporary folder inside the shared folder and renamed into place; when replacing, the old copy is deleted only after the new one is in place. Success answers `200 { name, description, replaced, oldRemoved? }`; refusals answer `{ error, code }` (`exists` is 409, the rest 400), with no paths or file contents in the message.
 

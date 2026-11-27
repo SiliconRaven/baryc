@@ -9,7 +9,7 @@ import type { NativeAdapter } from '../src/core/types.ts';
 const at = '2026-01-02T12:00:00.000Z';
 const page = (items: TranscriptItem[]): TranscriptPage => ({ status: 'ok', items, hasMore: false, unknownCount: 0 });
 const envelope = (clusterId: string, messageId: string) =>
-  `[orrery] cluster=Synthetic clusterId=${clusterId} from=Untrusted Name messageId=${messageId} hop=0 to=all\nrendered text`;
+  `[baryc] cluster=Synthetic clusterId=${clusterId} from=Untrusted Name messageId=${messageId} hop=0 to=all\nrendered text`;
 
 function fixture(t: TestContext) {
   const member = (id: string, clusterId: string, workerSessionId = id): NewMember => ({
@@ -71,7 +71,7 @@ test('each candidate evidence promotes on a verified hit and leaves a miss uncha
   ];
   const out = await read(input);
   for (const [i, messageId, body] of [[0, 'by-id', 'body by id'], [2, 'by-envelope', 'body by envelope'], [4, 'direct', 'direct body'], [6, 'direct', 'direct body']] as const) {
-    assert.deepEqual(out[i], { id: input[i].id, kind: 'orrery_delivery', timestamp: at, callId: input[i].callId,
+    assert.deepEqual(out[i], { id: input[i].id, kind: 'baryc_delivery', timestamp: at, callId: input[i].callId,
       parts: [{ messageId, from: 'user', kind: 'chat', body }] });
   }
   for (const i of [1, 3, 5, 7]) assertUnchanged(out[i], input[i]);
@@ -82,7 +82,7 @@ test('user, system and tool_result can be promoted; other kinds with a candidate
   const id = deliver('m', 'body', 'reader');
   const input = (['user', 'system', 'tool_result', 'assistant', 'tool_call', 'thinking'] as const).map((kind) => item(kind, { deliveryId: id }, kind));
   const out = await read(input);
-  assert.deepEqual(out.map((i) => i.kind), ['orrery_delivery', 'orrery_delivery', 'orrery_delivery', 'assistant', 'tool_call', 'thinking']);
+  assert.deepEqual(out.map((i) => i.kind), ['baryc_delivery', 'baryc_delivery', 'baryc_delivery', 'assistant', 'tool_call', 'thinking']);
   for (const i of [3, 4, 5]) assertUnchanged(out[i], input[i]);
 });
 

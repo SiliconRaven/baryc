@@ -115,13 +115,13 @@ test('shared bridge limits activity to participating memberships and rejects old
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     const post = async (payload: unknown, key = secret) => {
       const res = await fetch(`${app.url}/bridge/activity`, { method: 'POST', headers: {
-        'content-type': 'application/json', 'x-orrery-bridge': key,
+        'content-type': 'application/json', 'x-baryc-bridge': key,
       }, body: JSON.stringify(payload) });
       return { status: res.status, body: await res.json() as any };
     };
     const client = new Client({ name: 'activity-test', version: '1' });
     await client.connect(new StreamableHTTPClientTransport(new URL(app.url + '/mcp'), { requestInit: { headers: {
-      'x-orrery-bridge': secret, 'x-orrery-harness': 'deepseek', 'x-orrery-session': 's1',
+      'x-baryc-bridge': secret, 'x-baryc-harness': 'deepseek', 'x-baryc-session': 's1',
     } } }));
     const list = (clusterId: string) => client.callTool({ name: 'list_agents', arguments: { clusterId } });
     try {
@@ -139,7 +139,7 @@ test('shared bridge limits activity to participating memberships and rejects old
     assert.equal(app.hub.activityFor(b.id).event, null, 'other membership is not yet eligible');
     const scoped = new Client({ name: 'activity-scope-test', version: '1' });
     await scoped.connect(new StreamableHTTPClientTransport(new URL(app.url + '/mcp'), { requestInit: { headers: {
-      'x-orrery-bridge': secret, 'x-orrery-harness': 'deepseek', 'x-orrery-session': 's1',
+      'x-baryc-bridge': secret, 'x-baryc-harness': 'deepseek', 'x-baryc-session': 's1',
     } } }));
     try {
       const listCluster = async (clusterId: string) => {
@@ -211,7 +211,7 @@ test('activity request rechecks membership after the entire body arrives', async
     const observerId = frames.at(-1)!.observerId;
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     const malformed = await fetch(`${app.url}/bridge/activity`, { method: 'POST', headers: {
-      'content-type': 'application/json', 'x-orrery-bridge': secret,
+      'content-type': 'application/json', 'x-baryc-bridge': secret,
     }, body: '{"credential":"do-not-echo' });
     assert.equal(malformed.status, 400);
     assert.doesNotMatch(await malformed.text(), /do-not-echo/);
@@ -219,7 +219,7 @@ test('activity request rechecks membership after the entire body arrives', async
       event: { kind: 'tool', phase: 'requested', toolName: 'bash' } });
     const result = Promise.withResolvers<{ status: number; body: any }>();
     const req = request(app.url + '/bridge/activity', { method: 'POST', headers: {
-      'content-type': 'application/json', 'x-orrery-bridge': secret,
+      'content-type': 'application/json', 'x-baryc-bridge': secret,
     } }, (res) => {
       let data = '';
       res.setEncoding('utf8');

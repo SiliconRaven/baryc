@@ -1,5 +1,5 @@
 import { t, language, languageInAddress, onLanguageChange, setLanguage, translateStatic } from './i18n.js';
-// orrery web UI: cluster list, group chat, member page. Live state comes from the Hub's SSE event log.
+// baryc web UI: cluster list, group chat, member page. Live state comes from the Hub's SSE event log.
 // See docs/architecture.md and docs/native-mode.md (HTTP API, event kinds, @ rules).
 import {
   unwrittenRecipients,
@@ -38,7 +38,7 @@ const $ = (id) => document.getElementById(id);
 translateStatic(document);
 // The desktop shell switches this page's language with this event (desktop/ui/language.mjs pageLanguageScript); the
 // page accepts zh or en only, and only where its address carries the language (the desktop's collaboration page).
-addEventListener('orrery:desktop-language', (event) => {
+addEventListener('baryc:desktop-language', (event) => {
   if (languageInAddress() && (event.detail === 'zh' || event.detail === 'en')) setLanguage(event.detail);
 });
 let pluginSlots = { message: [] };
@@ -229,7 +229,7 @@ function upsertCluster(c, at) {
 
 /**
  * Every write of a message's state on this page is ordered by event seq, its position `at`: an event's own seq, or
- * S + 0.5 for an answer the Hub read at event seq S (X-Orrery-Seq: it holds every event up to S and none after) — the
+ * S + 0.5 for an answer the Hub read at event seq S (X-Baryc-Seq: it holds every event up to S and none after) — the
  * window reads, the single-message read of the metadata refresh, and the handoff and resend answers alike. Deliveries
  * (per member) and the task links / plugin fields (per message) keep the position they were set at and take only a
  * later one; within the window, reads, acknowledgements and handoff markers are additive; the rest of
@@ -757,7 +757,7 @@ async function refreshQuota() {
 
 // ---- server ----
 
-/** `withSeq`: answers { data, seq }, seq being the event seq the Hub read the rows at (X-Orrery-Seq; 0 if missing). */
+/** `withSeq`: answers { data, seq }, seq being the event seq the Hub read the rows at (X-Baryc-Seq; 0 if missing). */
 async function api(method, path, body, withSeq = false, fetchOptions = {}) {
   const headers = new Headers(fetchOptions.headers);
   if (method !== 'GET' && method !== 'HEAD' && !headers.has('content-type')) headers.set('content-type', 'application/json');
@@ -767,7 +767,7 @@ async function api(method, path, body, withSeq = false, fetchOptions = {}) {
   if (res.status === 401) unauthorized();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status, data });
-  return withSeq ? { data, seq: Number(res.headers.get('x-orrery-seq')) || 0 } : data;
+  return withSeq ? { data, seq: Number(res.headers.get('x-baryc-seq')) || 0 } : data;
 }
 
 const featureApi = (method, path, body, options) => api(method, path, body, false, options);
@@ -780,7 +780,7 @@ function unauthorized() {
   denied = true;
   stream?.close();
   setConn(false);   // shows 未通过验证 (review api-token r1, P2)
-  noticeDialog(lt('这个页面没有通过 Hub 的验证（没有令牌，或令牌已失效）。请从 orrery 启动器或桌面版重新打开页面。'), lt('需要重新打开页面'));
+  noticeDialog(lt('这个页面没有通过 Hub 的验证（没有令牌，或令牌已失效）。请从 baryc 启动器或桌面版重新打开页面。'), lt('需要重新打开页面'));
 }
 
 // An EventSource cannot see a 401: before rebuilding a closed stream, /api/health tells.
@@ -792,7 +792,7 @@ async function reconnect() {
 }
 
 let stream = null;   // the current EventSource
-let quitting = false;   // set by "退出 orrery": no more reconnects
+let quitting = false;   // set by "退出 baryc": no more reconnects
 
 /** The stream from `since`, the /api/state snapshot's seq or the last event seen: never the whole log from 0. */
 function connect(since, rebuilt = false) {
@@ -868,7 +868,7 @@ async function checkHub() {
     if (res.status === 401) return unauthorized();
     if (!res.ok) return;
     const health = await res.json();
-    if (health?.app !== 'orrery' || !Number.isInteger(health.pid)
+    if (health?.app !== 'baryc' || !Number.isInteger(health.pid)
       || (health.instance !== undefined && typeof health.instance !== 'string')) return;
     const start = health.instance ?? null;
     loadedPid ??= health.pid;
@@ -1246,7 +1246,7 @@ function activityOf(members) {
 }
 const clusterActivity = (c) => activityOf(membersOf(c.id));
 
-const ARCHIVE_OPEN_KEY = 'orrery.archiveOpen';
+const ARCHIVE_OPEN_KEY = 'baryc.archiveOpen';
 let archiveOpen = (() => { try { return localStorage.getItem(ARCHIVE_OPEN_KEY) === '1'; } catch { return false; } })();
 let clusterMenu = null;
 
@@ -1505,7 +1505,7 @@ function openNewGroupDialog() {
 $('new-group').addEventListener('click', openNewGroupDialog);
 
 // Dragging a cluster onto a group moves it there. The cluster menu's "移到分组…" does the same without a pointer.
-const CLUSTER_DRAG = 'application/x-orrery-cluster';
+const CLUSTER_DRAG = 'application/x-baryc-cluster';
 function dropTarget(name) {
   return {
     ondragover: (event) => {
@@ -1734,7 +1734,7 @@ function renderChat() {
   iconLabel($('delivery-problems'), t('有问题的投递 {problemCount}', { problemCount: problemCount }));
   const noMembers = Boolean(cluster && !membersOf(cid).length);
   $('empty-members').hidden = !noMembers;
-  setText($('chat-title'), S.sel.overview ? t('全部对话') : cluster ? cluster.name : 'orrery');
+  setText($('chat-title'), S.sel.overview ? t('全部对话') : cluster ? cluster.name : 'baryc');
   if (cluster && usageFor !== cid) { usageFor = cid; S.usage = null; loadUsageSoon(0); }
   renderCommandRuns(cluster && !S.sel.overview ? cid : null);
   pluginUi.showCluster(cluster && !S.sel.overview ? cid : null);
@@ -3033,7 +3033,7 @@ function renderMemberPanel() {
   $('member-name').textContent = m.name;
   $('member-meta').textContent = `${m.harness}${m.model ? ` · ${m.model}` : ''} · ${removed ? t('已移出集群') : memberStatusLabel(m, status)}${!removed && m.hiddenAt ? ` · ${t(HIDDEN_MARK)}` : ''}`;
   const hiddenNow = !removed && Boolean(m.hiddenAt);
-  $('hidden-banner').textContent = hiddenNow ? t('{HIDDEN_MARK}：它收不到任何消息，其他成员看不到它，它的 orrery 工具什么也不执行。可以在群员面板或下面的按钮取消隐身。', { HIDDEN_MARK: t(HIDDEN_MARK) }) : '';
+  $('hidden-banner').textContent = hiddenNow ? t('{HIDDEN_MARK}：它收不到任何消息，其他成员看不到它，它的 baryc 工具什么也不执行。可以在群员面板或下面的按钮取消隐身。', { HIDDEN_MARK: t(HIDDEN_MARK) }) : '';
   $('hidden-banner').hidden = !hiddenNow;
   $('member-hidden-row').hidden = removed;
   $('member-hidden').textContent = hiddenNow ? t('取消隐身…') : t('设为隐身…');
@@ -3051,7 +3051,7 @@ function renderMemberPanel() {
   $('member-info').replaceChildren(...[
     [t('模型'), details.model],
     [t('思考强度'), m.effort ?? unset],
-    [t('来源'), m.origin === 'attached' ? t('接入的已有对话') : t('orrery 新建的对话')],
+    [t('来源'), m.origin === 'attached' ? t('接入的已有对话') : t('baryc 新建的对话')],
     [t('对话标题'), details.conversation],
     [t('工作目录'), m.cwd],
     [t('会话 ID'), m.workerSessionId],
@@ -3110,7 +3110,7 @@ function renderMemberPanel() {
   const native = true;
   const note = $('member-composer-note');
   note.textContent = native
-    ? t('原样投进这个对话，不加 orrery 的信封，和你在应用里自己输入一样。{value}{value2}{value3}{value4}', { value: m.harness === 'claude' ? t('Claude Desktop 里它显示为一张「来自另一个会话」（Message from another session）的消息卡片。') : '', value2: m.harness === 'antigravity' ? t('Antigravity 里它显示为一条高优先级的系统消息，并马上开始一轮。') : '', value3: m.harness === 'kimi' ? t('Kimi Code 会把它显示成你自己发的消息，所以开头会多一行 [orrery · 来自 user]。') : '', value4: m.harness === 'cursor' ? t('Cursor 会把它显示成你自己发的消息，所以开头会多一行 [orrery · 来自 user · #交接号]（交接号用来确认 Cursor 真的提交了）。') : '' })
+    ? t('原样投进这个对话，不加 baryc 的信封，和你在应用里自己输入一样。{value}{value2}{value3}{value4}', { value: m.harness === 'claude' ? t('Claude Desktop 里它显示为一张「来自另一个会话」（Message from another session）的消息卡片。') : '', value2: m.harness === 'antigravity' ? t('Antigravity 里它显示为一条高优先级的系统消息，并马上开始一轮。') : '', value3: m.harness === 'kimi' ? t('Kimi Code 会把它显示成你自己发的消息，所以开头会多一行 [baryc · 来自 user]。') : '', value4: m.harness === 'cursor' ? t('Cursor 会把它显示成你自己发的消息，所以开头会多一行 [baryc · 来自 user · #交接号]（交接号用来确认 Cursor 真的提交了）。') : '' })
     : '';
   note.hidden = !native;
   direct.input.placeholder = native ? t('直接发给这个对话') : t('单独发给这个群员（等同于在群里 @它）');
@@ -3350,7 +3350,7 @@ function addFiles(files) {
 
 async function uploadFile(clusterId, file, name) {
   const res = await fetch(`/api/files?cluster=${encodeURIComponent(clusterId)}`, {
-    method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-orrery-filename': encodeURIComponent(name) }, body: file,
+    method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-baryc-filename': encodeURIComponent(name) }, body: file,
   });
   if (res.status === 401) unauthorized();
   const data = await res.json().catch(() => ({}));
@@ -3704,7 +3704,7 @@ $('usage-alert-form').addEventListener('submit', async (event) => {
 
 async function requestQuit() {
   const ok = await confirmDialog({
-    title: lt('退出 orrery？'), message: lt('退出后 Hub 停止，群员收不到新消息，直到你再次打开 orrery。'), confirmText: lt('退出'), danger: true,
+    title: lt('退出 baryc？'), message: lt('退出后 Hub 停止，群员收不到新消息，直到你再次打开 baryc。'), confirmText: lt('退出'), danger: true,
   });
   if (!ok) return;   // cancelled: nothing is sent
   quitting = true;   // before the request: the Hub drops this page's stream while it closes
@@ -3920,12 +3920,12 @@ let addToCluster = null;
 let harnessForms = [];   // [{ harness, check, pick, row, body, setShown(on), revealProblem(), refreshPresets(), choice() }] — async choice() returns the input of harnessSpecs (ui.js)
 
 const NAME_HINT = lt('只允许字母、数字、汉字、_ . -，不含空格；不填按模型命名');
-const CLAUDE_HINT = lt('原生 Claude 只能接入已有会话：先在 Claude Desktop 里新建一个本地会话并发一句话（会话要能加载 orrery 桥，见 README「原生模式：Claude」），再点「刷新」，选它的项目并勾选它。会话在 Desktop 里开着时显示在线。');
-const ANTIGRAVITY_HINT = lt('原生 Antigravity 只能接入 Antigravity 2.0 里已有、并且打开过工作区的对话：先按 README「原生模式：Antigravity」装好并启用 orrery sidecar、hook 和 MCP 条目，在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。应用开着、sidecar 已启用时显示在线。');
-const ZCODE_HINT = lt('原生 ZCode 只能接入 ZCode 里已有的本地工作区对话：先按 README「原生模式：ZCode」在 ZCode 里加好 orrery 的 MCP 条目，在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。接入后在那个对话里说一句「加入 orrery」，它挂上等待命令后才显示在线；ZCode 每次重启后要再说一次。');
-const WORKBUDDY_HINT = lt('原生 WorkBuddy 只能接入 WorkBuddy 里已有的本地对话：先按 README「原生模式：WorkBuddy」在 WorkBuddy 里添加并信任 orrery 的 stdio MCP 服务器，在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。接入后在那个对话里说一句「加入 orrery」，它挂上等待命令后才显示在线；对话进程被回收后要再说一次。');
-const QODER_HINT = lt('原生 Qoder 只能接入 Qoder 里已有的对话：先按 README「原生模式：Qoder」装好 orrery 的 Qoder 插件，在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。接入后在那个对话里说一句「加入 orrery」，它挂上等待命令后才显示在线；Qoder 每次重启后要再说一次。「每次询问」审批模式下等待命令每次都要你点允许，不承诺无人值守。');
-const CURSOR_HINT = lt('原生 Cursor 只能接入 Cursor 里已有、跑过至少一轮的 agent 对话：先按 README「原生模式：Cursor」装好 orrery 的 Cursor 插件（hook 和 MCP），在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。每轮结束后对话挂着等待时显示在线；离线时在 Cursor 里对它说一句话，这一轮结束后重新上线。投进来的消息显示成你自己发的、首行带 [orrery · 来自 …]。');
+const CLAUDE_HINT = lt('原生 Claude 只能接入已有会话：先在 Claude Desktop 里新建一个本地会话并发一句话（会话要能加载 baryc 桥，见 README「原生模式：Claude」），再点「刷新」，选它的项目并勾选它。会话在 Desktop 里开着时显示在线。');
+const ANTIGRAVITY_HINT = lt('原生 Antigravity 只能接入 Antigravity 2.0 里已有、并且打开过工作区的对话：先按 README「原生模式：Antigravity」装好并启用 baryc sidecar、hook 和 MCP 条目，在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。应用开着、sidecar 已启用时显示在线。');
+const ZCODE_HINT = lt('原生 ZCode 只能接入 ZCode 里已有的本地工作区对话：先按 README「原生模式：ZCode」在 ZCode 里加好 baryc 的 MCP 条目，在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。接入后在那个对话里说一句「加入 baryc」，它挂上等待命令后才显示在线；ZCode 每次重启后要再说一次。');
+const WORKBUDDY_HINT = lt('原生 WorkBuddy 只能接入 WorkBuddy 里已有的本地对话：先按 README「原生模式：WorkBuddy」在 WorkBuddy 里添加并信任 baryc 的 stdio MCP 服务器，在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。接入后在那个对话里说一句「加入 baryc」，它挂上等待命令后才显示在线；对话进程被回收后要再说一次。');
+const QODER_HINT = lt('原生 Qoder 只能接入 Qoder 里已有的对话：先按 README「原生模式：Qoder」装好 baryc 的 Qoder 插件，在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。接入后在那个对话里说一句「加入 baryc」，它挂上等待命令后才显示在线；Qoder 每次重启后要再说一次。「每次询问」审批模式下等待命令每次都要你点允许，不承诺无人值守。');
+const CURSOR_HINT = lt('原生 Cursor 只能接入 Cursor 里已有、跑过至少一轮的 agent 对话：先按 README「原生模式：Cursor」装好 baryc 的 Cursor 插件（hook 和 MCP），在应用里新建对话并发一句话，再点「刷新」，选它的项目并勾选它。每轮结束后对话挂着等待时显示在线；离线时在 Cursor 里对它说一句话，这一轮结束后重新上线。投进来的消息显示成你自己发的、首行带 [baryc · 来自 …]。');
 /** The Antigravity hint, plus the language server version the connected sidecar reported (read when the form opens). */
 function antigravityHint() {
   const version = h('span');
@@ -4861,7 +4861,7 @@ $('open-trash').addEventListener('click', openTrashDialog);
 async function uploadSkillZip(file, overwrite) {
   if (file.size > MAX_SKILL_ZIP) throw Object.assign(new Error('too large'), { data: { code: 'too_large' } });
   const res = await fetch(`/api/extensions/skills/install${overwrite ? '?overwrite=1' : ''}`, {
-    method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-orrery-filename': encodeURIComponent(file.name) }, body: file });
+    method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-baryc-filename': encodeURIComponent(file.name) }, body: file });
   if (res.status === 401) unauthorized();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { status: res.status, data });

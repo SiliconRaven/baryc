@@ -322,7 +322,7 @@ export default {
   "更新 Git 分支": "Update Git branch",
   "全部发送者": "All senders",
   "你": "You",
-  "Orrery 系统": "Orrery system",
+  "Baryc 系统": "Baryc system",
   "（已移出）": " (removed)",
   "ISO 时间，可留空": "ISO date and time (optional)",
   "筛选任务资料": "Filter task resources",

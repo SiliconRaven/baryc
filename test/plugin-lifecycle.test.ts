@@ -85,7 +85,7 @@ function setup(plugins: PluginSpec[], dir = tempDir()): { dir: string; home: str
   mkdirSync(home, { recursive: true });
   const folder = (id: string) => join(dir, 'plugins', id);
   const register = (specs: PluginSpec[]) => writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: specs.map((p) => ({
-    manifest: join(folder(p.id), 'orrery-plugin.json'), permissions: ['clusters.read'], clusterIds: ['one'], ...p.grant })) }));
+    manifest: join(folder(p.id), 'baryc-plugin.json'), permissions: ['clusters.read'], clusterIds: ['one'], ...p.grant })) }));
   for (const plugin of plugins) {
     mkdirSync(folder(plugin.id), { recursive: true });
     writeFileSync(join(folder(plugin.id), 'main.mjs'), script);
@@ -96,7 +96,7 @@ function setup(plugins: PluginSpec[], dir = tempDir()): { dir: string; home: str
   return { dir, home, folder, register };
 }
 function writeManifest(folder: string, id: string, extra: object = {}) {
-  writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify({ id, version: '1.0.0', name: `插件${id}`, apiVersion: 1, entry: 'main.mjs',
+  writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify({ id, version: '1.0.0', name: `插件${id}`, apiVersion: 1, entry: 'main.mjs',
     permissions: ['clusters.read', 'messages.read', 'messages.gate', 'events.read', 'events.publish'], events: ['plugin.*'],
     publishes: [{ name: 'tick', description: 'A tick.' }], commands: [{ id: 'test', title: 'Test' }], ...extra }));
 }
@@ -194,11 +194,11 @@ test('a registration that became invalid: a running plugin keeps running; a stop
   try {
     await t.plugins.start();
     const running = await pid(t.plugins, 'one');
-    writeFileSync(join(s.folder('one'), 'orrery-plugin.json'), '{ broken');
+    writeFileSync(join(s.folder('one'), 'baryc-plugin.json'), '{ broken');
     // Read before anything is stopped: the running instance stays, the user gets the reason, the card shows it.
     await assert.rejects(t.plugins.restartPlugin('one'), (e: any) => e.code === 'REGISTRATION_INVALID' && /JSON/.test(e.message));
     assert.equal(await pid(t.plugins, 'one'), running, 'still the same running process');
-    assert.match((t.plugins.info('one') as any).lifecycle.registrationError, /orrery-plugin\.json|JSON/);
+    assert.match((t.plugins.info('one') as any).lifecycle.registrationError, /baryc-plugin\.json|JSON/);
     await t.plugins.stop('one');
     assert.equal((t.plugins.info('one') as any).lifecycle.registrationError, null);
     const failedFrames: boolean[] = [];
@@ -211,7 +211,7 @@ test('a registration that became invalid: a running plugin keeps running; a stop
     const runtime = (t.plugins.info('one') as any).runtime;
     assert.equal(runtime.state, 'failed');
     assert.equal(runtime.errorCode, 'START_FAILED');
-    assert.match(runtime.error, /orrery-plugin\.json|JSON/);
+    assert.match(runtime.error, /baryc-plugin\.json|JSON/);
     assert.equal(state(t.plugins, 'two'), 'ready');
     await sleep(150);
     assert.equal(state(t.plugins, 'one'), 'failed', 'not restarted automatically with the older registration');
@@ -566,7 +566,7 @@ test('development reload: debounced, ignores node_modules and data, re-reads the
     let starts = 0;
     const off = f.plugins.onState((frame) => { if (frame.runtime.state === 'starting') starts++; });
     const burst = await pid(f.plugins, 'dev');
-    for (const file of ['orrery-plugin.json', 'helper.mjs', 'helper.mjs']) opened.at(-1)!.fire(file);
+    for (const file of ['baryc-plugin.json', 'helper.mjs', 'helper.mjs']) opened.at(-1)!.fire(file);
     await replacedPid(f.plugins, 'dev', burst, 'the burst reload');
     await sleep(300);
     off();
@@ -601,8 +601,8 @@ async function mcpSend(app: Awaited<ReturnType<typeof startTestHub>>, session: s
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret,
-      'x-orrery-session': session, 'x-orrery-harness': 'mock' },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret,
+      'x-baryc-session': session, 'x-baryc-harness': 'mock' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'send_message', arguments: { body } } }),
   });
   const { result } = await res.json();
@@ -891,7 +891,7 @@ test('reload triggers: only source files, the manifest and package.json; a chang
       await sleep(80);
       assert.equal(await pid(t.plugins, 'dev'), pidNow, `${file} does not reload`);
     }
-    for (const file of ['main.mjs', join('lib', 'util.ts'), 'orrery-plugin.json', 'package.json', 'a.cjs', null]) {
+    for (const file of ['main.mjs', join('lib', 'util.ts'), 'baryc-plugin.json', 'package.json', 'a.cjs', null]) {
       w.fire(file);
       pidNow = await replacedPid(t.plugins, 'dev', pidNow, `${file} reloads`);
     }
@@ -967,10 +967,10 @@ test('a manifest saved during the shutdown grace of a reload is not lost: one mo
   try {
     await t.plugins.start();
     writeManifest(s.folder('dev'), 'dev', { version: '2.0.0' });
-    w.fire('orrery-plugin.json');
+    w.fire('baryc-plugin.json');
     await waitFor(() => state(t.plugins, 'dev') === 'stopping', 'the reload is in its grace');
     writeManifest(s.folder('dev'), 'dev', { version: '3.0.0' });
-    w.fire('orrery-plugin.json');   // ignored for now, remembered
+    w.fire('baryc-plugin.json');   // ignored for now, remembered
     await waitFor(() => t.plugins.manifestOf('dev')!.version === '3.0.0' && state(t.plugins, 'dev') === 'ready', 'the remembered change reloaded', 10_000);
   } finally { await t.close(); }
 });
@@ -981,7 +981,7 @@ test('registrationError: kept across an automatic relaunch from memory, cleared 
   const note = () => (t.plugins.info('one') as any).lifecycle.registrationError;
   try {
     await t.plugins.start();
-    writeFileSync(join(s.folder('one'), 'orrery-plugin.json'), '{ broken');
+    writeFileSync(join(s.folder('one'), 'baryc-plugin.json'), '{ broken');
     await assert.rejects(t.plugins.restartPlugin('one'), (e: any) => e.code === 'REGISTRATION_INVALID');
     assert.ok(note());
     // Crash with automatic restart on: relaunched from memory, i.e. still the older registration: the note stays.
@@ -1000,7 +1000,7 @@ test('registrationError: kept across an automatic relaunch from memory, cleared 
     await t.plugins.startPlugin('one');
     assert.deepEqual([state(t.plugins, 'one'), note()], ['ready', null]);
     // Cancelling a planned automatic restart (the switch off during the backoff) also clears it.
-    writeFileSync(join(s.folder('one'), 'orrery-plugin.json'), '{ broken');
+    writeFileSync(join(s.folder('one'), 'baryc-plugin.json'), '{ broken');
     await assert.rejects(t.plugins.restartPlugin('one'), (e: any) => e.code === 'REGISTRATION_INVALID');
     t.plugins.setLifecycle('one', { autoRestart: true });
     await assert.rejects(call(t.plugins, 'one', 'crash'));

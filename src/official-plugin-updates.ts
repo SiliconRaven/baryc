@@ -15,7 +15,7 @@ import { compareVersions } from './update-check.ts';
 
 const HOST_API = OFFICIAL_PLUGIN_HOST.hostApi;
 // The built-in public key authenticates official ZIPs. Local state cannot add a publisher.
-export const RELEASE_KEYS: OfficialKeys = new Map([['orrery-official-1', {
+export const RELEASE_KEYS: OfficialKeys = new Map([['baryc-official-1', {
   publicKey: createPublicKey({
     key: Buffer.from('MCowBQYDK2VwAyEAtoxMDC2m+fUgWorXia7RJ7ipyHo2jJzgiGIcj+W+iOg=', 'base64'),
     format: 'der',
@@ -23,7 +23,7 @@ export const RELEASE_KEYS: OfficialKeys = new Map([['orrery-official-1', {
   }),
   ids: ['starmap', 'tasks', 'bookmarks', 'coordinator'],
 }]]);
-const RELEASE_ROOT = 'https://github.com/SiliconRaven/orrery/releases/download/';
+const RELEASE_ROOT = 'https://github.com/SiliconRaven/baryc/releases/download/';
 const INDEX = RELEASE_ROOT + 'official-plugins-v1/index.json';
 const ASSET_HOSTS = new Set(['release-assets.githubusercontent.com', 'objects.githubusercontent.com']);
 const DIGEST = /^[a-f0-9]{64}$/;

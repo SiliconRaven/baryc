@@ -25,8 +25,8 @@ import { insertMessageWithEvent, retryAddrInUse, startTestHub, tempDir, TEST_TOK
 async function spawnHub(dir: string, port: number, env: Record<string, string> = {}): Promise<{ stop(): Promise<void> }> {
   return retryAddrInUse(async () => {
     const child: ChildProcess = spawn(process.execPath, ['src/main.ts'], { cwd: REPO_ROOT, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
-      env: { ...process.env, ORRERY_PORT: String(port), ORRERY_HOME: join(dir, 'home'), ORRERY_DB: join(dir, 'test.db'),
-        ORRERY_SKILLS_DIR: join(dir, 'skills'), KIMI_CODE_HOME: join(dir, 'kimi'), ORRERY_MOCK: '1', ORRERY_API_TOKEN: TEST_TOKEN, ORRERY_SAFE_MODE: '', ...env } });
+      env: { ...process.env, BARYC_PORT: String(port), BARYC_HOME: join(dir, 'home'), BARYC_DB: join(dir, 'test.db'),
+        BARYC_SKILLS_DIR: join(dir, 'skills'), KIMI_CODE_HOME: join(dir, 'kimi'), BARYC_MOCK: '1', BARYC_API_TOKEN: TEST_TOKEN, BARYC_SAFE_MODE: '', ...env } });
     let out = '';
     let err = '';
     child.stdout!.on('data', (c) => { out += c; });
@@ -57,7 +57,7 @@ async function spawnHub(dir: string, port: number, env: Record<string, string> =
 }
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 const SHOTS = join(REPO_ROOT, '.tmp', 'trusted-plugin-shots');
 
 /** Every test page module notes its import here first (the page's own record of what ran in it). */
@@ -158,10 +158,10 @@ function setup(): { dir: string; home: string; entryOf: (id: string) => string }
   const example = (id: string, patch: Record<string, unknown> = {}) => {
     const folder = join(dir, 'plugins', id);
     cpSync(join(REPO_ROOT, 'examples', 'hub-plugins', 'trusted-demo'), folder, { recursive: true });
-    const manifest = JSON.parse(readFileSync(join(folder, 'orrery-plugin.json'), 'utf8'));
-    writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id, ...patch }));
+    const manifest = JSON.parse(readFileSync(join(folder, 'baryc-plugin.json'), 'utf8'));
+    writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id, ...patch }));
     writeFileSync(join(folder, 'web', 'index.js'), MARK + readFileSync(join(folder, 'web', 'index.js'), 'utf8'));
-    return join(folder, 'orrery-plugin.json');
+    return join(folder, 'baryc-plugin.json');
   };
   const own = (id: string, name: string, web: string) => {
     const folder = join(dir, 'plugins', id);
@@ -169,8 +169,8 @@ function setup(): { dir: string; home: string; entryOf: (id: string) => string }
     mkdirSync(join(folder, 'web'));
     writeFileSync(join(folder, 'hub', 'index.mjs'), 'export default () => ({});\n');
     writeFileSync(join(folder, 'web', 'index.js'), web);
-    writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify({ id, version: '1.0.0', name, hostApi: 1, hubEntry: 'hub/index.mjs', webEntry: 'web/index.js' }));
-    return join(folder, 'orrery-plugin.json');
+    writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify({ id, version: '1.0.0', name, hostApi: 1, hubEntry: 'hub/index.mjs', webEntry: 'web/index.js' }));
+    return join(folder, 'baryc-plugin.json');
   };
   const manifests = [example('trusted-demo'), example('notes-two', { name: '第二个便签示例' }), example('notes-old', { name: '旧接口的便签', hostApi: 2 }),
     own('probe-a', '探针 probe-a', PROBE), own('probe-b', '探针 probe-b', PROBE), own('probe-c', '探针 probe-c', PROBE),
@@ -189,7 +189,7 @@ function setup(): { dir: string; home: string; entryOf: (id: string) => string }
 }
 
 test('browser: full-trust page modules load only when listed, and a Hub restart detaches a revoked, switched-off or safe-mode one in place', { skip, timeout: 600_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const { dir, home, entryOf } = setup();
   const app = await startTestHub({ dir });
   const port = Number(new URL(app.url).port);   // fixed: the page follows a Hub restart on the same address
@@ -317,8 +317,8 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
     await page.evaluate(`(() => { const c = ${composer}; c.value = ''; })()`);
     for (const width of [1440, 375]) {
       await size(width);
-      for (const theme of ['light', 'dark', 'orrery']) {
-        await page.evaluate(`globalThis.orreryTheme.set('${theme}')`);
+      for (const theme of ['light', 'dark', 'baryc']) {
+        await page.evaluate(`globalThis.barycTheme.set('${theme}')`);
         await page.waitFor(notesButton, 'the notes button');
         const fit = await page.evaluate<{ right: number; viewport: number; scroll: number }>(`(() => {
           const r = ${notesButton}.getBoundingClientRect(); return { right: r.right, viewport: innerWidth, scroll: document.documentElement.scrollWidth }; })()`);
@@ -342,7 +342,7 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
       }
     }
     await size(1440);
-    await page.evaluate(`globalThis.orreryTheme.set('orrery')`);
+    await page.evaluate(`globalThis.barycTheme.set('baryc')`);
     const problems = browser.problems();
     assert.deepEqual(problems.exceptions, [], 'no uncaught exception: a module that throws in register or a slot does not break the page');
     assert.deepEqual(problems.console, [], 'no console error');
@@ -386,8 +386,8 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
     await page.waitFor(`document.querySelector('dialog.ask[open]')`, 'the dialog');
     const message = await page.evaluate<string>(`document.querySelector('dialog.ask[open]').textContent`);
     assert.match(message, /完全信任“第二个便签示例”？/);
-    assert.match(message, /和 orrery 本身拥有相同的权限/);
-    assert.match(message, /它的网页模块（如果有）和 orrery 的页面在同一页里运行/);
+    assert.match(message, /和 baryc 本身拥有相同的权限/);
+    assert.match(message, /它的网页模块（如果有）和 baryc 的页面在同一页里运行/);
     assert.ok(message.includes(entryOf('notes-two')), 'the entry path it binds to');
     await shot('confirm-dialog-1440');
     await page.click(`document.querySelector('dialog.ask[open] button[value="cancel"]')`, 'cancel');
@@ -409,8 +409,8 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
     step = 'the cards in every theme and width';
     for (const width of [1440, 375]) {
       await size(width);
-      for (const theme of ['light', 'dark', 'orrery']) {
-        await page.evaluate(`globalThis.orreryTheme.set('${theme}')`);
+      for (const theme of ['light', 'dark', 'baryc']) {
+        await page.evaluate(`globalThis.barycTheme.set('${theme}')`);
         await page.evaluate(`${card('notes-two')}.scrollIntoView({ block: 'start' })`);
         const fit = await page.evaluate<{ right: number; viewport: number; scroll: number }>(`(() => {
           const r = ${card('trusted-demo')}.getBoundingClientRect();
@@ -424,7 +424,7 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
       }
     }
     await size(1440);
-    await page.evaluate(`globalThis.orreryTheme.set('orrery')`);
+    await page.evaluate(`globalThis.barycTheme.set('baryc')`);
     await page.evaluate(`document.getElementById('settings-dialog').close()`);
 
     step = 'before revoking: unsent text, the workbench on a plugin tab, the example\'s own dialog';
@@ -473,19 +473,19 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
     assert.equal(await disposed('probe-a'), 1, 'its dispose ran once');
     assert.equal(await disposed('probe-b'), 0);
     await page.evaluate(`document.querySelector('dialog.workbench').close()`);
-    for (const theme of ['light', 'dark', 'orrery']) {
-      await page.evaluate(`globalThis.orreryTheme.set('${theme}')`);
+    for (const theme of ['light', 'dark', 'baryc']) {
+      await page.evaluate(`globalThis.barycTheme.set('${theme}')`);
       await shot(`kept-input-${theme}-1440`);
     }
-    await shot('notice-orrery-1440');
+    await shot('notice-baryc-1440');
     for (const theme of ['light', 'dark']) {
-      await page.evaluate(`globalThis.orreryTheme.set('${theme}')`);
+      await page.evaluate(`globalThis.barycTheme.set('${theme}')`);
       await shot(`notice-${theme}-1440`);
     }
     await size(375);
     await sleep(600);   // the narrow layout's sidebar slides away
-    for (const theme of ['light', 'dark', 'orrery']) {
-      await page.evaluate(`globalThis.orreryTheme.set('${theme}')`);
+    for (const theme of ['light', 'dark', 'baryc']) {
+      await page.evaluate(`globalThis.barycTheme.set('${theme}')`);
       const fit = await page.evaluate<{ right: number; viewport: number }>(`(() => {
         const r = document.getElementById('trust-banner').getBoundingClientRect(); return { right: r.right, viewport: innerWidth }; })()`);
       assert.ok(fit.right <= fit.viewport + 0.5, `${theme} 375: the notice fits`);
@@ -498,7 +498,7 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
     }
     await size(1440);
     await sleep(600);
-    await page.evaluate(`globalThis.orreryTheme.set('orrery')`);
+    await page.evaluate(`globalThis.barycTheme.set('baryc')`);
     await provokeRedraws('probe-b');   // the other plugins are still called
     assert.equal(await shortcutHandled(), false, 'the example removed its own shortcut listener in onDispose');
     assert.equal(await page.evaluate(`Boolean(document.querySelector('dialog[open]:not(.kept-input)'))`), false);
@@ -587,7 +587,7 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
     step = '(d) safe mode';
     const beforeSafe = await total('probe-c');
     assert.ok(beforeSafe > 0);
-    await restart({ ORRERY_SAFE_MODE: '1' });
+    await restart({ BARYC_SAFE_MODE: '1' });
     await page.waitFor(`document.getElementById('trust-banner').textContent.includes('探针 probe-c')`, 'probe-c in the notice', 45_000);
     const afterSafe = await total('probe-c');
     assert.equal(await page.evaluate('window.beforeRestart === true'), true, 'no reload of its own');
@@ -665,7 +665,7 @@ test('browser: full-trust page modules load only when listed, and a Hub restart 
 
     step = '(g3) safe mode on and off without a reload: the safe-mode banner follows the list';
     assert.equal(await page.evaluate(`document.getElementById('safe-mode-banner').hidden`), true);
-    await restart({ ORRERY_SAFE_MODE: '1' });
+    await restart({ BARYC_SAFE_MODE: '1' });
     await page.waitFor(`document.getElementById('safe-mode-banner').hidden === false`, 'the safe-mode banner', 45_000);
     await restart();
     await page.waitFor(`document.getElementById('safe-mode-banner').hidden === true`, 'no safe-mode banner', 45_000);

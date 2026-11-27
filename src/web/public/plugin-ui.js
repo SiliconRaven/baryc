@@ -9,7 +9,7 @@
 import { onLanguageChange } from './i18n.js';
 import { h, icon } from './ui.js';
 
-/** No `orrery.ready` from the frame in this long: the host shows the load-timeout placeholder. */
+/** No `baryc.ready` from the frame in this long: the host shows the load-timeout placeholder. */
 const LOAD_TIMEOUT_MS = 10_000;
 /** The JSON a request may carry (the Hub checks the same bound) and the requests one frame may have open at once. */
 const MAX_DATA_BYTES = 16 * 1024;
@@ -38,7 +38,7 @@ const PLACEHOLDER = {
  * read off the resolved background: the page never asks the system itself (style.css's light-dark() decides).
  */
 export function themeSnapshot(doc = document) {
-  const name = globalThis.orreryTheme?.current?.() ?? 'system';
+  const name = globalThis.barycTheme?.current?.() ?? 'system';
   const probe = h('span', { hidden: true });
   doc.body.append(probe);
   const colors = {};
@@ -183,7 +183,7 @@ export function createPluginUi({ api, chipsHost, itemsChanged = () => {} }) {
   async function request(record, message) {
     const id = message.id;
     if (typeof id !== 'string' || !id || id.length > 64) return;
-    const reply = (answer) => { if (live(record)) send(record, { type: 'orrery.response', id, ...answer }); };
+    const reply = (answer) => { if (live(record)) send(record, { type: 'baryc.response', id, ...answer }); };
     const fail = (code, text) => reply({ ok: false, error: { code, message: text } });
     if (jsonSize(message.data) > MAX_DATA_BYTES) return fail('TOO_LARGE', `请求的数据须是 JSON，最多 ${MAX_DATA_BYTES / 1024} KiB。`);
     if (record.inFlight >= MAX_IN_FLIGHT) return fail('BUSY', `同时最多 ${MAX_IN_FLIGHT} 个请求。`);
@@ -204,14 +204,14 @@ export function createPluginUi({ api, chipsHost, itemsChanged = () => {} }) {
     if (!record || !live(record)) return;
     const message = event.data;
     if (!message || typeof message !== 'object' || typeof message.type !== 'string') return;
-    if (message.type === 'orrery.ready') {
+    if (message.type === 'baryc.ready') {
       clearTimeout(record.timer);
       record.ready = true;
       const theme = record.position === 'starmap' && starmapTheme ? starmapTheme : themeSnapshot();
       if (record.position !== 'starmap') lastTheme = JSON.stringify(theme);
-      send(record, { type: 'orrery.init', position: record.position, clusterId: record.clusterId, theme,
+      send(record, { type: 'baryc.init', position: record.position, clusterId: record.clusterId, theme,
         language: document.documentElement.lang || 'zh-CN' });
-    } else if (message.type === 'orrery.request') void request(record, message);
+    } else if (message.type === 'baryc.request') void request(record, message);
   });
 
   // The theme changed (设置 → 外观): every ready frame gets the new colours. While the page follows the system, a switch
@@ -222,14 +222,14 @@ export function createPluginUi({ api, chipsHost, itemsChanged = () => {} }) {
     if (key === lastTheme) return;
     lastTheme = key;
     for (const record of byId.values()) {
-      if (record.ready && !(record.position === 'starmap' && starmapTheme)) send(record, { type: 'orrery.theme', theme });
+      if (record.ready && !(record.position === 'starmap' && starmapTheme)) send(record, { type: 'baryc.theme', theme });
     }
   };
   new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   // The language changed (设置 → 外观, or the desktop settings): every ready frame gets the new one, as with the theme.
   onLanguageChange((value) => {
     const language = value === 'en' ? 'en' : 'zh-CN';
-    for (const record of byId.values()) if (record.ready) send(record, { type: 'orrery.language', language });
+    for (const record of byId.values()) if (record.ready) send(record, { type: 'baryc.language', language });
   });
   addEventListener('focus', themeChanged);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) themeChanged(); });
@@ -480,7 +480,7 @@ export function createPluginUi({ api, chipsHost, itemsChanged = () => {} }) {
     return h('button', { type: 'button', class: `pui-chip${state ? ` pui-${state}` : ''}${item.running && item.on ? '' : ' pui-idle'}`,
       'aria-expanded': String(panel?.pluginId === item.pluginId), 'aria-controls': `pui-panel-${item.pluginId}`,
       title: `${item.name}（第三方插件）`, onclick: () => (panel?.pluginId === item.pluginId ? closePanel(true) : openPanel(item, wrap)) },
-    // The host's mark, the same as on the frame's shell: no plugin text can make the chip look like orrery's own.
+    // The host's mark, the same as on the frame's shell: no plugin text can make the chip look like baryc's own.
     icon('layers', 'ico-xs pui-mark'), h('span', { class: 'sr-only' }, '第三方插件：'),
     state ? h('span', { class: 'pui-dot', 'aria-hidden': 'true' }) : null, h('span', { class: 'pui-chip-text' }, text),
     state ? h('span', { class: 'sr-only' }, { running: '（进行中）', done: '（完成）', failed: '（失败）' }[state]) : null);
@@ -527,7 +527,7 @@ export function createPluginUi({ api, chipsHost, itemsChanged = () => {} }) {
         for (const id of frame.frameIds) {
           const record = byId.get(id);
           // A push is for the frames the Hub named, of that plugin: a ready frame gets it, one still loading does not.
-          if (record?.ready && record.pluginId === frame.pluginId) send(record, { type: 'orrery.push', data: frame.data });
+          if (record?.ready && record.pluginId === frame.pluginId) send(record, { type: 'baryc.push', data: frame.data });
         }
       } else if (frame?.kind === 'revoked' && Array.isArray(frame.frameIds)) {
         for (const id of frame.frameIds) byId.get(id)?.host.revoked(id, frame.reason);
@@ -614,7 +614,7 @@ export function createPluginUi({ api, chipsHost, itemsChanged = () => {} }) {
         },
       };
     },
-    /** Updates the theme snapshot sent in `orrery.init` / `orrery.theme` to every `position: 'starmap'` frame. */
+    /** Updates the theme snapshot sent in `baryc.init` / `baryc.theme` to every `position: 'starmap'` frame. */
     setStarmapTheme(snapshot) {
       starmapTheme = snapshot && typeof snapshot === 'object' ? snapshot : null;
       const key = starmapTheme ? JSON.stringify(starmapTheme) : '';
@@ -622,7 +622,7 @@ export function createPluginUi({ api, chipsHost, itemsChanged = () => {} }) {
       lastStarmapTheme = key;
       const next = starmapTheme ?? themeSnapshot();
       for (const record of byId.values()) {
-        if (record.ready && record.position === 'starmap') send(record, { type: 'orrery.theme', theme: next });
+        if (record.ready && record.position === 'starmap') send(record, { type: 'baryc.theme', theme: next });
       }
     },
   };

@@ -79,9 +79,9 @@ function setup(clusters: Record<string, SeedMember[]>, plugins: PluginSpec[], se
     const directory = join(dir, 'plugins', plugin.id);
     mkdirSync(directory, { recursive: true });
     writeFileSync(join(directory, 'main.mjs'), script(plugin.optIn !== false));
-    writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ id: plugin.id, version: '1.0.0', name: `插件${plugin.id}`, apiVersion: 1,
+    writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ id: plugin.id, version: '1.0.0', name: `插件${plugin.id}`, apiVersion: 1,
       entry: 'main.mjs', permissions: plugin.permissions, events: plugin.events ?? [], commands: [{ id: 'test', title: 'Test' }] }));
-    return { manifest: join(directory, 'orrery-plugin.json'), permissions: plugin.permissions, clusterIds: plugin.clusterIds ?? ['one'],
+    return { manifest: join(directory, 'baryc-plugin.json'), permissions: plugin.permissions, clusterIds: plugin.clusterIds ?? ['one'],
       events: plugin.events ?? [], writeClusterIds: plugin.writeClusterIds ?? [] };
   }) }));
   return dir;
@@ -101,8 +101,8 @@ async function mcpSend(app: App, session: string, args: Record<string, unknown>)
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret,
-      'x-orrery-session': session, 'x-orrery-harness': 'mock' },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret,
+      'x-baryc-session': session, 'x-baryc-harness': 'mock' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'send_message', arguments: args } }),
   });
   const { result } = await res.json();
@@ -272,7 +272,7 @@ test('a bound Codex transcript reaches an official plugin without publishing or 
     assert.ok(tail.before);
     const older = await app.api('GET', `${url}?cursor=${encodeURIComponent(tail.before)}`);
     assert.equal(older.status, 'ok');
-    assert.deepEqual(older.items.map((item: { kind: string }) => item.kind), ['user', 'orrery_delivery']);
+    assert.deepEqual(older.items.map((item: { kind: string }) => item.kind), ['user', 'baryc_delivery']);
     assert.equal(older.items[0].text, delivered);
     assert.deepEqual(older.items[1].parts, [{ messageId: 'direct-fixture', from: 'user', kind: 'chat', body: delivered }]);
     assert.ok(older.items.every((item: object) => !('source' in item)));
@@ -284,7 +284,7 @@ test('a bound Codex transcript reaches an official plugin without publishing or 
     assert.ok(!(await core.text()).includes(reply));
     const mcp = async (method: string, params: object) => {
       const response = await fetch(`${app.url}/mcp`, { method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': hubSecret(app.home) },
+        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': hubSecret(app.home) },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
       });
       assert.equal(response.status, 200);
@@ -595,7 +595,7 @@ test('example referee: an undecided reply expires, so a check result that never 
   // A's first reply is allowed only after the Hub's 1.5 s timeout: the Hub lets it through and sends no result.
   writeFileSync(join(plugin, 'lead.json'), JSON.stringify({ lead: 'L', undecidedMs: 300, delayFirstReplyMs: 1700 }));
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [
-    { manifest: join(plugin, 'orrery-plugin.json'), permissions: ['messages.gate'], clusterIds: ['one'] }] }));
+    { manifest: join(plugin, 'baryc-plugin.json'), permissions: ['messages.gate'], clusterIds: ['one'] }] }));
   const app = await startTestHub({ dir });
   const count = async () => (await app.api('POST', '/api/plugins/reply-once-gate/invoke', { command: 'count', arguments: { clusterId: 'one' } })).result;
   try {
@@ -635,7 +635,7 @@ test('example referee: kickoff names every visible member via members.list, and 
   // A second gate refuses B's first reply: the referee must not count it, and B may reply again.
   const other = join(dir, 'other-gate');
   mkdirSync(other);
-  writeFileSync(join(other, 'orrery-plugin.json'), JSON.stringify({ id: 'other-gate', version: '1.0.0', apiVersion: 1, entry: 'main.mjs', permissions: ['messages.gate'], commands: [] }));
+  writeFileSync(join(other, 'baryc-plugin.json'), JSON.stringify({ id: 'other-gate', version: '1.0.0', apiVersion: 1, entry: 'main.mjs', permissions: ['messages.gate'], commands: [] }));
   writeFileSync(join(other, 'main.mjs'), `
 import { createInterface } from 'node:readline';
 const send = (m) => process.stdout.write(JSON.stringify({jsonrpc:'2.0',...m})+'\\n');
@@ -652,9 +652,9 @@ createInterface({input:process.stdin}).on('line', (line) => {
   send({id:m.id,error:{code:-32601,message:'Method not found'}});
 });`);
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [
-    { manifest: join(plugin, 'orrery-plugin.json'), permissions: ['messages.gate', 'clusters.read', 'messages.send', 'messages.mention'],
+    { manifest: join(plugin, 'baryc-plugin.json'), permissions: ['messages.gate', 'clusters.read', 'messages.send', 'messages.mention'],
       clusterIds: [clusterId], writeClusterIds: [clusterId] },
-    { manifest: join(other, 'orrery-plugin.json'), permissions: ['messages.gate'], clusterIds: [clusterId] },
+    { manifest: join(other, 'baryc-plugin.json'), permissions: ['messages.gate'], clusterIds: [clusterId] },
   ] }));
   app = await startTestHub({ dir, mock: { script } });
   const command = async (name: string, args: object = {}) => (await app.api('POST', '/api/plugins/reply-once-gate/invoke', { command: name, arguments: args })).result;

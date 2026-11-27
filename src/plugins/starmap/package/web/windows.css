@@ -245,7 +245,7 @@
 .smw-who { font-size: 11px; color: var(--smw-ink3); margin-bottom: 3px; }
 .smw-u .smw-bub { max-width: 88%; border-radius: var(--smw-radius) 4px var(--smw-radius) var(--smw-radius); background: color-mix(in srgb, var(--smw-surface-2) 72%, transparent); border-color: var(--smw-edge); }
 
-/* Distinct expanded user-aligned Orrery Private DM bubble (vs native user input) */
+/* Distinct expanded user-aligned Baryc Private DM bubble (vs native user input) */
 .smw-u-dm { margin-bottom: 12px; }
 .smw-dm-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 4px; font-size: 11px; color: var(--smw-ink3); }
 .smw-dm-pill {
@@ -297,7 +297,7 @@
   background: rgba(0, 0, 0, .38); border: 1px solid var(--smw-edge); font: 11.5px/1.55 ui-monospace, Consolas, monospace; color: var(--smw-ink2);
 }
 
-/* orrery cards: one compact line each, opened on click */
+/* baryc cards: one compact line each, opened on click */
 .smw-card > .smw-cap {
   display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 12px 4px 8px; cursor: pointer; text-align: left;
   font: inherit; font-size: 12.5px; color: var(--smw-ink2); border-radius: 999px;

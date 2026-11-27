@@ -24,7 +24,7 @@ const quietTypes = new Set(['step/start', 'step/end', 'turn/start', 'job/registe
   'deliverables/presented', 'goal/change', 'web/deepseek-search-llm-request', 'session-log-deepseek/delivery-accepted']);
 // user/message sources that are context DSH or a plugin injects for the model, not something anybody said.
 const quietSources = new Set(['time-context', 'runtime-context', 'agent-instructions', 'ptc-mode', 'skill-catalog',
-  'dsh-mnemon', 'tool-jobs', 'dsh-orrery', 'working-directory', 'model-selection', 'compact-checkpoint']);
+  'dsh-mnemon', 'tool-jobs', 'dsh-baryc', 'working-directory', 'model-selection', 'compact-checkpoint']);
 const systemSources: Record<string, string> = { 'agent-message': '其他代理的消息', 'subagent-settled': '子代理结果',
   'user-approval': '审批', 'skill-invocation': '技能', goal: '目标' };
 
@@ -42,7 +42,7 @@ function text(content: unknown): string {
   return parts.join('\n');
 }
 
-/** `mcp__<server>__<tool>` as DSH names MCP tools (and the orrery plugin names its tools); the server is not fixed. */
+/** `mcp__<server>__<tool>` as DSH names MCP tools (and the baryc plugin names its tools); the server is not fixed. */
 function tool(name: string | undefined, callId: string | undefined): TranscriptSource {
   const split = name?.startsWith('mcp__') ? name.lastIndexOf('__') : -1;
   return { ...(callId && { toolCallId: callId }),
@@ -67,7 +67,7 @@ function userMessage(data: Record<string, unknown>): TranscriptDraft[] | undefin
   const kind = str(source?.kind) ?? '';
   const body = text(data.content) || '[空消息]';
   if (kind === 'user') {
-    // The orrery plugin queues each delivery with requestId = the Hub's delivery id, which DSH records as source.rpcId.
+    // The baryc plugin queues each delivery with requestId = the Hub's delivery id, which DSH records as source.rpcId.
     // That id is the only delivery evidence: the text is never offered, so typed envelope or direct text stays user.
     const rpcId = id(source?.rpcId);
     return [{ kind: 'user', text: body, ...(rpcId && { source: { candidate: { deliveryId: rpcId } } }) }];

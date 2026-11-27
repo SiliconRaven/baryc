@@ -1,5 +1,5 @@
-// A standalone hook: it reads only the caller input and, through ./hub-discovery.mjs (a byte-identical copy of orrery's
-// plugins/shared/hub-discovery.mjs), the account's Hub registry. The request is signed (x-orrery-sig), never carrying
+// A standalone hook: it reads only the caller input and, through ./hub-discovery.mjs (a byte-identical copy of baryc's
+// plugins/shared/hub-discovery.mjs), the account's Hub registry. The request is signed (x-baryc-sig), never carrying
 // the key; a missing or invalid registry record means no request. Every failure is silent.
 import { hubFetch } from './hub-discovery.mjs';
 

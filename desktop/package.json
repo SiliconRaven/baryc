@@ -1,8 +1,8 @@
 {
-  "name": "orrery-desktop",
+  "name": "baryc-desktop",
   "version": "0.10.0-beta.5",
   "private": true,
-  "description": "Beta release. orrery desktop shell: the collaboration page plus one tab per running app window, docked next to it, never embedded.",
+  "description": "Beta release. baryc desktop shell: the collaboration page plus one tab per running app window, docked next to it, never embedded.",
   "license": "MIT",
   "type": "module",
   "main": "main.mjs",
@@ -30,8 +30,8 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "dev.orrery.beta",
-    "productName": "orrery",
+    "appId": "dev.baryc.beta",
+    "productName": "baryc",
     "directories": {
       "output": "dist",
       "buildResources": "installer"
@@ -44,7 +44,7 @@
       "lib/**",
       "ui/**",
       "assets/**",
-      "!assets/orrery-icon-agents.*",
+      "!assets/baryc-icon-agents.*",
       "package.json"
     ],
     "asarUnpack": [
@@ -91,9 +91,9 @@
           ]
         }
       ],
-      "executableName": "Orrery Beta",
-      "icon": "assets/orrery-icon.ico",
-      "artifactName": "Orrery-${version}-Setup-${arch}.${ext}"
+      "executableName": "Baryc Beta",
+      "icon": "assets/baryc-icon.ico",
+      "artifactName": "Baryc-${version}-Setup-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -102,11 +102,11 @@
       "allowToChangeInstallationDirectory": true,
       "runAfterFinish": false,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "orrery",
+      "shortcutName": "baryc",
       "include": "installer/hooks.nsh"
     },
     "npmRebuild": false
   },
-  "productName": "orrery",
-  "author": "Orrery contributors"
+  "productName": "baryc",
+  "author": "Baryc contributors"
 }

@@ -74,7 +74,7 @@ test('changed and cleared nominations supersede only the old unstarted recipient
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     const response = await fetch(`${app.url}/mcp`, { method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-        'x-orrery-bridge': secret, 'x-orrery-session': 'c', 'x-orrery-harness': 'mock' },
+        'x-baryc-bridge': secret, 'x-baryc-session': 'c', 'x-baryc-harness': 'mock' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: {
         name: 'get_deliveries', arguments: { clusterId: cluster.id, messageId: firstMessage.id },
       } }),

@@ -1,4 +1,4 @@
-// docs/launcher.md 测试 1、3、5、7 and the launcher's outside-world calls. Every test uses a temp ORRERY_HOME,
+// docs/launcher.md 测试 1、3、5、7 and the launcher's outside-world calls. Every test uses a temp BARYC_HOME,
 // a temp database and a free port other than 4317; the browser, the dialog and PowerShell are injected fakes.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,8 +18,8 @@ import { freePort, startTestHub, tempDir, TEST_TOKEN, waitFor, withFreePort } fr
 import type { MockScript } from './mock.ts';
 
 function hubEnv(dir: string, port: number): Record<string, string | undefined> {
-  return { ...process.env, ORRERY_PORT: String(port), ORRERY_HOME: join(dir, 'home'), ORRERY_DB: join(dir, 'h.db'),
-    ORRERY_REGISTRY: join(dir, 'registry'), ORRERY_API_TOKEN: TEST_TOKEN };
+  return { ...process.env, BARYC_PORT: String(port), BARYC_HOME: join(dir, 'home'), BARYC_DB: join(dir, 'h.db'),
+    BARYC_REGISTRY: join(dir, 'registry'), BARYC_API_TOKEN: TEST_TOKEN };
 }
 
 /** Real Hub processes and health checks; fake browser and dialog. */
@@ -71,13 +71,13 @@ async function stopHub(port: number, hub: SpawnedHub, token = TEST_TOKEN): Promi
   try { await waitFor(() => hub.exited(), 'test hub to exit', 10_000); } catch { process.kill(hub.pid); }
 }
 
-const orrery = (c: Config, pid: number, state = 'running', over: Partial<{ home: string; db: string }> = {}): HealthResult =>
-  ({ kind: 'answer', status: 200, body: { app: 'orrery', pid, state, home: c.home, db: c.dbPath, ...over } });
+const baryc = (c: Config, pid: number, state = 'running', over: Partial<{ home: string; db: string }> = {}): HealthResult =>
+  ({ kind: 'answer', status: 200, body: { app: 'baryc', pid, state, home: c.home, db: c.dbPath, ...over } });
 
 /** A config under a temp home; the fake health checks below never touch the network. */
 function fakeConfig(): Config {
   const dir = tempDir();
-  const config = resolveConfig({ ORRERY_HOME: join(dir, 'home'), ORRERY_DB: join(dir, 'h.db'), ORRERY_PORT: '45999' });
+  const config = resolveConfig({ BARYC_HOME: join(dir, 'home'), BARYC_DB: join(dir, 'h.db'), BARYC_PORT: '45999' });
   mkdirSync(config.home, { recursive: true });
   return config;
 }
@@ -108,19 +108,19 @@ test('launcher 1: probe says "none" for every kind of missing, stale or foreign 
   const url = hubUrl(c.port);
   let calls = 0;
   const answer = (r: HealthResult) => async () => { calls++; return r; };
-  assert.deepEqual(await probe(c, answer(orrery(c, 7))), { kind: 'none' }, 'no hub.json');
+  assert.deepEqual(await probe(c, answer(baryc(c, 7))), { kind: 'none' }, 'no hub.json');
   assert.equal(calls, 0, 'no hub.json, no request');
   writeHubJson(c, '{ not json');
-  assert.deepEqual(await probe(c, answer(orrery(c, 7))), { kind: 'none' }, 'corrupt');
+  assert.deepEqual(await probe(c, answer(baryc(c, 7))), { kind: 'none' }, 'corrupt');
   for (const bad of [`http://localhost:${c.port}`, 'http://127.0.0.1:0', 'http://127.0.0.1:65536', 'http://127.0.0.1:01', `http://10.0.0.1:${c.port}`, `${url}/`, 42]) {
     writeHubJson(c, { url: bad, pid: 7 });
-    assert.deepEqual(await probe(c, answer(orrery(c, 7))), { kind: 'none' }, String(bad));
+    assert.deepEqual(await probe(c, answer(baryc(c, 7))), { kind: 'none' }, String(bad));
   }
   writeHubJson(c, { url, pid: 7 });
   const nones: [string, HealthResult][] = [
-    ['pid differs (stale hub.json)', orrery(c, 8)],
+    ['pid differs (stale hub.json)', baryc(c, 8)],
     ['process gone', { kind: 'refused' }],
-    ['not orrery', { kind: 'answer', status: 200, body: { app: 'something', pid: 7, state: 'running', home: c.home, db: c.dbPath } }],
+    ['not baryc', { kind: 'answer', status: 200, body: { app: 'something', pid: 7, state: 'running', home: c.home, db: c.dbPath } }],
     ['not JSON', { kind: 'answer', status: 200, body: undefined }],
   ];
   for (const [what, r] of nones) assert.deepEqual(await probe(c, answer(r)), { kind: 'none' }, what);
@@ -129,15 +129,15 @@ test('launcher 1: probe says "none" for every kind of missing, stale or foreign 
     ['timeout', { kind: 'silent' }],
     ['503 while starting', { kind: 'answer', status: 503, body: { error: 'hub is starting' } }],
     ['500', { kind: 'answer', status: 500, body: undefined }],
-    ['unknown state', orrery(c, 7, 'weird')],
+    ['unknown state', baryc(c, 7, 'weird')],
   ];
   for (const [what, r] of unknowns) assert.deepEqual(await probe(c, answer(r)), { kind: 'unknown', url }, what);
-  assert.deepEqual(await probe(c, answer(orrery(c, 7))), { kind: 'running', url, pid: 7 });
-  assert.deepEqual(await probe(c, answer(orrery(c, 7, 'stopping'))), { kind: 'stopping', url, pid: 7 });
-  assert.equal((await probe(c, answer(orrery(c, 7, 'running', { home: join(c.home, 'x') })))).kind, 'other-data');
-  assert.equal((await probe(c, answer(orrery(c, 7, 'running', { db: c.dbPath + '2' })))).kind, 'other-data');
+  assert.deepEqual(await probe(c, answer(baryc(c, 7))), { kind: 'running', url, pid: 7 });
+  assert.deepEqual(await probe(c, answer(baryc(c, 7, 'stopping'))), { kind: 'stopping', url, pid: 7 });
+  assert.equal((await probe(c, answer(baryc(c, 7, 'running', { home: join(c.home, 'x') })))).kind, 'other-data');
+  assert.equal((await probe(c, answer(baryc(c, 7, 'running', { db: c.dbPath + '2' })))).kind, 'other-data');
   if (process.platform === 'win32') {
-    assert.equal((await probe(c, answer(orrery(c, 7, 'running', { db: c.dbPath.toUpperCase(), home: c.home.toLowerCase() })))).kind, 'running',
+    assert.equal((await probe(c, answer(baryc(c, 7, 'running', { db: c.dbPath.toUpperCase(), home: c.home.toLowerCase() })))).kind, 'running',
       'paths compare without case on Windows');
   }
 });
@@ -148,7 +148,7 @@ test('launcher 1: a same-data Hub on another port (hub.json names it) is opened;
   try {
     let p = await freePort();
     while (p === q) p = await freePort();
-    const config = resolveConfig({ ORRERY_HOME: app.home, ORRERY_DB: join(app.dir, 'test.db'), ORRERY_PORT: String(p), ORRERY_API_TOKEN: TEST_TOKEN });
+    const config = resolveConfig({ BARYC_HOME: app.home, BARYC_DB: join(app.dir, 'test.db'), BARYC_PORT: String(p), BARYC_API_TOKEN: TEST_TOKEN });
     const asked: number[] = [];
     const f = fakeDeps(config, { health: (port) => { asked.push(port); return getHealth(port, TEST_TOKEN); }, sleep: (ms) => sleep(ms), now: Date.now });
     assert.equal(await launch(f.deps), 0, f.errors.join('\n'));
@@ -161,11 +161,11 @@ test('launcher 1: a same-data Hub on another port (hub.json names it) is opened;
 test('launcher 1: another data directory fails without starting a Hub', async () => {
   const c = fakeConfig();
   writeHubJson(c, { url: hubUrl(c.port), pid: 7 });
-  const f = fakeDeps(c, { health: async () => orrery(c, 7, 'running', { db: join(c.home, 'other.db') }) });
+  const f = fakeDeps(c, { health: async () => baryc(c, 7, 'running', { db: join(c.home, 'other.db') }) });
   assert.equal(await launch(f.deps), 1);
   assert.deepEqual(f.spawns, []);
   assert.deepEqual(f.opened, []);
-  assert.match(f.errors[0], /已有一个 orrery Hub 在端口 45999 上运行，但用的是另一个数据目录/);
+  assert.match(f.errors[0], /已有一个 baryc Hub 在端口 45999 上运行，但用的是另一个数据目录/);
   assert.match(f.errors[0], /hub\.log/);
 });
 
@@ -287,10 +287,10 @@ test('launcher 7: launching while the Hub is exiting waits for it, then starts a
 
 test('launcher 7: a stopping Hub is waited for without starting anything; once it is gone a Hub is started', async () => {
   const c = fakeConfig();
-  writeHubJson(c, { url: hubUrl(c.port + 1), pid: 100 });   // on another port, as after ORRERY_PORT=... npm start
+  writeHubJson(c, { url: hubUrl(c.port + 1), pid: 100 });   // on another port, as after BARYC_PORT=... npm start
   let polls = 0;
   let n = 0;
-  let current: HealthResult = orrery(c, 100, 'stopping');
+  let current: HealthResult = baryc(c, 100, 'stopping');
   const f = fakeDeps(c, {
     health: async () => {
       if (++polls === 4) rmSync(join(c.home, 'hub.json'));   // it finished closing: hub.json goes last
@@ -300,7 +300,7 @@ test('launcher 7: a stopping Hub is waited for without starting anything; once i
       n++;
       assert.equal(existsSync(join(c.home, 'hub.json')), false, 'not started while the old Hub is still there');
       writeHubJson(c, { url: hubUrl(c.port), pid: 102 });
-      current = orrery(c, 102);
+      current = baryc(c, 102);
       return { pid: 102, exited: () => false };
     },
   });
@@ -313,10 +313,10 @@ test('launcher 7: a stopping Hub is waited for without starting anything; once i
 test('launcher 7: a Hub still stopping after 20 s is reported; nothing is started or ended', async () => {
   const c = fakeConfig();
   writeHubJson(c, { url: hubUrl(c.port), pid: 100 });
-  const f = fakeDeps(c, { health: async () => orrery(c, 100, 'stopping') });
+  const f = fakeDeps(c, { health: async () => baryc(c, 100, 'stopping') });
   assert.equal(await launch(f.deps), 1);
   assert.deepEqual(f.spawns, []);
-  assert.match(f.errors[0], /一个 orrery Hub 正在退出，20 秒内没有退完，请稍后再试/);
+  assert.match(f.errors[0], /一个 baryc Hub 正在退出，20 秒内没有退完，请稍后再试/);
 });
 
 test('launcher 3: a Hub that lost the port to one still starting (503 "hub is starting") waits for that one, starts no other', async () => {
@@ -326,7 +326,7 @@ test('launcher 3: a Hub that lost the port to one still starting (503 "hub is st
     let asked = 0;
     const f = fakeDeps(c, {
       // The other launcher's Hub took the port first and is registering: a few 503s, then (if ready) running.
-      health: async () => (++asked <= 3 || !ready ? starting : orrery(c, 202)),
+      health: async () => (++asked <= 3 || !ready ? starting : baryc(c, 202)),
       spawnHub: (log) => { f.spawns.push(log); return { pid: 201, exited: () => true }; },   // EADDRINUSE
     });
     const code = await launch(f.deps);
@@ -346,8 +346,8 @@ test('launcher 3: a port that gives no answer after the Hub lost it is waited fo
   const starting: HealthResult = { kind: 'answer', status: 503, body: { error: 'hub is starting' } };
   const silent: HealthResult = { kind: 'silent' };
   const cases: { name: string; answers: (c: Config) => HealthResult[] }[] = [
-    { name: 'silent → 503 → 200', answers: (c) => [silent, silent, starting, starting, orrery(c, 302)] },
-    { name: 'silent → 200', answers: (c) => [silent, silent, silent, orrery(c, 302)] },
+    { name: 'silent → 503 → 200', answers: (c) => [silent, silent, starting, starting, baryc(c, 302)] },
+    { name: 'silent → 200', answers: (c) => [silent, silent, silent, baryc(c, 302)] },
     { name: 'silent until the deadline', answers: () => [silent] },
   ];
   for (const { name, answers } of cases) {
@@ -373,7 +373,7 @@ test('launcher 3: a port that gives no answer after the Hub lost it is waited fo
   const c = fakeConfig();
   let n = 0;
   const other = fakeDeps(c, {
-    health: async () => (n++ < 2 ? silent : orrery(c, 303, 'running', { home: 'C:\elsewhere' })),
+    health: async () => (n++ < 2 ? silent : baryc(c, 303, 'running', { home: 'C:\elsewhere' })),
     spawnHub: () => ({ pid: 304, exited: () => true }),
   });
   assert.equal(await launch(other.deps), 1);
@@ -389,11 +389,11 @@ test('launcher 7: a started Hub that meets a stopping one on the configured port
     spawnHub: () => {
       n++;
       if (n === 1) {   // EADDRINUSE: a stopping Hub (no longer in hub.json) holds the port
-        current = orrery(c, 100, 'stopping');
+        current = baryc(c, 100, 'stopping');
         return { pid: 101, exited: () => true };
       }
       writeHubJson(c, { url: hubUrl(c.port), pid: 102 });
-      current = orrery(c, 102);
+      current = baryc(c, 102);
       return { pid: 102, exited: () => false };
     },
   });
@@ -410,7 +410,7 @@ test('launcher 7: a hub.json whose Hub never answers (no answer, or 503) blocks 
     assert.equal(await launch(f.deps), 1, r.kind);
     assert.deepEqual(f.spawns, [], 'nothing started');
     assert.ok(f.sleeps.length > 0 && f.sleeps.every((ms) => ms === 200), 'polled every 200 ms');
-    assert.ok(f.errors[0].includes(`hub.json 指向的 ${hubUrl(c.port + 1)} 没有回答，无法确认上一个 orrery Hub 是否已经退出。启动器没有启动新的 Hub。`
+    assert.ok(f.errors[0].includes(`hub.json 指向的 ${hubUrl(c.port + 1)} 没有回答，无法确认上一个 baryc Hub 是否已经退出。启动器没有启动新的 Hub。`
       + `如果确定它已经不在了，删掉 ${join(c.home, 'hub.json')} 后再试。`), f.errors[0]);
   }
 });
@@ -425,7 +425,7 @@ test('launcher 7: once the unconfirmed Hub answers definitely (gone), a Hub is s
     spawnHub: () => {
       assert.equal(current.kind, 'refused', 'only after a definite answer');
       writeHubJson(c, { url: hubUrl(c.port), pid: 102 });
-      current = orrery(c, 102);
+      current = baryc(c, 102);
       return { pid: 102, exited: () => false };
     },
   });
@@ -445,7 +445,7 @@ test('launcher: a Hub that exits with a free port fails with the log tail; missi
   });
   assert.equal(await launch(f.deps), 1);
   assert.equal(readFileSync(log + '.1', 'utf8'), 'last run\n', 'the previous log is kept once');
-  assert.match(f.errors[0], /orrery Hub 启动失败/);
+  assert.match(f.errors[0], /baryc Hub 启动失败/);
   assert.match(f.errors[0], /npm ci/);
   assert.match(f.errors[0], /ERR_MODULE_NOT_FOUND/);
   assert.ok(f.errors[0].includes(log));
@@ -462,7 +462,7 @@ test('launcher: a Hub that never becomes ready fails after 20 s; port 0 is refus
 
   const zero = fakeDeps({ ...c, port: 0 });
   assert.equal(await launch(zero.deps), 1);
-  assert.match(zero.errors[0], /ORRERY_PORT 为 0/);
+  assert.match(zero.errors[0], /BARYC_PORT 为 0/);
   assert.deepEqual(zero.spawns, []);
 });
 
@@ -484,11 +484,11 @@ test('launcher: the browser opens only the local Hub address, passed to PowerShe
   const page = pageUrl('http://127.0.0.1:45999', TEST_TOKEN);
   assert.equal(page, `http://127.0.0.1:45999/#token=${TEST_TOKEN}`);
   await openInBrowser(page, r.run, 'win32');
-  assert.deepEqual(r.calls.map((c) => c.vars.ORRERY_LAUNCHER_URL), ['http://127.0.0.1:45999', page]);
-  assert.equal(r.calls[0].script, 'Start-Process -FilePath $env:ORRERY_LAUNCHER_URL');
+  assert.deepEqual(r.calls.map((c) => c.vars.BARYC_LAUNCHER_URL), ['http://127.0.0.1:45999', page]);
+  assert.equal(r.calls[0].script, 'Start-Process -FilePath $env:BARYC_LAUNCHER_URL');
 });
 
-test('launcher: the API token comes from ORRERY_API_TOKEN, else <home>/api-token; a Hub that refuses it is not ours to reuse', async () => {
+test('launcher: the API token comes from BARYC_API_TOKEN, else <home>/api-token; a Hub that refuses it is not ours to reuse', async () => {
   const c = fakeConfig();
   assert.equal(apiTokenOf(c), undefined, 'no file yet');
   writeFileSync(join(c.home, 'api-token'), 'short\n');
@@ -499,7 +499,7 @@ test('launcher: the API token comes from ORRERY_API_TOKEN, else <home>/api-token
   assert.equal(apiTokenOf({ ...c, apiToken: TEST_TOKEN }), TEST_TOKEN, 'the environment wins');
 
   writeHubJson(c, { url: hubUrl(c.port), pid: 7 });
-  const ok = fakeDeps(c, { health: async () => orrery(c, 7) });
+  const ok = fakeDeps(c, { health: async () => baryc(c, 7) });
   assert.equal(await launch(ok.deps), 0);
   assert.deepEqual(ok.opened, [`${hubUrl(c.port)}/#token=${fileToken}`]);
 
@@ -516,7 +516,7 @@ test('launcher: the error dialog text goes through an environment variable, not 
   const r = fakeRunner();
   const message = "端口被占用 '; Remove-Item x; '";
   await showErrorDialog(message, r.run, 'win32');
-  assert.deepEqual(r.calls, [{ script: DIALOG_SCRIPT, vars: { ORRERY_LAUNCHER_MESSAGE: message } }]);
+  assert.deepEqual(r.calls, [{ script: DIALOG_SCRIPT, vars: { BARYC_LAUNCHER_MESSAGE: message } }]);
   assert.ok(!DIALOG_SCRIPT.includes('Remove-Item'));
   const none = fakeRunner();
   await showErrorDialog('x', none.run, 'linux');
@@ -534,23 +534,23 @@ function captureLog(t: TestContext): string[] {
   return lines;
 }
 
-test('launcher: --create-shortcut writes orrery.lnk via WScript.Shell with paths in environment variables (fake runner)', async (t) => {
+test('launcher: --create-shortcut writes baryc.lnk via WScript.Shell with paths in environment variables (fake runner)', async (t) => {
   const printed = captureLog(t);
-  const r = fakeRunner('created|C:\\Users\\someone\\Desktop\\orrery.lnk\r\n');
+  const r = fakeRunner('created|C:\\Users\\someone\\Desktop\\baryc.lnk\r\n');
   assert.equal(await createShortcut(r.run, 'win32'), 0);
-  assert.match(printed[0], /已在桌面创建快捷方式：C:\\Users\\someone\\Desktop\\orrery\.lnk$/);
+  assert.match(printed[0], /已在桌面创建快捷方式：C:\\Users\\someone\\Desktop\\baryc\.lnk$/);
   assert.equal(r.calls.length, 1);
   const { script, vars } = r.calls[0];
   assert.equal(script, SHORTCUT_SCRIPT);
   assert.deepEqual(vars, {
-    ORRERY_SHORTCUT_TARGET: process.execPath,
-    ORRERY_SHORTCUT_ARGUMENTS: `"${join(REPO_ROOT, 'src', 'launcher.ts')}"`,
-    ORRERY_SHORTCUT_DIR: REPO_ROOT,
-    ORRERY_SHORTCUT_ICON: join(REPO_ROOT, 'desktop', 'assets', 'orrery-icon.ico'),
+    BARYC_SHORTCUT_TARGET: process.execPath,
+    BARYC_SHORTCUT_ARGUMENTS: `"${join(REPO_ROOT, 'src', 'launcher.ts')}"`,
+    BARYC_SHORTCUT_DIR: REPO_ROOT,
+    BARYC_SHORTCUT_ICON: join(REPO_ROOT, 'desktop', 'assets', 'baryc-icon.ico'),
   });
   for (const v of Object.values(vars)) assert.ok(!script.includes(v.replaceAll('"', '')), 'paths are not in the script');
   assert.match(script, /GetFolderPath\('Desktop'\)/);
-  assert.match(script, /'orrery\.lnk'/);
+  assert.match(script, /'baryc\.lnk'/);
   assert.match(script, /WScript\.Shell/);
   assert.match(script, /WindowStyle = 7/);
   assert.doesNotMatch(script, /ExecutionPolicy|RunAs|HKCU|HKLM|Startup/i);
@@ -567,21 +567,21 @@ test('launcher: PowerShell is always run with -NoProfile -NonInteractive -Comman
   assert.deepEqual(spawns, ["['-NoProfile', '-NonInteractive', '-Command', script]"]);
 });
 
-test('launcher: the shortcut script writes a working orrery.lnk (Windows; a temp folder stands in for the Desktop)', { skip: process.platform !== 'win32' }, async (t) => {
+test('launcher: the shortcut script writes a working baryc.lnk (Windows; a temp folder stands in for the Desktop)', { skip: process.platform !== 'win32' }, async (t) => {
   const printed = captureLog(t);
   const dir = join(tempDir(), 'fake desktop');
   mkdirSync(dir);
   const desktop = "[Environment]::GetFolderPath('Desktop')";
   assert.ok(SHORTCUT_SCRIPT.includes(desktop));
   // Same script with only the Desktop folder swapped; the real runner, so the PowerShell invocation is the real one.
-  const run: PowerShellRunner = (script, vars) => runPowerShell(script.replace(desktop, '$env:ORRERY_TEST_DESKTOP'), { ...vars, ORRERY_TEST_DESKTOP: dir });
+  const run: PowerShellRunner = (script, vars) => runPowerShell(script.replace(desktop, '$env:BARYC_TEST_DESKTOP'), { ...vars, BARYC_TEST_DESKTOP: dir });
   assert.equal(await createShortcut(run, 'win32'), 0);
   assert.equal(await createShortcut(run, 'win32'), 0, 'an existing shortcut is replaced');
-  assert.match(printed.find((l) => l.startsWith('已覆盖'))!, /orrery\.lnk$/, 'an existing shortcut is replaced');
+  assert.match(printed.find((l) => l.startsWith('已覆盖'))!, /baryc\.lnk$/, 'an existing shortcut is replaced');
   const read = await runPowerShell(
-    "$s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $env:ORRERY_TEST_DESKTOP 'orrery.lnk')); [Console]::OutputEncoding = [Text.Encoding]::UTF8; $s.TargetPath; $s.Arguments; $s.WorkingDirectory; $s.WindowStyle; $s.IconLocation",
-    { ORRERY_TEST_DESKTOP: dir });
-  assert.deepEqual(read.stdout.trim().split(/\r?\n/), [process.execPath, `"${join(REPO_ROOT, 'src', 'launcher.ts')}"`, REPO_ROOT, '7', `${join(REPO_ROOT, 'desktop', 'assets', 'orrery-icon.ico')},0`]);
+    "$s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $env:BARYC_TEST_DESKTOP 'baryc.lnk')); [Console]::OutputEncoding = [Text.Encoding]::UTF8; $s.TargetPath; $s.Arguments; $s.WorkingDirectory; $s.WindowStyle; $s.IconLocation",
+    { BARYC_TEST_DESKTOP: dir });
+  assert.deepEqual(read.stdout.trim().split(/\r?\n/), [process.execPath, `"${join(REPO_ROOT, 'src', 'launcher.ts')}"`, REPO_ROOT, '7', `${join(REPO_ROOT, 'desktop', 'assets', 'baryc-icon.ico')},0`]);
 });
 
 test('launcher: a browser that cannot be opened is an error (PowerShell code 1 or no code); the Hub is left running', async () => {
@@ -591,17 +591,17 @@ test('launcher: a browser that cannot be opened is an error (PowerShell code 1 o
   }
   const c = fakeConfig();
   writeHubJson(c, { url: hubUrl(c.port), pid: 7 });
-  const f = fakeDeps(c, { health: async () => orrery(c, 7), openBrowser: async () => { throw new Error('no browser'); } });
+  const f = fakeDeps(c, { health: async () => baryc(c, 7), openBrowser: async () => { throw new Error('no browser'); } });
   assert.equal(await launch(f.deps), 1);
   assert.deepEqual(f.spawns, []);
-  assert.match(f.errors[0], /orrery Hub 已在运行，但打不开默认浏览器。请手动在浏览器里打开 http:\/\/127\.0\.0\.1:45999。/);
+  assert.match(f.errors[0], /baryc Hub 已在运行，但打不开默认浏览器。请手动在浏览器里打开 http:\/\/127\.0\.0\.1:45999。/);
 });
 
-test('launcher: relative ORRERY_HOME / ORRERY_DB from another directory reach the Hub as the same absolute paths', async () => {
+test('launcher: relative BARYC_HOME / BARYC_DB from another directory reach the Hub as the same absolute paths', async () => {
   await withFreePort(async (port) => {
   const base = join(tempDir(), 'caller dir');
   mkdirSync(base, { recursive: true });
-  const env = { ...process.env, ORRERY_PORT: String(port), ORRERY_HOME: 'home', ORRERY_DB: join('data', 'h.db') };
+  const env = { ...process.env, BARYC_PORT: String(port), BARYC_HOME: 'home', BARYC_DB: join('data', 'h.db') };
   const before = process.cwd();
   let r: ReturnType<typeof realDeps> | undefined;
   try {
@@ -609,13 +609,13 @@ test('launcher: relative ORRERY_HOME / ORRERY_DB from another directory reach th
     r = realDeps(env);
     assert.equal(r.deps.config.home, join(base, 'home'));
     const child = childEnv(env, r.deps.config);
-    assert.deepEqual([child.ORRERY_HOME, child.ORRERY_DB, child.ORRERY_PORT],
+    assert.deepEqual([child.BARYC_HOME, child.BARYC_DB, child.BARYC_PORT],
       [join(base, 'home'), join(base, 'data', 'h.db'), String(port)]);
     assert.equal(child.PATH ?? child.Path, process.env.PATH ?? process.env.Path, 'the rest is inherited');
     const code = await launch(r.deps);
     if (code !== 0 && portTaken(r.errors.join('\n'))) throw Object.assign(new Error(r.errors.join('\n')), { code: 'EADDRINUSE' });
     assert.equal(code, 0, r.errors.join('\n'));
-    const token = readFileSync(join(base, 'home', 'api-token'), 'utf8').trim();   // no ORRERY_API_TOKEN here: the Hub made one
+    const token = readFileSync(join(base, 'home', 'api-token'), 'utf8').trim();   // no BARYC_API_TOKEN here: the Hub made one
     assert.deepEqual(r.opened, [pageUrl(hubUrl(port), token)]);
     assert.ok(existsSync(join(base, 'home', 'hub.json')));
     assert.ok(existsSync(join(base, 'data', 'h.db')));
@@ -641,7 +641,7 @@ test('launcher 7: a same-data Hub still closing on another port is waited for; n
   };
   const a = await startTestHub({ dir, mock: { script } });
   const q = Number(new URL(a.url).port);
-  const env = { ...hubEnv(dir, p), ORRERY_DB: join(dir, 'test.db') };
+  const env = { ...hubEnv(dir, p), BARYC_DB: join(dir, 'test.db') };
   const r = realDeps(env);
   const spawnedAt: number[] = [];
   const spawnHub = r.deps.spawnHub;
@@ -687,7 +687,7 @@ test('launcher 7: a health check that gets no answer while the old Hub is closin
   };
   const a = await startTestHub({ dir, mock: { script } });
   const q = Number(new URL(a.url).port);
-  const env = { ...hubEnv(dir, p), ORRERY_DB: join(dir, 'test.db') };
+  const env = { ...hubEnv(dir, p), BARYC_DB: join(dir, 'test.db') };
   const r = realDeps(env);
   // stopping → no answer (injected) → stopping again: the silent check must not open the way for a second Hub.
   const seen: string[] = [];
@@ -735,13 +735,13 @@ test('launcher --ensure: the address is written instead of opening a browser, th
   writeHubJson(c, { url: hubUrl(c.port), pid: 7 });
   const lines: string[] = [];
   const write = async (line: string) => { lines.push(line); };
-  const ok = fakeDeps(c, { health: async () => orrery(c, 7) });
+  const ok = fakeDeps(c, { health: async () => baryc(c, 7) });
   assert.equal(await launch(ensureDeps(ok.deps, write)), 0);
   assert.deepEqual(lines, [JSON.stringify({ url: hubUrl(c.port) })]);
   assert.deepEqual([ok.opened, ok.errors, ok.spawns], [[], [], []], 'no browser, no dialog, no second Hub');
 
   lines.length = 0;
-  const bad = fakeDeps(c, { health: async () => orrery(c, 7, 'running', { db: join(c.home, 'other.db') }) });
+  const bad = fakeDeps(c, { health: async () => baryc(c, 7, 'running', { db: join(c.home, 'other.db') }) });
   assert.equal(await launch(ensureDeps(bad.deps, write)), 1);
   assert.equal(lines.length, 1);
   assert.match(JSON.parse(lines[0]).error, /另一个数据目录[\s\S]*hub\.log/);
@@ -761,8 +761,8 @@ function runLauncher(args: string[], env: Record<string, string | undefined>): P
 test('launcher --ensure (real processes): starts a Hub and prints its address; a second run reuses it; failures are one JSON line', async () => {
   await withFreePort(async (port) => {
   const dir = tempDir();
-  // No ORRERY_API_TOKEN: the Hub makes <home>/api-token and the launcher reads it from there.
-  const env = { ...hubEnv(dir, port), ORRERY_API_TOKEN: undefined };
+  // No BARYC_API_TOKEN: the Hub makes <home>/api-token and the launcher reads it from there.
+  const env = { ...hubEnv(dir, port), BARYC_API_TOKEN: undefined };
   let pid: number | undefined;
   let token: string | undefined;
   try {
@@ -787,9 +787,9 @@ test('launcher --ensure (real processes): starts a Hub and prints its address; a
     const hubPid = pid;
     await stopHub(port, { pid: hubPid, exited: () => hubPid === undefined || !alive(hubPid) }, token);
   }
-  const zero = await runLauncher(['--ensure'], { ...env, ORRERY_PORT: '0' });
+  const zero = await runLauncher(['--ensure'], { ...env, BARYC_PORT: '0' });
   assert.equal(zero.code, 1);
   assert.equal(zero.stdout.split('\n').filter(Boolean).length, 1);
-  assert.match(JSON.parse(zero.stdout).error, /ORRERY_PORT 为 0/);
+  assert.match(JSON.parse(zero.stdout).error, /BARYC_PORT 为 0/);
   });
 });

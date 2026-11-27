@@ -42,8 +42,8 @@ test('Hub reports the fingerprints of its actual MCP lists for each profile', as
     const list = async (harness?: string, session?: string) => {
       const response = await fetch(`${app.url}/mcp`, { method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-          'x-orrery-bridge': secret, ...(harness ? { 'x-orrery-harness': harness } : {}),
-          ...(session ? { 'x-orrery-session': session } : {}) },
+          'x-baryc-bridge': secret, ...(harness ? { 'x-baryc-harness': harness } : {}),
+          ...(session ? { 'x-baryc-session': session } : {}) },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
       });
       assert.equal(response.status, 200);

@@ -8,13 +8,13 @@ import { createClaudeNativeAdapter } from '../src/adapters/claude/native.ts';
 const ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
 const OTHER = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
 const TIME = '2026-11-19T10:00:00.000Z';
-const peer = { kind: 'peer', from: 'orrery' };
+const peer = { kind: 'peer', from: 'baryc' };
 const row = (content: unknown, fields = {}) => ({ type: 'user', timestamp: TIME, message: { content }, ...fields });
 const text = (text: string) => ({ type: 'text', text });
 const lines = (...values: unknown[]) => values.map((value) => JSON.stringify(value) + '\n').join('');
 
 function fixture(t: TestContext, ...rows: unknown[]) {
-  const dir = mkdtempSync(join(tmpdir(), 'orrery-test-claude-transcript-'));
+  const dir = mkdtempSync(join(tmpdir(), 'baryc-test-claude-transcript-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const project = join(dir, 'projects', 'synthetic-project');
   mkdirSync(project, { recursive: true });
@@ -25,8 +25,8 @@ function fixture(t: TestContext, ...rows: unknown[]) {
 }
 
 test('Claude uses native inbox and attachment origin, never promotes user-typed envelopes', async (t) => {
-  const envelope = '[orrery] cluster=Demo clusterId=cluster from=Agent messageId=m1 hop=0 to=Me\nDeliberate text';
-  const wrap = (body: string) => `<cross-session-message from="orrery">\n${body}\n</cross-session-message>`;
+  const envelope = '[baryc] cluster=Demo clusterId=cluster from=Agent messageId=m1 hop=0 to=Me\nDeliberate text';
+  const wrap = (body: string) => `<cross-session-message from="baryc">\n${body}\n</cross-session-message>`;
   const unknownWrap = `Another Claude session sent a message:\n${envelope}\n\nThis came from another Claude session but is not a recognized footer.`;
   const { transcript } = fixture(t,
     row(wrap(envelope), { origin: { kind: 'human' } }),
@@ -44,10 +44,10 @@ test('Claude uses native inbox and attachment origin, never promotes user-typed 
     ['user', 'Start', undefined],
     ['user', wrap(envelope), undefined],
     ['user', wrap(envelope), undefined],
-    ['user', envelope, { orrery: true }],
-    ['user', 'Direct input', { orrery: true }],
-    ['user', unknownWrap, { orrery: true }],
-    ['user', 'Queued input', { orrery: true }],
+    ['user', envelope, { baryc: true }],
+    ['user', 'Direct input', { baryc: true }],
+    ['user', unknownWrap, { baryc: true }],
+    ['user', 'Queued input', { baryc: true }],
   ]);
   assert.equal(page.items.at(-1)?.timestamp, TIME);
   assert.equal((await transcript(OTHER, {})).status, 'missing');
@@ -132,20 +132,20 @@ test('Claude links a successful MCP result to its earlier exact tool call across
   }]);
   const { transcript } = fixture(t,
     call('bash-call', 'Bash'), response('bash-call'),
-    call('failed-call', 'mcp__orrery-test__send_message'), response('failed-call', true),
-    call('send-call', 'mcp__orrery-test__send_message'), response('send-call'),
+    call('failed-call', 'mcp__baryc-test__send_message'), response('failed-call', true),
+    call('send-call', 'mcp__baryc-test__send_message'), response('send-call'),
   );
   const latest = await transcript(ID, { limit: 1 });
   assert.equal(latest.items[0]?.callId, 'send-call');
   assert.deepEqual(latest.items[0]?.source, {
-    toolCallId: 'send-call', toolServer: 'orrery-test', toolName: 'send_message', postMessageId: 'message-1',
+    toolCallId: 'send-call', toolServer: 'baryc-test', toolName: 'send_message', postMessageId: 'message-1',
   });
   const back = await transcript(ID, { cursor: latest.before, direction: 'before', limit: 8 });
   assert.deepEqual(back.items.filter(({ kind }) => kind === 'tool_result').map(({ source }) => source), [
     { toolCallId: 'bash-call' }, { toolCallId: 'failed-call' },
   ]);
   const send = back.items.at(-1);
-  assert.equal(send?.name, 'mcp__orrery-test__send_message');
+  assert.equal(send?.name, 'mcp__baryc-test__send_message');
   assert.equal(send?.callId, latest.items[0]?.callId);
 });
 

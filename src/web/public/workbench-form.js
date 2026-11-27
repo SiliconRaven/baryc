@@ -4,7 +4,7 @@ import { fileUrl, h, icon, isImage, lt, MAX_FILES, pastedFiles, pendingFileNode,
 /**
  * A modal form keeps its inputs across background workbench refreshes. `setBusy(true)` runs before `submit` reads
  * anything and `setBusy(false)` once the save has ended, for a field that must not change while a save is in flight.
- * orrery's own words (title, labels, buttons) given as lt() follow a language switch while the form is open; the
+ * baryc's own words (title, labels, buttons) given as lt() follow a language switch while the form is open; the
  * fields and what is typed in them stay as they are.
  */
 export function formDialog(title, fields, submit, setBusy = () => {}, saveText = lt("保存")) {

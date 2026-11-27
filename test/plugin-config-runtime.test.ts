@@ -45,7 +45,7 @@ function fixture(groups = ['one', 'two', 'other'], granted: string[] = ['one']) 
     const folder = join(dir, id);
     mkdirSync(folder);
     writeFileSync(join(folder, 'main.mjs'), reader);
-    const manifest = join(folder, 'orrery-plugin.json');
+    const manifest = join(folder, 'baryc-plugin.json');
     writeFileSync(manifest, JSON.stringify({ id, apiVersion: 1, version: '1.0.0', entry: 'main.mjs',
       permissions: ['clusters.read', 'messages.send'], commands: [{ id: 'inspect', title: 'Inspect' }, { id: 'report', title: 'Report' }],
       ...(id === 'prefs' ? { config: fields } : {}) }));

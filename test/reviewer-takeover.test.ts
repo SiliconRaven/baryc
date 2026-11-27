@@ -53,7 +53,7 @@ async function fixture(name: string) {
   const mcp = async (session: string, tool: string, args: Record<string, unknown>) => {
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     const response = await fetch(`${app.url}/mcp`, { method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, 'x-orrery-harness': 'claude', 'x-orrery-session': session },
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, 'x-baryc-harness': 'claude', 'x-baryc-session': session },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: { operationId: op(), ...args } } }) });
     const { result } = (await response.json()) as { result: { isError?: boolean; content: { text: string }[] } };
     if (result.isError) return { error: result.content[0].text };

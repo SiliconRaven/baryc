@@ -34,7 +34,7 @@ export async function startPluginConfigDemo(port = 0, options: { dir?: string; o
   const home = join(dir, 'home');
   mkdirSync(home);
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{
-    manifest: join(plugin, 'orrery-plugin.json'), clusterIds: groups.map(group => group.id),
+    manifest: join(plugin, 'baryc-plugin.json'), clusterIds: groups.map(group => group.id),
   }] }));
   const app = await startTestHub({ dir, port, onShutdown: options.onShutdown });
   return Object.assign(app, { projectId, weeklyId });

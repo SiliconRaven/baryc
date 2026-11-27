@@ -6,7 +6,7 @@ import { t, translateStatic } from '../../shared/i18n/index.js';
 import { translateDesktopPage } from './language.mjs';
 
 translateStatic(document);
-const api = window.orrery;
+const api = window.baryc;
 const box = document.getElementById('apps');
 const els = new Map();
 let opened = -1;

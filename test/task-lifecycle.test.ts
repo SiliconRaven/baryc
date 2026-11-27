@@ -282,7 +282,7 @@ test('manual marks are user only, end a confirmed assignment and preserve the su
   const request = f.store.withDeliveries([message])[0].deliveries.find((d) => d.memberId === 'b')!;
   f.store.setDeliveryState(request.id, 'queued');
   const command = { action: 'task.mark_completed', taskId: task.id, operationId: 'manual-mark-retry', expectedRevision: before.task.revision,
-    confirmStopped: true, reason: 'verified outside Orrery' };
+    confirmStopped: true, reason: 'verified outside Baryc' };
   const completed = f.hub.collaboration.command(user, 'c', command);
   assert.deepEqual(f.hub.collaboration.command(user, 'c', command), completed);
   assert.equal(completed.task?.status, 'completed');

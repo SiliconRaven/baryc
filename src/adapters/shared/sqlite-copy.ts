@@ -26,7 +26,7 @@ export const truthy = (v: unknown) => v === 1 || v === 1n || v === true || v ===
 /** `fallback` when the file cannot be copied; unreadable copies also fall back unless strictRead is set. */
 export async function withCopy<T>(home: string, file: string, fallback: T, read: (db: DatabaseSync) => T,
   { strictRead = false }: { strictRead?: boolean } = {}): Promise<T> {
-  const tmp = await mkdtemp(join(tmpdir(), 'orrery-sqlite-'));
+  const tmp = await mkdtemp(join(tmpdir(), 'baryc-sqlite-'));
   try {
     try {
       await copyFile(join(home, file), join(tmp, 'db.sqlite'));

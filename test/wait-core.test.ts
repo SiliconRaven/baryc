@@ -16,7 +16,7 @@ import { REPO_ROOT } from '../src/main.ts';
 import { ARM_LIMIT, metaSession, NOT_MEMBER_TEXT, ticketFor, ticketSession, waitCommand, WAIT_SCRIPT } from '../src/mcp/wait-core.ts';
 import { startTestHub, tempDir, waitFor, openSse } from './helpers.ts';
 
-const WAIT = join(REPO_ROOT, 'plugins', 'zcode-orrery', 'wait.mjs');
+const WAIT = join(REPO_ROOT, 'plugins', 'zcode-baryc', 'wait.mjs');
 const waitModule = await import(pathToFileURL(WAIT).href);
 const FAKE_META_KEY = 'com.fake/sessionId';
 const FAKE: WaitHarness = { harness: 'fakewait', appProcess: 'FakeApp.exe', ancestorProcess: 'FakeAgent.exe', metaKey: FAKE_META_KEY };
@@ -54,7 +54,7 @@ async function fakeHub(h: WaitHarness = FAKE, opts: { appRunning?: () => Promise
 
 /** A fake wait.mjs on the harness's own route. */
 function openWait(url: string, harness: string, ticket: string) {
-  return openSse(`${url}/bridge/${harness}-wait`, { 'x-orrery-ticket': ticket });
+  return openSse(`${url}/bridge/${harness}-wait`, { 'x-baryc-ticket': ticket });
 }
 
 const ack = (url: string, harness: string, ticket: string, deliveryId: string) => fetch(`${url}/bridge/${harness}-ack`, {
@@ -97,7 +97,7 @@ test('wait core config: the app process name comes from the config (tasklist, re
     return null;
   };
   // Use one owned process of a unique name. Querying every node.exe also inspects unrelated user processes.
-  const image = `orrery-wait-${process.pid}.exe`;
+  const image = `baryc-wait-${process.pid}.exe`;
   const fixture = join(tempDir(), image);
   copyFileSync(join(process.env.SystemRoot!, 'System32', 'sort.exe'), fixture);
   const child = spawn(fixture, [], { windowsHide: true, stdio: ['pipe', 'ignore', 'ignore'] });

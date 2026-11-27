@@ -1,7 +1,7 @@
 // A tool plugin's card in the real page (headless, test/browser.ts; docs/external-plugins.md「群员工具」): the open
 // details name every cluster the tools are offered in, and follow a restart made elsewhere that changed the grant,
 // while an unsaved input on the same card keeps its value and focus. Uses the shared profile slots, like the other
-// browser tests; a supported browser must be installed unless ORRERY_REQUIRE_BROWSER=1.
+// browser tests; a supported browser must be installed unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,11 +12,11 @@ import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { startTestHub, tempDir, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 const OLD = ['甲组', '乙组', '丙组', '丁组', '戊组', '己组'];
 
 test('browser: the open tools card names every cluster and follows a restart with a changed grant', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const dir = tempDir();
   mkdirSync(join(dir, 'home'));
   const seed = new Store(join(dir, 'test.db'));
@@ -24,11 +24,11 @@ test('browser: the open tools card names every cluster and follows a restart wit
   seed.close();
   const folder = join(dir, 'plugins', 'tool-demo');
   cpSync(join(REPO_ROOT, 'test', 'fixtures', 'tool-demo'), folder, { recursive: true });
-  const manifest = JSON.parse(readFileSync(join(folder, 'orrery-plugin.json'), 'utf8'));
+  const manifest = JSON.parse(readFileSync(join(folder, 'baryc-plugin.json'), 'utf8'));
   manifest.permissions.push('messages.send');
-  writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify(manifest));
+  writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify(manifest));
   const grant = (clusters: string[]) => writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [{
-    manifest: join(folder, 'orrery-plugin.json'), permissions: ['tools.provide', 'messages.send'], tools: ['echo'],
+    manifest: join(folder, 'baryc-plugin.json'), permissions: ['tools.provide', 'messages.send'], tools: ['echo'],
     clusterIds: clusters.map((name) => `id-${name}`), writeClusterIds: ['id-甲组'] }] }));
   grant(OLD);
   const app = await startTestHub({ dir });

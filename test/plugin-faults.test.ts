@@ -65,7 +65,7 @@ test('a service that throws or rejects in construction, start, sweep, close or o
 async function mcp(app: TestHub, method: string, params: Record<string, unknown> = {}) {
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
   const response = await fetch(`${app.url}/mcp`, { method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, 'x-orrery-harness': 'mock', 'x-orrery-session': 's1' },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, 'x-baryc-harness': 'mock', 'x-baryc-session': 's1' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
   return ((await response.json()) as { result: any }).result;
 }
@@ -296,7 +296,7 @@ test('backup: only an existing database with core or plugin steps pending is bac
   let store = new Store(path, new PluginHost([two, three]), undefined, undefined, upgrade);
   assert.equal(made.length, 1, 'two plugins pending: one backup covers both');
   assert.equal(store.upgradeBackup, made[0]);
-  assert.match(made[0], /orrery-20260101-000000-pre-upgrade\.db$/);
+  assert.match(made[0], /baryc-20260101-000000-pre-upgrade\.db$/);
   assert.deepEqual([versionOf(store, 'a'), versionOf(store, 'b')], [2, 1]);
   store.db.exec(CORE_V28);
   store.close();
@@ -345,11 +345,11 @@ test('backup: a failing step reports the version it reached and keeps the backup
 test('backup: only the newest five automatic backups are kept; manual ones stay', () => {
   const dir = join(tempDir(), 'backups');
   mkdirSync(dir);
-  const auto = (n: number) => `orrery-2026010${n}-000000-pre-upgrade.db`;
+  const auto = (n: number) => `baryc-2026010${n}-000000-pre-upgrade.db`;
   for (let n = 1; n <= 7; n++) writeFileSync(join(dir, auto(n)), '');
-  writeFileSync(join(dir, 'orrery-20250101-000000.db'), '');
+  writeFileSync(join(dir, 'baryc-20250101-000000.db'), '');
   assert.deepEqual(pruneAutomaticBackups(dir), [auto(1), auto(2)]);
-  assert.deepEqual(readdirSync(dir).sort(), ['orrery-20250101-000000.db', ...[3, 4, 5, 6, 7].map(auto)]);
+  assert.deepEqual(readdirSync(dir).sort(), ['baryc-20250101-000000.db', ...[3, 4, 5, 6, 7].map(auto)]);
 });
 
 /** The clusters a database file holds, read read-only (what a backup would restore). */
@@ -388,9 +388,9 @@ test('backup: a failure loop keeps the baseline and the newest four, older autom
   const path = join(dir, 'loop.db');
   const backups = join(dir, 'backups');
   mkdirSync(backups);
-  const old = (n: number) => `orrery-2020010${n}-000000-pre-upgrade.db`;
+  const old = (n: number) => `baryc-2020010${n}-000000-pre-upgrade.db`;
   for (let n = 1; n <= 6; n++) writeFileSync(join(backups, old(n)), '');   // from earlier, complete upgrades
-  writeFileSync(join(backups, 'orrery-20200101-000000.db'), '');   // a manual one
+  writeFileSync(join(backups, 'baryc-20200101-000000.db'), '');   // a manual one
   new Store(path, new PluginHost([plugin('a', { migrations: ['CREATE TABLE a_one (x)'] })])).close();
   const failing = plugin('a', { migrations: ['CREATE TABLE a_one (x)', 'CREATE TABLE nonsense'] });
   const made: string[] = [];
@@ -401,7 +401,7 @@ test('backup: a failure loop keeps the baseline and the newest four, older autom
   }
   assert.equal(new Set(made).size, 7, 'one fresh backup per start');
   assert.deepEqual(autoIn(backups), [made[0], ...made.slice(-4)].sort(), 'the baseline and the newest four; the older ones went');
-  assert.ok(readdirSync(backups).includes('orrery-20200101-000000.db'), 'manual backups stay');
+  assert.ok(readdirSync(backups).includes('baryc-20200101-000000.db'), 'manual backups stay');
   const fixed = plugin('a', { migrations: ['CREATE TABLE a_one (x)', 'CREATE TABLE a_two (x)'] });
   const store = new Store(path, new PluginHost([fixed]), undefined, undefined, automaticUpgradeBackup(path, backups));
   try {
@@ -416,7 +416,7 @@ test('backup: a marker that cannot be read prunes nothing until a complete start
   const path = join(dir, 'm.db');
   const backups = join(dir, 'backups');
   mkdirSync(backups);
-  for (let n = 1; n <= 6; n++) writeFileSync(join(backups, `orrery-2020010${n}-000000-pre-upgrade.db`), '');
+  for (let n = 1; n <= 6; n++) writeFileSync(join(backups, `baryc-2020010${n}-000000-pre-upgrade.db`), '');
   writeFileSync(join(backups, BASELINE_MARKER), 'not a backup name');
   new Store(path, new PluginHost([plugin('a', { migrations: ['CREATE TABLE a_one (x)'] })])).close();
   const failing = plugin('a', { migrations: ['CREATE TABLE a_one (x)', 'CREATE TABLE nonsense'] });
@@ -434,8 +434,8 @@ test('backup: two in the same second get distinct names; a copy that fails leave
   const at = new Date(2026, 0, 3, 4, 5, 6);
   const one = backupDatabase(path, dir, join(dir, 'b'), at, AUTO_BACKUP_LABEL);
   const two = backupDatabase(path, dir, join(dir, 'b'), at, AUTO_BACKUP_LABEL);
-  assert.deepEqual([one, two].map((p) => p.slice(join(dir, 'b').length + 1)), ['orrery-20260103-040506-pre-upgrade.db', 'orrery-20260103-040506-2-pre-upgrade.db']);
-  assert.deepEqual(pruneAutomaticBackups(join(dir, 'b'), 1), ['orrery-20260103-040506-pre-upgrade.db'], 'the tiebreaker sorts after the plain name');
+  assert.deepEqual([one, two].map((p) => p.slice(join(dir, 'b').length + 1)), ['baryc-20260103-040506-pre-upgrade.db', 'baryc-20260103-040506-2-pre-upgrade.db']);
+  assert.deepEqual(pruneAutomaticBackups(join(dir, 'b'), 1), ['baryc-20260103-040506-pre-upgrade.db'], 'the tiebreaker sorts after the plain name');
   const broken = join(dir, 'broken.db');
   writeFileSync(broken, 'this is not a database'.repeat(100));
   assert.throws(() => backupDatabase(broken, dir, join(dir, 'c'), at, AUTO_BACKUP_LABEL));
@@ -452,7 +452,7 @@ test('backup: the Hub backs up into <home>/backups before upgrading an existing 
   try {
     const files = readdirSync(join(dir, 'home', 'backups'));
     assert.equal(files.length, 1);
-    assert.match(files[0], /^orrery-\d{8}-\d{6}-pre-upgrade\.db$/);
+    assert.match(files[0], /^baryc-\d{8}-\d{6}-pre-upgrade\.db$/);
     assert.equal(again.store.upgradeBackup, join(dir, 'home', 'backups', files[0]));
   } finally { await again.close(); }
 });

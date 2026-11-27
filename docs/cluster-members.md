@@ -23,5 +23,5 @@
 ## 成员卡片状态与活动边界
 
 - **忙/闲光环（`busy` / `idle`）**：只反映 **Hub 对该成员的投递通道状态**（是否有在途队列或未收到回执/结束回报），**不能证明宿主应用里的模型实际是否空闲**；悬停离线成员可查看具体离线依据与故障提示。
-- **活动观察（`GET /api/activity`）**：仅当前接入了采集源的 harness（目前为 DeepSeek Harness `dsh-orrery`）会上报最小工具/轮次活动事件；其余没有采集源的 harness 一律显示为 `unknown`（[活动观察](activity.md)）。
-- **用量概览**：各成员卡片按所在 harness 只读支持范围显示经 orrery 轮次 token、会话累计 token 与订阅额度窗口（详见 [额度与用量](usage.md)）。
+- **活动观察（`GET /api/activity`）**：仅当前接入了采集源的 harness（目前为 DeepSeek Harness `dsh-baryc`）会上报最小工具/轮次活动事件；其余没有采集源的 harness 一律显示为 `unknown`（[活动观察](activity.md)）。
+- **用量概览**：各成员卡片按所在 harness 只读支持范围显示经 baryc 轮次 token、会话累计 token 与订阅额度窗口（详见 [额度与用量](usage.md)）。

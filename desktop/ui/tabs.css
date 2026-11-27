@@ -1,5 +1,5 @@
 /*
- * One top row, 44px high (TAB_BAR_HEIGHT in lib/geometry.mjs): the tabs (icons only, the orrery icon first), + and
+ * One top row, 44px high (TAB_BAR_HEIGHT in lib/geometry.mjs): the tabs (icons only, the baryc icon first), + and
  * the layout button. The supported apps that + offers open in a panel below it (ui/strip.html, a window of its own:
  * this page cannot draw over the docked windows). It is also the title
  * row: empty space drags the window and double-clicks maximize it (app-region: drag); everything clickable is

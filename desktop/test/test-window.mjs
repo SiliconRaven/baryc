@@ -1,5 +1,5 @@
 // Test windows for the Win32 check (docs/desktop.md test F): a small WinForms window in a PowerShell process this test
-// starts itself, titled "orrery-desktop-test <nonce>", with a text box holding "unsaved input <nonce>". It reports
+// starts itself, titled "baryc-desktop-test <nonce>", with a text box holding "unsaved input <nonce>". It reports
 // its handle, window state and text every 150 ms on stdout and follows commands written to a file: max, min, normal,
 // front (the window brings itself in front of the other normal windows: TopMost on, then off, without activating),
 // allowfg <pid> (this test process, while it is the foreground window, lets the one process <pid>, the shell under
@@ -20,7 +20,7 @@ Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition '
 using System;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-public class OrreryTestForm : Form {
+public class BarycTestForm : Form {
   public bool Strict;
   public int Refused;
   [StructLayout(LayoutKind.Sequential)] struct WINDOWPOS { public IntPtr hwnd; public IntPtr hwndInsertAfter; public int x; public int y; public int cx; public int cy; public uint flags; }
@@ -39,18 +39,18 @@ public class OrreryTestForm : Form {
   }
 }
 '
-$f = New-Object OrreryTestForm
-$f.Strict = ($env:ORRERY_TEST_STRICT -eq '1')
-$f.Text = $env:ORRERY_TEST_TITLE
+$f = New-Object BarycTestForm
+$f.Strict = ($env:BARYC_TEST_STRICT -eq '1')
+$f.Text = $env:BARYC_TEST_TITLE
 $f.StartPosition = 'Manual'
 $f.Location = New-Object System.Drawing.Point(80, 80)
 $f.Size = New-Object System.Drawing.Size(520, 380)
 $box = New-Object System.Windows.Forms.TextBox
 $box.Multiline = $true
 $box.Dock = 'Fill'
-$box.Text = $env:ORRERY_TEST_TEXT
+$box.Text = $env:BARYC_TEST_TEXT
 $f.Controls.Add($box)
-$cmdFile = $env:ORRERY_TEST_CMD
+$cmdFile = $env:BARYC_TEST_CMD
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 150
 $timer.add_Tick({
@@ -64,8 +64,8 @@ $timer.add_Tick({
     elseif ($c -like 'allowfg *') {
       $grantee = [int]$c.Substring(8)
       if ($grantee -gt 0) {
-        if (-not ('OrreryTest.Foreground' -as [type])) { Add-Type -Namespace OrreryTest -Name Foreground -MemberDefinition '[DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);' }
-        [Console]::Out.WriteLine('allowfg|' + [OrreryTest.Foreground]::AllowSetForegroundWindow($grantee)); [Console]::Out.Flush()
+        if (-not ('BarycTest.Foreground' -as [type])) { Add-Type -Namespace BarycTest -Name Foreground -MemberDefinition '[DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);' }
+        [Console]::Out.WriteLine('allowfg|' + [BarycTest.Foreground]::AllowSetForegroundWindow($grantee)); [Console]::Out.Flush()
       }
     }
     elseif ($c -like 'hang *') {
@@ -78,7 +78,7 @@ $timer.add_Tick({
   [Console]::Out.Flush()
 })
 $f.add_Shown({ $timer.Start() })
-$f.WindowState = $env:ORRERY_TEST_STATE
+$f.WindowState = $env:BARYC_TEST_STATE
 [System.Windows.Forms.Application]::Run($f)
 `;
 
@@ -93,18 +93,18 @@ $f.WindowState = $env:ORRERY_TEST_STATE
 const LAUNCH = [
   "$ErrorActionPreference = 'Stop'",
   '$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }',
-  '$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:ORRERY_TEST_CMDLINE; ProcessStartupInformation = $si }',
+  '$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:BARYC_TEST_CMDLINE; ProcessStartupInformation = $si }',
   "[Console]::Out.WriteLine([string]$r.ReturnValue + '|' + [string]$r.ProcessId)",
 ].join('; ');
 
 function launchUnrelated(vars, out) {
-  const prelude = Object.entries({ ...vars, ORRERY_TEST_OUT: out })
+  const prelude = Object.entries({ ...vars, BARYC_TEST_OUT: out })
     .map(([k, v]) => `$env:${k} = '${String(v).replaceAll("'", "''")}'`).join('\n');
-  const redirect = '$w = New-Object System.IO.StreamWriter($env:ORRERY_TEST_OUT, $true); $w.AutoFlush = $true; [Console]::SetOut($w)';
+  const redirect = '$w = New-Object System.IO.StreamWriter($env:BARYC_TEST_OUT, $true); $w.AutoFlush = $true; [Console]::SetOut($w)';
   const encoded = Buffer.from(`${prelude}\n${redirect}\n${SCRIPT}`, 'utf16le').toString('base64');
   return new Promise((done, fail) => {
     const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', LAUNCH], {
-      env: { ...process.env, ORRERY_TEST_CMDLINE: `powershell.exe -NoProfile -NonInteractive -EncodedCommand ${encoded}` },
+      env: { ...process.env, BARYC_TEST_CMDLINE: `powershell.exe -NoProfile -NonInteractive -EncodedCommand ${encoded}` },
       stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
     });
     let stdout = '';
@@ -133,10 +133,10 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
  */
 export async function startTestWindow(dir, { state = 'Normal', unrelated = false, strict = false } = {}) {
   const nonce = randomBytes(4).toString('hex');
-  const title = `orrery-desktop-test ${nonce}`;
+  const title = `baryc-desktop-test ${nonce}`;
   const text = `unsaved input ${nonce}`;
   const cmd = join(dir, `cmd-${nonce}.txt`);
-  const vars = { ORRERY_TEST_TITLE: title, ORRERY_TEST_TEXT: text, ORRERY_TEST_CMD: cmd, ORRERY_TEST_STATE: state, ORRERY_TEST_STRICT: strict ? '1' : '0' };
+  const vars = { BARYC_TEST_TITLE: title, BARYC_TEST_TEXT: text, BARYC_TEST_CMD: cmd, BARYC_TEST_STATE: state, BARYC_TEST_STRICT: strict ? '1' : '0' };
   const win = { title, text, pid: 0, hwnd: 0, last: null, lines: [], exited: false, stderr: '' };
   const take = (line) => {
     win.lines.push({ at: Date.now(), line });

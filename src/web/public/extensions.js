@@ -9,16 +9,16 @@ import { nextTab } from './settings.js';
 const REFUSALS = {
   bad_request: '请求的格式不对。',
   not_configured: '没有设置共享 skill 文件夹。',
-  shared_dir_link: '共享 skill 文件夹或它的上级文件夹是链接（或目录联接）。为了不把文件写到别处，orrery 不往这样的位置安装。',
+  shared_dir_link: '共享 skill 文件夹或它的上级文件夹是链接（或目录联接）。为了不把文件写到别处，baryc 不往这样的位置安装。',
   shared_dir_invalid: '共享 skill 文件夹不能用（不是文件夹，或建不起来）。',
   unknown_app: '没有这个应用。',
   unknown_skill: '这个应用里已经没有这个 skill 了，请刷新列表。',
-  skill_is_link: '这个 skill 是指向别处的链接，orrery 不跟随链接。请改用“从文件夹安装”，选它实际所在的文件夹。',
+  skill_is_link: '这个 skill 是指向别处的链接，baryc 不跟随链接。请改用“从文件夹安装”，选它实际所在的文件夹。',
   path_not_absolute: '请填完整的路径，以盘符开头，例如 D:\\skills\\my-skill。',
   path_not_local: '不支持网络路径和设备路径，请填本机磁盘上的文件夹。',
   path_not_found: '找不到这个文件夹。',
   path_not_directory: '这个路径不是文件夹。',
-  source_has_link: '来源里有链接（符号链接或目录联接）。为了不读到别处的文件，orrery 不安装含链接的 skill。',
+  source_has_link: '来源里有链接（符号链接或目录联接）。为了不读到别处的文件，baryc 不安装含链接的 skill。',
   source_bad_entry: '来源里有既不是文件也不是文件夹的东西。',
   source_unreadable: '来源里有读不了的文件或文件夹。',
   source_changed: '复制时来源里的文件被改动了，请再试一次。',
@@ -29,9 +29,9 @@ const REFUSALS = {
   too_large: '太大了（ZIP 最大 20 MB，解压后合计最多 50 MB）。',
   too_deep: '文件夹层次太深（最多 16 层）。',
   exists: '共享文件夹里已经有同名的 skill。',
-  target_is_link: '共享文件夹里同名的是一个链接，orrery 不替换链接，请自己处理。',
+  target_is_link: '共享文件夹里同名的是一个链接，baryc 不替换链接，请自己处理。',
   target_not_folder: '共享文件夹里有一个同名的文件（不是文件夹）。',
-  existing_has_link: '已安装的那一份里有链接，orrery 不删除含链接的文件夹，请自己处理后再覆盖。',
+  existing_has_link: '已安装的那一份里有链接，baryc 不删除含链接的文件夹，请自己处理后再覆盖。',
   existing_too_large: '已安装的那一份太大，没法先检查再替换。',
   busy: '文件正被别的程序占用（可能是某个应用或杀毒软件），请稍后再试。',
   io_error: '复制时出错了。',
@@ -56,7 +56,7 @@ export function installErrorText(error) {
 export function installedText(result) {
   if (!result.replaced) return `已安装 ${result.name}。`;
   return result.oldRemoved === false
-    ? `已用新版本覆盖 ${result.name}；旧版本里有删不掉的内容，留在共享文件夹的隐藏文件夹 .orrery-old-… 里。`
+    ? `已用新版本覆盖 ${result.name}；旧版本里有删不掉的内容，留在共享文件夹的隐藏文件夹 .baryc-old-… 里。`
     : `已用新版本覆盖 ${result.name}。`;
 }
 
@@ -76,9 +76,9 @@ export function railItems(report) {
 
 /** The one sentence under an app's name: what was found, or why nothing is shown. */
 export function appSummary(app) {
-  if (app.status === 'unsupported') return '暂不支持：orrery 还不知道这个应用把 skill 和 MCP 配置放在哪里，所以这里不显示。';
+  if (app.status === 'unsupported') return '暂不支持：baryc 还不知道这个应用把 skill 和 MCP 配置放在哪里，所以这里不显示。';
   if (app.status === 'not_found') return '未找到：这台电脑上没有它的 skill 文件夹和 MCP 配置文件（可能没装，或没用过这些功能）。';
-  return '只读。要用某个 skill，可以把它装进共享文件夹；orrery 不改这个应用自己的文件夹。';
+  return '只读。要用某个 skill，可以把它装进共享文件夹；baryc 不改这个应用自己的文件夹。';
 }
 
 /**
@@ -99,7 +99,7 @@ export function openExtensions({ api, uploadZip, skillsChanged, closed }) {
       h('div', { class: 'settings-head' },
         h('span', { class: 'settings-mark', 'aria-hidden': 'true' }, icon('layers')),
         h('div', { class: 'settings-heading' }, h('h2', { id: 'ext-title' }, '技能与 MCP'),
-          h('p', { class: 'muted' }, '各应用的 skill 和 MCP 服务器。skill 只会装进共享文件夹，orrery 不改任何应用自己的文件夹。')),
+          h('p', { class: 'muted' }, '各应用的 skill 和 MCP 服务器。skill 只会装进共享文件夹，baryc 不改任何应用自己的文件夹。')),
         h('button', { type: 'button', class: 'icon ext-close', 'aria-label': '关闭', title: '关闭', onclick: () => box.close() }, icon('close'))),
       h('div', { class: 'settings-body' }, rail, panels)));
   box.addEventListener('close', () => { box.remove(); closed?.(); });
@@ -198,12 +198,12 @@ export function openExtensions({ api, uploadZip, skillsChanged, closed }) {
     const rows = shared.skills.map((s) => h('li', { class: 'ext-row' },
       h('div', { class: 'ext-row-main' },
         h('div', { class: 'ext-row-title' }, h('span', { class: 'ext-name' }, s.name),
-          s.link ? chip('链接', '', '指向别处的链接；orrery 不跟随链接，所以不显示它的说明') : null),
+          s.link ? chip('链接', '', '指向别处的链接；baryc 不跟随链接，所以不显示它的说明') : null),
         s.description ? h('p', { class: 'ext-desc' }, s.description)
-          : s.link ? h('p', { class: 'ext-desc' }, '指向别处的链接。orrery 不跟随链接，所以不显示说明。') : null)));
+          : s.link ? h('p', { class: 'ext-desc' }, '指向别处的链接。baryc 不跟随链接，所以不显示说明。') : null)));
     return [
       h('div', { class: 'settings-panel-head' }, h('h3', {}, '共享文件夹'),
-        h('p', { class: 'muted' }, `位置：${shared.label}。输入框里打 $ 列出的就是这里的 skill；orrery 只往这个文件夹里安装。`)),
+        h('p', { class: 'muted' }, `位置：${shared.label}。输入框里打 $ 列出的就是这里的 skill；baryc 只往这个文件夹里安装。`)),
       status(),
       h('div', { class: 'settings-card ext-install' },
         h('h4', {}, '安装 skill'),
@@ -234,10 +234,10 @@ export function openExtensions({ api, uploadZip, skillsChanged, closed }) {
         h('div', { class: 'ext-row-main' },
           h('div', { class: 'ext-row-title' }, h('span', { class: 'ext-name' }, s.name),
             s.source === 'builtin' ? chip('应用自带', '', '应用自己带的 skill') : null,
-            s.link ? chip('链接', '', '指向别处的链接；orrery 不跟随链接，不能从这里安装') : null,
+            s.link ? chip('链接', '', '指向别处的链接；baryc 不跟随链接，不能从这里安装') : null,
             s.inShared ? chip('已在共享文件夹', 'on') : null),
           s.description ? h('p', { class: 'ext-desc' }, s.description)
-            : s.link ? h('p', { class: 'ext-desc' }, '指向别处的链接。orrery 不跟随链接，所以不显示说明，也不能从这里安装。') : null),
+            : s.link ? h('p', { class: 'ext-desc' }, '指向别处的链接。baryc 不跟随链接，所以不显示说明，也不能从这里安装。') : null),
         action);
     });
     const serverRows = app.mcpServers.map((m) => h('li', { class: 'ext-row' },

@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { acquireSlot } from './browser-slots.ts';
 
 /** Overrides the search with one browser program (a Chromium-based browser's executable). */
-export const BROWSER_ENV = 'ORRERY_TEST_BROWSER';
+export const BROWSER_ENV = 'BARYC_TEST_BROWSER';
 
 /** Standard install locations, read-only: Chrome first, then Edge, then Chromium. */
 export function browserCandidates(env: Record<string, string | undefined> = process.env, platform = process.platform): string[] {

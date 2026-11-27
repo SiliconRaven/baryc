@@ -149,11 +149,11 @@ test('for user: against a test Hub, the scan pages the real messages API and the
 });
 
 const browserAvailable = findBrowser();
-const skipBrowser = browserAvailable.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? browserAvailable.reason : false;
+const skipBrowser = browserAvailable.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? browserAvailable.reason : false;
 
 test('for user: the real page keeps the read position across a reload and offers a retry before it finds any targets',
   { skip: skipBrowser, timeout: 180_000 }, async () => {
-    if (browserAvailable.path === null) assert.fail(`ORRERY_REQUIRE_BROWSER=1 but ${browserAvailable.reason}`);
+    if (browserAvailable.path === null) assert.fail(`BARYC_REQUIRE_BROWSER=1 but ${browserAvailable.reason}`);
     const app = await startTestHub();
     let browser: Browser | undefined;
     try {

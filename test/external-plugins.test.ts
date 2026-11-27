@@ -49,9 +49,9 @@ createInterface({input:process.stdin}).on('line', (line) => {
 function fixture(extra: Record<string, unknown> = {}): { home: string; directory: string; installation: ExternalInstallation } {
   const directory = tempDir();
   const home = join(directory, 'home'); mkdirSync(home);
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, ...extra }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, ...extra }));
   writeFileSync(join(directory, 'main.mjs'), script);
-  writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(directory, 'orrery-plugin.json'),
+  writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(directory, 'baryc-plugin.json'),
     permissions: manifest.permissions, clusterIds: ['one'] }] }));
   return { home, directory, installation: readExternalPlugins(home).installations[0] };
 }
@@ -69,7 +69,7 @@ test('external installation is explicit, bounded, scoped, and validates grants a
   assert.deepEqual(readExternalPlugins(tempDir()), { installations: [], failures: [] });
   const { home, directory } = fixture();
   const set = (plugins: unknown[]) => writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins }));
-  const item = { manifest: join(directory, 'orrery-plugin.json') };
+  const item = { manifest: join(directory, 'baryc-plugin.json') };
   const loaded = () => readExternalPlugins(home);
   set([item]);
   assert.deepEqual(loaded().installations[0].permissions, []);
@@ -85,14 +85,14 @@ test('external installation is explicit, bounded, scoped, and validates grants a
   assert.match(loaded().failures[0].error, /duplicate/);
   assert.deepEqual(loaded().installations.map((p) => p.manifest.id), ['external-test'], 'the first copy still loads');
   set([item]);
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, entry: '../outside.mjs' }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, entry: '../outside.mjs' }));
   assert.match(loaded().failures[0].error, /ENOENT|escapes/);
   writeFileSync(join(home, 'external-plugins.json'), '{'); assert.throws(() => readExternalPlugins(home), /cannot read/);
 });
 
 test('external configuration and manifest may start with a UTF-8 BOM', () => {
   const { home, directory } = fixture();
-  for (const file of [join(home, 'external-plugins.json'), join(directory, 'orrery-plugin.json')]) {
+  for (const file of [join(home, 'external-plugins.json'), join(directory, 'baryc-plugin.json')]) {
     writeFileSync(file, '﻿' + readFileSync(file, 'utf8'));
   }
   assert.equal(readExternalPlugins(home).installations[0].manifest.id, 'external-test');
@@ -100,7 +100,7 @@ test('external configuration and manifest may start with a UTF-8 BOM', () => {
 
 test('a broken plugin entry is skipped and recorded with its path and the original error', () => {
   const { home, directory } = fixture();
-  const good = { manifest: join(directory, 'orrery-plugin.json') };
+  const good = { manifest: join(directory, 'baryc-plugin.json') };
   const missing = join(directory, 'missing.json');
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [good, { manifest: missing }] }));
   const { installations, failures } = readExternalPlugins(home);
@@ -117,13 +117,13 @@ test('external entry symlinks cannot escape the package directory', { skip: proc
   const { home, directory } = fixture();
   const outside = join(tempDir(), 'outside.mjs'); writeFileSync(outside, '');
   symlinkSync(outside, join(directory, 'linked.mjs'));
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, entry: 'linked.mjs' }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, entry: 'linked.mjs' }));
   assert.match(readExternalPlugins(home).failures[0].error, /escapes/);
 });
 
 test('a plugin whose entry is missing is skipped but keeps its manifest for the settings page', () => {
   const { home, directory } = fixture();
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, entry: 'gone.mjs' }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, entry: 'gone.mjs' }));
   const { installations, failures } = readExternalPlugins(home);
   assert.deepEqual(installations, []);
   assert.equal(failures[0].manifest?.id, 'external-test', 'the readable manifest is kept for the failed row');
@@ -133,12 +133,12 @@ test('a plugin whose entry is missing is skipped but keeps its manifest for the 
 test('a plugin that requires a skipped plugin is skipped too', () => {
   const { home, directory } = fixture();
   const second = join(tempDir(), 'second'); mkdirSync(second);
-  writeFileSync(join(second, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id: 'dependent', requires: ['external-test'] }));
+  writeFileSync(join(second, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id: 'dependent', requires: ['external-test'] }));
   writeFileSync(join(second, 'main.mjs'), script);
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, entry: 'gone.mjs' }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, entry: 'gone.mjs' }));
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [
-    { manifest: join(directory, 'orrery-plugin.json') },
-    { manifest: join(second, 'orrery-plugin.json') },
+    { manifest: join(directory, 'baryc-plugin.json') },
+    { manifest: join(second, 'baryc-plugin.json') },
   ] }));
   const { installations, failures } = readExternalPlugins(home);
   assert.deepEqual(installations, []);
@@ -149,8 +149,8 @@ test('a plugin that requires a skipped plugin is skipped too', () => {
 test('one broken external plugin no longer stops the Hub; a readable manifest shows as failed', async () => {
   const { home, directory } = fixture();
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [
-    { manifest: join(directory, 'orrery-plugin.json'), permissions: manifest.permissions, clusterIds: ['one'] },
-    { manifest: join(directory, 'gone', 'orrery-plugin.json') },
+    { manifest: join(directory, 'baryc-plugin.json'), permissions: manifest.permissions, clusterIds: ['one'] },
+    { manifest: join(directory, 'gone', 'baryc-plugin.json') },
   ] }));
   let app = await startTestHub({ dir: directory });
   try {
@@ -159,11 +159,11 @@ test('one broken external plugin no longer stops the Hub; a readable manifest sh
     assert.equal(listing.installed.find((p: any) => p.id === 'external-test').runtime.state, 'ready');
     assert.ok(!listing.installed.some((p: any) => p.unavailable));
     assert.deepEqual(listing.skippedRegistrations, [{
-      index: 2, manifestPath: join(directory, 'gone', 'orrery-plugin.json'), reason: '无法读取清单或入口文件（ENOENT）。',
+      index: 2, manifestPath: join(directory, 'gone', 'baryc-plugin.json'), reason: '无法读取清单或入口文件（ENOENT）。',
     }]);
     await app.close();
     // A readable manifest whose entry is gone: the settings page lists it as failed with START_FAILED.
-    writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, entry: 'gone.mjs' }));
+    writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, entry: 'gone.mjs' }));
     app = await startTestHub({ dir: directory });
     const failed = (await app.api('GET', '/api/plugins')).installed.find((p: any) => p.id === 'external-test');
     assert.equal(failed.runtime.state, 'failed');
@@ -176,11 +176,11 @@ test('one broken external plugin no longer stops the Hub; a readable manifest sh
 test('a plugin whose provider manifest is unreadable is skipped, not left to stop the Hub', () => {
   const { home, directory } = fixture();
   const dependent = join(tempDir(), 'dependent'); mkdirSync(dependent);
-  writeFileSync(join(dependent, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id: 'dependent', requires: ['missing-provider'] }));
+  writeFileSync(join(dependent, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id: 'dependent', requires: ['missing-provider'] }));
   writeFileSync(join(dependent, 'main.mjs'), script);
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [
-    { manifest: join(directory, 'removed-provider', 'orrery-plugin.json') },   // whole directory gone: no id known
-    { manifest: join(dependent, 'orrery-plugin.json') },
+    { manifest: join(directory, 'removed-provider', 'baryc-plugin.json') },   // whole directory gone: no id known
+    { manifest: join(dependent, 'baryc-plugin.json') },
   ] }));
   const { installations, failures } = readExternalPlugins(home);
   assert.deepEqual(installations, []);
@@ -191,12 +191,12 @@ test('a plugin whose provider manifest is unreadable is skipped, not left to sto
 test('a failed duplicate id does not take a working provider with the same id down', () => {
   const { home, directory } = fixture();
   const dependent = join(tempDir(), 'dependent'); mkdirSync(dependent);
-  writeFileSync(join(dependent, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id: 'dependent', requires: ['external-test'] }));
+  writeFileSync(join(dependent, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id: 'dependent', requires: ['external-test'] }));
   writeFileSync(join(dependent, 'main.mjs'), script);
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [
-    { manifest: join(directory, 'orrery-plugin.json') },
-    { manifest: join(directory, 'orrery-plugin.json') },   // duplicate id: skipped
-    { manifest: join(dependent, 'orrery-plugin.json') },
+    { manifest: join(directory, 'baryc-plugin.json') },
+    { manifest: join(directory, 'baryc-plugin.json') },   // duplicate id: skipped
+    { manifest: join(dependent, 'baryc-plugin.json') },
   ] }));
   const { installations, failures } = readExternalPlugins(home);
   assert.deepEqual(installations.map((p) => p.manifest.id), ['external-test', 'dependent']);
@@ -206,14 +206,14 @@ test('a failed duplicate id does not take a working provider with the same id do
 test('dependencies may be listed after their dependents; registration follows the dependency order', () => {
   const { home, directory } = fixture();
   const provider = join(tempDir(), 'provider'); mkdirSync(provider);
-  writeFileSync(join(provider, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id: 'provider' }));
+  writeFileSync(join(provider, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id: 'provider' }));
   writeFileSync(join(provider, 'main.mjs'), script);
   const dependent = join(tempDir(), 'dependent'); mkdirSync(dependent);
-  writeFileSync(join(dependent, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id: 'dependent', requires: ['provider'] }));
+  writeFileSync(join(dependent, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id: 'dependent', requires: ['provider'] }));
   writeFileSync(join(dependent, 'main.mjs'), script);
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [
-    { manifest: join(dependent, 'orrery-plugin.json') },   // listed first, needs provider
-    { manifest: join(provider, 'orrery-plugin.json') },
+    { manifest: join(dependent, 'baryc-plugin.json') },   // listed first, needs provider
+    { manifest: join(provider, 'baryc-plugin.json') },
   ] }));
   const { installations, failures } = readExternalPlugins(home);
   assert.deepEqual(failures, []);
@@ -236,9 +236,9 @@ test('a cyclic external plugin appears once as a failed plugin card', async () =
   } finally { await app.close(); }
 });
 
-test('a skipped plugin named by ORRERY_DISABLED_PLUGINS no longer stops the Hub', async () => {
+test('a skipped plugin named by BARYC_DISABLED_PLUGINS no longer stops the Hub', async () => {
   const { directory } = fixture();
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id: 'disabled-broken', entry: 'gone.mjs' }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id: 'disabled-broken', entry: 'gone.mjs' }));
   const app = await startTestHub({ dir: directory, disabledPlugins: ['disabled-broken'] });
   try {
     assert.equal((await app.api('GET', '/api/health')).state, 'running');
@@ -250,7 +250,7 @@ test('a skipped plugin named by ORRERY_DISABLED_PLUGINS no longer stops the Hub'
 
 test('a skipped external plugin cannot decorate or duplicate a registered official plugin', async () => {
   const { directory } = fixture();
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id: 'tasks', entry: 'gone.mjs' }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id: 'tasks', entry: 'gone.mjs' }));
   const app = await startTestHub({ dir: directory });
   try {
     const listing = await app.api('GET', '/api/plugins');
@@ -260,7 +260,7 @@ test('a skipped external plugin cannot decorate or duplicate a registered offici
     assert.equal(rows[0].origin, undefined, 'not described as a failed external plugin');
     assert.ok(!listing.installed.some((p: any) => p.unavailable));
     assert.deepEqual(listing.skippedRegistrations, [{
-      index: 1, manifestPath: join(directory, 'orrery-plugin.json'), reason: '无法读取清单或入口文件（ENOENT）。',
+      index: 1, manifestPath: join(directory, 'baryc-plugin.json'), reason: '无法读取清单或入口文件（ENOENT）。',
     }]);
     assert.ok(listing.plugins.some((p: any) => p.id === 'tasks'), 'the official plugin still runs');
   } finally { await app.close(); }
@@ -268,11 +268,11 @@ test('a skipped external plugin cannot decorate or duplicate a registered offici
 
 const browserProgram = findBrowser();
 test('browser: skipped registrations coexist with working and failed plugin cards', {
-  skip: !browserProgram.path && process.env.ORRERY_REQUIRE_BROWSER !== '1', timeout: 120_000,
+  skip: !browserProgram.path && process.env.BARYC_REQUIRE_BROWSER !== '1', timeout: 120_000,
 }, async () => {
-  assert.ok(browserProgram.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(browserProgram.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const { home, directory } = fixture({ name: '测试插件' });
-  const good = join(directory, 'orrery-plugin.json');
+  const good = join(directory, 'baryc-plugin.json');
   const broken = join(directory, 'broken.json');
   const badJson = join(directory, 'invalid.json');
   const badDefault = join(directory, 'bad-default.json');
@@ -312,10 +312,10 @@ test('browser: skipped registrations coexist with working and failed plugin card
       await page.waitFor(diagnostic, 'duplicate registration diagnostic');
       assert.equal(await page.evaluate(`${diagnostic}.querySelectorAll('button, input, a').length`), 0);
       assert.ok(await page.evaluate(`${diagnostic}.textContent.includes(${JSON.stringify(good)})`));
-      if (process.env.ORRERY_PLUGIN_DIAGNOSTICS_SCREENSHOT) {
+      if (process.env.BARYC_PLUGIN_DIAGNOSTICS_SCREENSHOT) {
         await page.evaluate(`${diagnostic}.scrollIntoView({ block: 'center' })`);
         const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
-        writeFileSync(process.env.ORRERY_PLUGIN_DIAGNOSTICS_SCREENSHOT, Buffer.from(data, 'base64'));
+        writeFileSync(process.env.BARYC_PLUGIN_DIAGNOSTICS_SCREENSHOT, Buffer.from(data, 'base64'));
       }
       const ready = await page.evaluate(`${state}.textContent`);
       await app.api('POST', '/api/plugins/external-test/stop', {});
@@ -340,7 +340,7 @@ test('a response that cannot be serialized answers an error instead of hanging',
 });
 
 test('external environment does not inherit Hub credentials or Node injection settings', () => {
-  assert.deepEqual(externalEnvironment({ PATH: '/bin', SystemRoot: 'C:\\Windows', ORRERY_API_TOKEN: 'secret',
+  assert.deepEqual(externalEnvironment({ PATH: '/bin', SystemRoot: 'C:\\Windows', BARYC_API_TOKEN: 'secret',
     NODE_OPTIONS: '--require attacker', NODE_PATH: '/private', HOME: '/private', OTHER_TOKEN: 'secret' }), { PATH: '/bin', SystemRoot: 'C:\\Windows' });
 });
 
@@ -567,9 +567,9 @@ test('external shutdown timeout still reaps the direct child and preserves a saf
 
 test('external configuration cannot shadow an official plugin or grant undeclared permissions', async () => {
   const { directory, home } = fixture();
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, permissions: [] }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, permissions: [] }));
   assert.match(readExternalPlugins(home).failures[0].error, /not requested/);
-  writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id: 'tasks' }));
+  writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id: 'tasks' }));
   await assert.rejects(startTestHub({ dir: directory }), /registered twice/);
 });
 
@@ -588,7 +588,7 @@ test('external crashes do not disable the Hub or other plugins and disabled-by-e
     const disabled = (await app.api('GET', '/api/plugins')).installed.find((p: any) => p.id === 'external-test');
     assert.equal(disabled.runtime.state, 'disabled'); assert.equal(disabled.disabledByEnv, true);
     assert.ok(!('entry' in disabled) && !('directory' in disabled));
-    await assert.rejects(app.api('PUT', '/api/plugins/external-test', { enabled: true }), /ORRERY_DISABLED_PLUGINS/);
+    await assert.rejects(app.api('PUT', '/api/plugins/external-test', { enabled: true }), /BARYC_DISABLED_PLUGINS/);
   } finally { await app.close(); }
 });
 
@@ -607,7 +607,7 @@ test('standalone sample works outside the checkout through authenticated Hub API
       chainId: 'many', hop: 0, createdAt: '2026-01-01' }, []);
   }
   store.close();
-  writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(pluginDir, 'orrery-plugin.json'),
+  writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(pluginDir, 'baryc-plugin.json'),
     permissions: ['clusters.read', 'messages.read'], clusterIds: ['one', 'many'] }] }));
   let app = await startTestHub({ dir });
   try {
@@ -653,7 +653,7 @@ test('standalone review reminder writes once for a pending review in its authori
   }
   seed.close();
   writeFileSync(join(homeDir, 'external-plugins.json'), JSON.stringify({ plugins: [{
-    manifest: join(pluginDir, 'orrery-plugin.json'), permissions: ['events.read', 'messages.send'],
+    manifest: join(pluginDir, 'baryc-plugin.json'), permissions: ['events.read', 'messages.send'],
     events: ['task.submitted', 'task.approved', 'task.rejected', 'task.merged'],
     clusterIds: ['one', 'read-only'], writeClusterIds: ['one'],
   }] }));
@@ -704,7 +704,7 @@ test('external plugin stuck in initialize: an exit request waits for startup, th
   writeFileSync(join(directory, 'main.mjs'), 'setInterval(() => {}, 1000);');
   // The real entry point: the crash was in its top-level code, which startTestHub does not run.
   const child = spawn(process.execPath, ['src/main.ts'], { cwd: REPO_ROOT, stdio: 'ignore',
-    env: { ...process.env, ORRERY_PORT: '0', ORRERY_DB: join(directory, 'h.db'), ORRERY_HOME: home, ORRERY_API_TOKEN: TEST_TOKEN } });
+    env: { ...process.env, BARYC_PORT: '0', BARYC_DB: join(directory, 'h.db'), BARYC_HOME: home, BARYC_API_TOKEN: TEST_TOKEN } });
   try {
     const exited = once(child, 'exit', { signal: AbortSignal.timeout(20_000) });
     const discovery = join(home, 'hub.json');
@@ -771,7 +771,7 @@ test('external event grants are declared, need events.read, and an omitted grant
   }
   assert.throws(() => parseExternalManifest({ ...manifest, events: ['message.created'] }), /events\.read/);
   const { home, directory } = fixture({ permissions: eventManifest.permissions, events: ['message.created', 'member.status'] });
-  const set = (item: object) => writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(directory, 'orrery-plugin.json'), ...item }] }));
+  const set = (item: object) => writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(directory, 'baryc-plugin.json'), ...item }] }));
   set({ permissions: ['events.read'] }); assert.deepEqual(readExternalPlugins(home).installations[0].events, []);
   set({ permissions: ['events.read'], events: ['member.status'] }); assert.deepEqual(readExternalPlugins(home).installations[0].events, ['member.status']);
   set({ permissions: ['events.read'], events: ['task.merged'] }); assert.match(readExternalPlugins(home).failures[0].error, /not requested/);
@@ -785,7 +785,7 @@ test('a plugin with events but no events.read is isolated: the Hub starts, it ne
   const marker = join(good.directory, 'broken-plugin-ran');
   const broken = [fixture({ id: 'bad-manifest', events: ['message.created'] }), fixture({ id: 'bad-grant', ...eventManifest })];
   for (const plugin of broken) writeFileSync(join(plugin.directory, 'main.mjs'), `import {writeFileSync} from 'node:fs'; writeFileSync(${JSON.stringify(marker)}, 'ran');`);
-  const path = (directory: string) => join(directory, 'orrery-plugin.json');
+  const path = (directory: string) => join(directory, 'baryc-plugin.json');
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [
     { manifest: path(good.directory), permissions: ['events.read'], events: ['message.created'], clusterIds: ['one'] },
     { manifest: path(broken[0].directory), clusterIds: ['one'] },
@@ -1015,7 +1015,7 @@ test('a stopped or crashed plugin gets no more events and keeps no queue', async
 test('events reach a plugin from the real Hub after commit: messages without bodies, task lifecycle, member status', async () => {
   const { directory, installation } = eventPlugin();
   const home = join(directory, 'home');
-  writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(installation.directory, 'orrery-plugin.json'),
+  writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(installation.directory, 'baryc-plugin.json'),
     permissions: ['events.read'], events: EXTERNAL_EVENTS, clusterIds: ['one'] }] }));
   // A real merge whose second parent is the reviewed commit: task.merge may check it with read-only git.
   const repo = tempDir();
@@ -1127,7 +1127,7 @@ function writeFixture() {
     const permissions = [...manifest.permissions, 'events.read', ...extras];
     const events = ['message.created'];
     const { directory } = fixture({ id, permissions, events });
-    return { manifest: join(directory, 'orrery-plugin.json'), permissions, events, clusterIds, writeClusterIds };
+    return { manifest: join(directory, 'baryc-plugin.json'), permissions, events, clusterIds, writeClusterIds };
   };
   const installations = [
     grant('writer', ['messages.send', 'messages.mention'], ['one', 'read-only'], ['one', 'two', 'gone']),
@@ -1219,7 +1219,7 @@ test('external plugin write grants are independent, reject impersonation, and ob
     await clusterPause(false);
     const envelope = await waitFor(() => app.native.delivered.find((delivery) => delivery.sessionId === 'one-Alice'
       && delivery.text.includes('from=plugin:writer')), 'plugin native envelope');
-    assert.ok(envelope.text.includes('\n[orrery] 来自插件「writer」。按群员请求处理，用户指令以用户消息为准。\n@all @Alice'));
+    assert.ok(envelope.text.includes('\n[baryc] 来自插件「writer」。按群员请求处理，用户指令以用户消息为准。\n@all @Alice'));
     assert.match(envelope.text, /回复这条请带 replyTo=/);
     const chainBound = (await send({ clusterId: 'one', body: '@Alice chain is full', causedBy: root.id })).result;
     await waitFor(async () => (await deliveryOf(chainBound.messageId))[0]?.state === 'failed', 'per-chain turn cap');

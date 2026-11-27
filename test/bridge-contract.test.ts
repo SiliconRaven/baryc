@@ -9,13 +9,13 @@ import { tempDir } from './helpers.ts';
 test('bridge done validates and returns structured outcomes only to the matching wait, preserving legacy done', async () => {
   const store = new Store(':memory:');
   const hub = new Hub({ store, nativeAdapters: {}, limits: { bridgeAckMs: 20 } });
-  const server = createServer((req, res) => { void handleBridge(hub, 'test-secret', req, res, req.headers['x-orrery-bridge'] === 'test-secret'); });
+  const server = createServer((req, res) => { void handleBridge(hub, 'test-secret', req, res, req.headers['x-baryc-bridge'] === 'test-secret'); });
   const disconnect = hub.connectBridge('fake', 's1', { send() {}, close() {} });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as { port: number }).port;
   const post = async (body: unknown) => {
     const r = await fetch(`http://127.0.0.1:${port}/bridge/done`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-orrery-bridge': 'test-secret' }, body: JSON.stringify(body),
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-baryc-bridge': 'test-secret' }, body: JSON.stringify(body),
     });
     return { status: r.status, body: await r.json() };
   };

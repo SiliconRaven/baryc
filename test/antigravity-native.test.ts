@@ -1,6 +1,6 @@
 // Native Antigravity without Antigravity (docs/adapters/antigravity.md, "测试"): the conversation store over a summaries
 // database built here, the adapter against a fake BridgePort, the Hub's hook-signed caller identity, the real hook
-// script, and the real sidecar (plugins/antigravity-orrery) loaded into this process against a real test Hub, running a
+// script, and the real sidecar (plugins/antigravity-baryc) loaded into this process against a real test Hub, running a
 // fake agentapi (a node script). Nothing here runs agy, agentapi, language_server.exe or Antigravity.exe.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ import { REPO_ROOT } from '../src/main.ts';
 import type { BridgePort, Member, NativeDeliverContext } from '../src/core/types.ts';
 import { startTestHub, tempDir, waitFor, writeRegistry, type TestHub } from './helpers.ts';
 
-const PLUGIN_DIR = join(REPO_ROOT, 'plugins', 'antigravity-orrery');
+const PLUGIN_DIR = join(REPO_ROOT, 'plugins', 'antigravity-baryc');
 const HOOK = join(PLUGIN_DIR, 'hook.mjs');
 const sidecar = await import(pathToFileURL(join(PLUGIN_DIR, 'sidecar.mjs')).href);
 const hook = await import(pathToFileURL(HOOK).href);
@@ -175,10 +175,10 @@ async function done(app: AgHub) {
 }
 
 /** One JSON-RPC request to the Hub's /mcp with the bridge secret and these extra headers. */
-async function rpc(app: AgHub, method: string, params: unknown, headers: Record<string, string> = { 'x-orrery-harness': 'antigravity' }) {
+async function rpc(app: AgHub, method: string, params: unknown, headers: Record<string, string> = { 'x-baryc-harness': 'antigravity' }) {
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': app.secret, ...headers },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': app.secret, ...headers },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
   return (await res.json()).result;
@@ -190,7 +190,7 @@ const statusOf = async (app: TestHub, id: string) =>
 const deliveryTo = async (app: TestHub, clusterId: string, messageId: string, memberId: string) =>
   (await app.messages(clusterId)).find((m) => m.id === messageId)?.deliveries.find((d) => d.memberId === memberId);
 
-test('antigravity identity: tools take orreryCaller only for antigravity callers; only a valid tag names the member', async () => {
+test('antigravity identity: tools take barycCaller only for antigravity callers; only a valid tag names the member', async () => {
   const app = await agHub();
   try {
     const { cluster, g1 } = await agCluster(app);
@@ -200,37 +200,37 @@ test('antigravity identity: tools take orreryCaller only for antigravity callers
     assert.ok(ag.create_task && ag.bookmark_message, 'collaboration tools are exposed');
     assert.deepEqual(Object.keys(ag), Object.keys(ordinary));
     for (const name of Object.keys(ag)) {
-      assert.ok(ag[name].includes('orreryCaller'), name);
-      assert.deepEqual(ag[name].filter((key: string) => key !== 'orreryCaller'), ordinary[name], name);
-      assert.deepEqual(hook.answer({ conversationId: C1, toolCall: { name: `mcp_orrery_${name}`, args: {} } }, app.secret),
-        { decision: 'ask', overwrite: { orreryCaller: signed(app.secret, C1) } }, `${name} is signed`);
+      assert.ok(ag[name].includes('barycCaller'), name);
+      assert.deepEqual(ag[name].filter((key: string) => key !== 'barycCaller'), ordinary[name], name);
+      assert.deepEqual(hook.answer({ conversationId: C1, toolCall: { name: `mcp_baryc_${name}`, args: {} } }, app.secret),
+        { decision: 'ask', overwrite: { barycCaller: signed(app.secret, C1) } }, `${name} is signed`);
     }
 
-    const sent = await call(app, 'send_message', { body: 'hello from G1', orreryCaller: signed(app.secret, C1) });
+    const sent = await call(app, 'send_message', { body: 'hello from G1', barycCaller: signed(app.secret, C1) });
     assert.equal(sent.isError, undefined, JSON.stringify(sent));
     assert.equal((await app.messages(cluster.id)).at(-1)!.from, g1.id);
-    assert.deepEqual(JSON.parse((await call(app, 'list_agents', { orreryCaller: signed(app.secret, C1) })).content[0].text).map((m: any) => m.name), ['G1', 'G2', 'A']);
-    assert.ok(Array.isArray(JSON.parse((await call(app, 'read_messages', { orreryCaller: signed(app.secret, C2), history: true })).content[0].text)));
+    assert.deepEqual(JSON.parse((await call(app, 'list_agents', { barycCaller: signed(app.secret, C1) })).content[0].text).map((m: any) => m.name), ['G1', 'G2', 'A']);
+    assert.ok(Array.isArray(JSON.parse((await call(app, 'read_messages', { barycCaller: signed(app.secret, C2), history: true })).content[0].text)));
 
     const count = (await app.messages(cluster.id)).length;
     const refused = [
       undefined, '', C1, `${C1}.`, `${C1}.${'0'.repeat(64)}`, signed('another secret', C1),
       `${C1}.${callerTag(app.secret, C2)}`, signed(app.secret, 'not-a-uuid'),
     ];
-    for (const orreryCaller of refused) {
+    for (const barycCaller of refused) {
       for (const tool of ['send_message', 'list_agents']) {
-        const r = await call(app, tool, { body: 'spoof', ...(orreryCaller === undefined ? {} : { orreryCaller }) });
-        assert.equal(r.isError, true, `${tool} ${orreryCaller}`);
-        assert.match(r.content[0].text, /没有 orrery hook 的签名/);
+        const r = await call(app, tool, { body: 'spoof', ...(barycCaller === undefined ? {} : { barycCaller }) });
+        assert.equal(r.isError, true, `${tool} ${barycCaller}`);
+        assert.match(r.content[0].text, /没有 baryc hook 的签名/);
       }
     }
-    assert.deepEqual(JSON.parse((await call(app, 'list_agents', { orreryCaller: signed(app.secret, C3) })).content[0].text), [], 'signed but no member');
-    assert.match((await call(app, 'send_message', { body: 'x', orreryCaller: signed(app.secret, C3) })).content[0].text, /不是任何 orrery 集群的成员/);
+    assert.deepEqual(JSON.parse((await call(app, 'list_agents', { barycCaller: signed(app.secret, C3) })).content[0].text), [], 'signed but no member');
+    assert.match((await call(app, 'send_message', { body: 'x', barycCaller: signed(app.secret, C3) })).content[0].text, /不是任何 baryc 集群的成员/);
 
     // Other callers never get their identity from the arguments.
-    assert.match((await call(app, 'send_message', { body: 'x', orreryCaller: signed(app.secret, C1) }, {})).content[0].text, /不是任何 orrery 集群的成员/, 'Codex caller: no _meta.threadId');
-    assert.match((await call(app, 'send_message', { body: 'x', orreryCaller: signed(app.secret, C1) }, { 'x-orrery-session': C3, 'x-orrery-harness': 'deepseek' })).content[0].text, /不是任何 orrery 集群的成员/);
-    assert.match((await call(app, 'send_message', { body: 'x', orreryCaller: signed(app.secret, C1) }, { 'x-orrery-session': C1 })).content[0].text, /不是任何 orrery 集群的成员/, 'a Claude session header with an Antigravity id is no member');
+    assert.match((await call(app, 'send_message', { body: 'x', barycCaller: signed(app.secret, C1) }, {})).content[0].text, /不是任何 baryc 集群的成员/, 'Codex caller: no _meta.threadId');
+    assert.match((await call(app, 'send_message', { body: 'x', barycCaller: signed(app.secret, C1) }, { 'x-baryc-session': C3, 'x-baryc-harness': 'deepseek' })).content[0].text, /不是任何 baryc 集群的成员/);
+    assert.match((await call(app, 'send_message', { body: 'x', barycCaller: signed(app.secret, C1) }, { 'x-baryc-session': C1 })).content[0].text, /不是任何 baryc 集群的成员/, 'a Claude session header with an Antigravity id is no member');
     assert.equal((await app.messages(cluster.id)).length, count, 'nothing written by refused calls');
   } finally {
     await done(app);
@@ -245,14 +245,14 @@ test('antigravity identity: signed conversation chooses only its own cluster mem
       { harness: 'antigravity', mode: 'native', sessionId: C1, name: 'G1-other' },
     ]);
     const signedG1 = signed(app.secret, C1);
-    const ambiguous = await call(app, 'list_agents', { orreryCaller: signedG1 });
+    const ambiguous = await call(app, 'list_agents', { barycCaller: signedG1 });
     assert.equal(ambiguous.isError, true);
     assert.match(ambiguous.content[0].text, new RegExp(cluster.id));
     assert.match(ambiguous.content[0].text, new RegExp(other.id));
-    const sent = await call(app, 'send_message', { body: 'other group', clusterId: other.id, orreryCaller: signedG1 });
+    const sent = await call(app, 'send_message', { body: 'other group', clusterId: other.id, barycCaller: signedG1 });
     assert.equal(sent.isError, undefined);
     assert.equal((await app.messages(other.id)).at(-1)!.from, g1.id);
-    const spoof = await call(app, 'send_message', { body: 'not a member', clusterId: other.id, orreryCaller: signed(app.secret, C2) });
+    const spoof = await call(app, 'send_message', { body: 'not a member', clusterId: other.id, barycCaller: signed(app.secret, C2) });
     assert.equal(spoof.isError, true, 'a valid signature for a different conversation grants no membership');
     assert.equal((await app.messages(other.id)).length, 1);
   } finally { await done(app); }
@@ -268,62 +268,62 @@ test('antigravity identity: Hub tag and verification agree with the hook', () =>
 
 // ───────────── hook ─────────────
 
-test('antigravity hook: overwrites orreryCaller on orrery calls (flat or nested arguments), whatever the model wrote; leaves other tools; never allows', () => {
+test('antigravity hook: overwrites barycCaller on baryc calls (flat or nested arguments), whatever the model wrote; leaves other tools; never allows', () => {
   const v = hook.callerValue(C1, 'k');
-  const forged = { orreryCaller: `${C2}.forged` };
+  const forged = { barycCaller: `${C2}.forged` };
   const ask = { decision: 'ask' };
   const p = (toolCall: unknown, conversationId: unknown = C1) => ({ conversationId, toolCall, workspacePaths: [] });
-  for (const name of ['mcp_orrery_send_message', 'mcp__orrery__list_agents', 'orrery/read_messages', 'mcp__orrery__ack_messages', 'MCP_ORRERY_SEND_MESSAGE']) {
-    assert.deepEqual(hook.answer(p({ name, args: { body: 'x', ...forged } }), 'k'), { ...ask, overwrite: { orreryCaller: v } }, name);
+  for (const name of ['mcp_baryc_send_message', 'mcp__baryc__list_agents', 'baryc/read_messages', 'mcp__baryc__ack_messages', 'MCP_BARYC_SEND_MESSAGE']) {
+    assert.deepEqual(hook.answer(p({ name, args: { body: 'x', ...forged } }), 'k'), { ...ask, overwrite: { barycCaller: v } }, name);
   }
-  assert.deepEqual(hook.answer(p({ name: 'mcp_tool', args: { ServerName: 'orrery', ToolName: 'send_message', Arguments: { body: 'x', ...forged } } }), 'k'),
-    { ...ask, overwrite: { Arguments: { body: 'x', orreryCaller: v } } });
-  assert.deepEqual(hook.answer(p({ name: 'mcp_tool', args: { serverName: 'Orrery', arguments: JSON.stringify({ body: 'x', ...forged }) } }), 'k'),
-    { ...ask, overwrite: { arguments: JSON.stringify({ body: 'x', orreryCaller: v }) } });
-  assert.deepEqual(hook.answer(p({ name: 'mcp_tool', args: { serverName: 'orrery', arguments: { clusterId: 'group', body: 'x' } } }), 'k'),
-    { ...ask, overwrite: { arguments: { clusterId: 'group', body: 'x', orreryCaller: v } } }, 'selection survives signing');
-  assert.deepEqual(hook.answer(p({ name: 'mcp_tool', args: { serverName: 'orrery' } }), 'k'), { ...ask, overwrite: { orreryCaller: v } });
+  assert.deepEqual(hook.answer(p({ name: 'mcp_tool', args: { ServerName: 'baryc', ToolName: 'send_message', Arguments: { body: 'x', ...forged } } }), 'k'),
+    { ...ask, overwrite: { Arguments: { body: 'x', barycCaller: v } } });
+  assert.deepEqual(hook.answer(p({ name: 'mcp_tool', args: { serverName: 'Baryc', arguments: JSON.stringify({ body: 'x', ...forged }) } }), 'k'),
+    { ...ask, overwrite: { arguments: JSON.stringify({ body: 'x', barycCaller: v }) } });
+  assert.deepEqual(hook.answer(p({ name: 'mcp_tool', args: { serverName: 'baryc', arguments: { clusterId: 'group', body: 'x' } } }), 'k'),
+    { ...ask, overwrite: { arguments: { clusterId: 'group', body: 'x', barycCaller: v } } }, 'selection survives signing');
+  assert.deepEqual(hook.answer(p({ name: 'mcp_tool', args: { serverName: 'baryc' } }), 'k'), { ...ask, overwrite: { barycCaller: v } });
   for (const toolCall of [
-    { name: 'run_command', args: { CommandLine: 'npm test', orreryCaller: 'x' } },
+    { name: 'run_command', args: { CommandLine: 'npm test', barycCaller: 'x' } },
     { name: 'mcp_tool', args: { serverName: 'github', arguments: { q: 1 } } },
     { name: 'mcp_other_send_message', args: {} },
-    { name: 'mcp_orreryx_send_message', args: {} },
+    { name: 'mcp_barycx_send_message', args: {} },
     { name: 'send_message', args: {} },
     'garbage', null,
   ]) assert.deepEqual(hook.answer(p(toolCall), 'k'), ask, JSON.stringify(toolCall));
   assert.deepEqual(hook.answer(null, 'k'), ask);
   // Cannot sign: still overwrites, with '' (the Hub then refuses), so a model-written value never gets through.
-  assert.deepEqual(hook.answer(p({ name: 'mcp_orrery_send_message', args: forged }), null), { ...ask, overwrite: { orreryCaller: '' } });
-  assert.deepEqual(hook.answer(p({ name: 'mcp_orrery_send_message', args: forged }, null), 'k'), { ...ask, overwrite: { orreryCaller: '' } });
+  assert.deepEqual(hook.answer(p({ name: 'mcp_baryc_send_message', args: forged }), null), { ...ask, overwrite: { barycCaller: '' } });
+  assert.deepEqual(hook.answer(p({ name: 'mcp_baryc_send_message', args: forged }, null), 'k'), { ...ask, overwrite: { barycCaller: '' } });
 });
 
 test('antigravity hook + Hub: the real hook process signs a call that the Hub then attributes to that conversation', async () => {
   const app = await agHub();
   try {
     const { cluster, g2 } = await agCluster(app);
-    // The hook reads K from the registry only: ORRERY_HOME (and a hub.json there) plays no part.
+    // The hook reads K from the registry only: BARYC_HOME (and a hub.json there) plays no part.
     const runHook = (payload: string, registry: string) =>
-      JSON.parse(execFileSync(process.execPath, [HOOK], { input: payload, env: { ...process.env, ORRERY_REGISTRY: registry, ORRERY_HOME: app.home }, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }));
-    const args = { body: 'hello from G2', orreryCaller: signed(app.secret, C1) };   // the model claims to be G1
-    const out = runHook(JSON.stringify({ conversationId: C2, toolCall: { name: 'mcp_orrery_send_message', args }, stepIdx: 3 }), app.registryDir);
+      JSON.parse(execFileSync(process.execPath, [HOOK], { input: payload, env: { ...process.env, BARYC_REGISTRY: registry, BARYC_HOME: app.home }, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }));
+    const args = { body: 'hello from G2', barycCaller: signed(app.secret, C1) };   // the model claims to be G1
+    const out = runHook(JSON.stringify({ conversationId: C2, toolCall: { name: 'mcp_baryc_send_message', args }, stepIdx: 3 }), app.registryDir);
     assert.equal(out.decision, 'ask');
     const r = await call(app, 'send_message', { ...args, ...out.overwrite });
     assert.equal(r.isError, undefined, JSON.stringify(r));
     assert.equal((await app.messages(cluster.id)).at(-1)!.from, g2.id, 'the conversation the hook named, not the one the model wrote');
     const msg = await app.api('POST', `/api/clusters/${cluster.id}/messages`, { body: 'ack me' });
-    const ackArgs = { messageIds: [msg.id], orreryCaller: signed(app.secret, C1) };
-    const ackHook = runHook(JSON.stringify({ conversationId: C2, toolCall: { name: 'mcp_orrery_ack_messages', args: ackArgs } }), app.registryDir);
+    const ackArgs = { messageIds: [msg.id], barycCaller: signed(app.secret, C1) };
+    const ackHook = runHook(JSON.stringify({ conversationId: C2, toolCall: { name: 'mcp_baryc_ack_messages', args: ackArgs } }), app.registryDir);
     const ack = await call(app, 'ack_messages', { ...ackArgs, ...ackHook.overwrite });
     assert.deepEqual(JSON.parse(ack.content[0].text), { acknowledged: [msg.id] });
     assert.deepEqual(app.store.acknowledgementsOf(msg.id).map((a) => a.memberId), [g2.id]);
-    const taskArgs = { operationId: 'ag-create', title: 'Task', scope: 'Scope', acceptance: 'Done', orreryCaller: signed(app.secret, C1) };
-    const taskHook = runHook(JSON.stringify({ conversationId: C2, toolCall: { name: 'mcp_orrery_create_task', args: taskArgs } }), app.registryDir);
+    const taskArgs = { operationId: 'ag-create', title: 'Task', scope: 'Scope', acceptance: 'Done', barycCaller: signed(app.secret, C1) };
+    const taskHook = runHook(JSON.stringify({ conversationId: C2, toolCall: { name: 'mcp_baryc_create_task', args: taskArgs } }), app.registryDir);
     const task = await call(app, 'create_task', { ...taskArgs, ...taskHook.overwrite });
     assert.equal(JSON.parse(task.content[0].text).task.createdBy, g2.id);
     assert.deepEqual(runHook('not json', app.registryDir), { decision: 'ask' });
-    const noKey = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ conversationId: C2, toolCall: { name: 'mcp_orrery_list_agents', args: {} } }),
-      env: { ...process.env, ORRERY_REGISTRY: tempDir(), ORRERY_HOME: app.home }, encoding: 'utf8' });
-    assert.deepEqual(JSON.parse(noKey.stdout), { decision: 'ask', overwrite: { orreryCaller: '' } }, 'no registry key: unsigned, never a hub.json key');
+    const noKey = spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ conversationId: C2, toolCall: { name: 'mcp_baryc_list_agents', args: {} } }),
+      env: { ...process.env, BARYC_REGISTRY: tempDir(), BARYC_HOME: app.home }, encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(noKey.stdout), { decision: 'ask', overwrite: { barycCaller: '' } }, 'no registry key: unsigned, never a hub.json key');
     assert.match(noKey.stderr, /接入件没有发送请求：读不到接入密钥/);
     assert.ok(!noKey.stderr.includes(app.secret));
   } finally {
@@ -335,7 +335,7 @@ test('antigravity hook-dump: records the tool name and the shape of the call, ne
   const secretBits = ['top secret body', 'my last input', C1, 'deadbeef'.repeat(8)];
   const payload = {
     conversationId: C1, lastUserInput: 'my last input', stepIdx: 3, workspacePaths: ['/w'],
-    toolCall: { name: 'mcp_tool', args: { serverName: 'orrery', arguments: JSON.stringify({ body: 'top secret body', orreryCaller: `${C1}.${'deadbeef'.repeat(8)}` }) } },
+    toolCall: { name: 'mcp_tool', args: { serverName: 'baryc', arguments: JSON.stringify({ body: 'top secret body', barycCaller: `${C1}.${'deadbeef'.repeat(8)}` }) } },
   };
   const line = JSON.stringify(hookDump.record(JSON.stringify(payload)));
   for (const bit of secretBits) assert.ok(!line.includes(bit), `not recorded: ${bit}`);
@@ -343,7 +343,7 @@ test('antigravity hook-dump: records the tool name and the shape of the call, ne
     toolName: 'mcp_tool',
     shape: {
       conversationId: 'string(36)', lastUserInput: 'string(13)', stepIdx: 'number', workspacePaths: ['string(2)'],
-      toolCall: { name: 'string(8)', args: { serverName: 'string(6)', arguments: { jsonString: { body: 'string(15)', orreryCaller: 'string(101)' } } } },
+      toolCall: { name: 'string(8)', args: { serverName: 'string(5)', arguments: { jsonString: { body: 'string(15)', barycCaller: 'string(101)' } } } },
     },
   });
   assert.deepEqual(hookDump.record('not json'), { unparsable: 'string(8)' });
@@ -360,7 +360,7 @@ function quietLog() {
 function fakeSidecar(registry: string, extraEnv: Record<string, string> = {}) {
   const logFile = join(tempDir(), 'agentapi.log');
   const log = quietLog();
-  const env = { ...process.env, ANTIGRAVITY_CSRF_TOKEN: CSRF, ANTIGRAVITY_LS_VERSION: '2.28.2', FAKE_AGENTAPI_LOG: logFile, ORRERY_REGISTRY: registry, ...extraEnv };
+  const env = { ...process.env, ANTIGRAVITY_CSRF_TOKEN: CSRF, ANTIGRAVITY_LS_VERSION: '2.28.2', FAKE_AGENTAPI_LOG: logFile, BARYC_REGISTRY: registry, ...extraEnv };
   const sc = sidecar.start({ env, retryMs: RETRY_MS, log, agentapi: { file: process.execPath, args: [FAKE_AGENTAPI, 'agentapi'] } });
   const calls = (): string[][] => {
     try {
@@ -379,7 +379,7 @@ test('antigravity sidecar: online while connected, reports the version; a delive
     const { cluster, g1, g2 } = await agCluster(app);
     await waitFor(async () => (await statusOf(app, g1.id)) === 'idle' && (await statusOf(app, g2.id)) === 'idle', 'both online');
     assert.equal((await app.api('GET', '/api/harness-modes')).find((m: any) => m.harness === 'antigravity').bridgeVersion, '2.28.2');
-    const badVersion = await fetch(`${app.url}/bridge/stream?harness=antigravity&version=bad%20version`, { headers: { 'x-orrery-bridge': app.secret } });
+    const badVersion = await fetch(`${app.url}/bridge/stream?harness=antigravity&version=bad%20version`, { headers: { 'x-baryc-bridge': app.secret } });
     assert.equal(badVersion.status, 400, 'the Hub takes only a short version string');
     await badVersion.body?.cancel();
 
@@ -458,7 +458,7 @@ test('antigravity sidecar: refuses a non-UUID conversation or a NUL text without
       'agentapi ran only for the UUID and the good texts');
     assert.equal(seen[0].url, '/bridge/stream?harness=antigravity', 'an unusable version is not reported');
     assert.ok(seen.every((r) => !r.headers.includes(CSRF) && !r.body.includes(CSRF)), 'the token is never sent');
-    assert.ok(seen.every((r) => !r.headers.includes(reg.key) && !r.headers.includes('x-orrery-bridge') && r.headers.includes('x-orrery-sig')),
+    assert.ok(seen.every((r) => !r.headers.includes(reg.key) && !r.headers.includes('x-baryc-bridge') && r.headers.includes('x-baryc-sig')),
       'signed requests only: the registry key is never sent');
   } finally {
     sc.stop();
@@ -475,7 +475,7 @@ test('antigravity sidecar: how agentapi is run; the folder is a self-contained s
   assert.deepEqual(sidecar.sendMessageArgs(C1, '--help'), ['send-message', '--', C1, '--help']);
 
   const spec = JSON.parse(readFileSync(join(PLUGIN_DIR, 'sidecar.json'), 'utf8'));
-  assert.deepEqual([spec.command, spec.args, spec.restart_policy, spec.display_name], ['node', ['sidecar.mjs'], 'always', 'orrery Beta']);
+  assert.deepEqual([spec.command, spec.args, spec.restart_policy, spec.display_name], ['node', ['sidecar.mjs'], 'always', 'baryc Beta']);
   assert.equal(spec.builtin, undefined);
   assert.equal(spec.env, undefined, 'no environment of ours: agentapi gets what Antigravity injects');
   for (const file of ['sidecar.mjs', 'hook.mjs', 'hook-dump.mjs']) {

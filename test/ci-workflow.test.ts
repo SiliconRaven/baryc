@@ -44,13 +44,13 @@ test('ci workflow: the Node major matches the engines requirement in package.jso
 
 test('ci workflow: the job timeout covers every check at its scaled limit plus one rerun of the longest', () => {
   const checks = parseChecks(readFileSync(join(REPO_ROOT, '.premerge', 'checks.json'), 'utf8'));
-  const scale = timeoutScale({ ORRERY_CHECK_TIMEOUT_SCALE: envOf('ORRERY_CHECK_TIMEOUT_SCALE') });
+  const scale = timeoutScale({ BARYC_CHECK_TIMEOUT_SCALE: envOf('BARYC_CHECK_TIMEOUT_SCALE') });
   const limits = checks.map((check) => check.timeout_seconds * scale);
   const worstMinutes = (limits.reduce((a, b) => a + b, 0) + Math.max(...limits)) / 60;
   const job = Number(workflow.match(/^\s+timeout-minutes: (\d+)$/m)?.[1]);
   assert.ok(job >= worstMinutes + 5, `timeout-minutes ${job} < ${Math.ceil(worstMinutes)} + 5 for setup`);
-  assert.match(envOf('ORRERY_TEST_CONCURRENCY') ?? '', /^[1-9]\d*$/, 'the test concurrency is set explicitly');
-  const perTest = Number(envOf('ORRERY_TEST_TIMEOUT_MS'));
+  assert.match(envOf('BARYC_TEST_CONCURRENCY') ?? '', /^[1-9]\d*$/, 'the test concurrency is set explicitly');
+  const perTest = Number(envOf('BARYC_TEST_TIMEOUT_MS'));
   const testLimit = checks.find((check) => check.name === 'test')!.timeout_seconds * scale * 1000;
   assert.ok(perTest > 0 && perTest * 3 <= testLimit, `a per-test timeout (${perTest} ms) well inside the test check's limit (${testLimit} ms)`);
 });
@@ -89,9 +89,9 @@ test('ci checks: a timeout is reported as one, with its elapsed time, and is not
 
 test('ci checks: the timeout scale is 1 unless set to a sane number', () => {
   assert.equal(timeoutScale({}), 1);
-  assert.equal(timeoutScale({ ORRERY_CHECK_TIMEOUT_SCALE: '' }), 1);
-  assert.equal(timeoutScale({ ORRERY_CHECK_TIMEOUT_SCALE: '1.5' }), 1.5);
-  for (const bad of ['0', '-1', 'x', '11', '1e3', ' 2']) assert.throws(() => timeoutScale({ ORRERY_CHECK_TIMEOUT_SCALE: bad }), /ORRERY_CHECK_TIMEOUT_SCALE/, bad);
+  assert.equal(timeoutScale({ BARYC_CHECK_TIMEOUT_SCALE: '' }), 1);
+  assert.equal(timeoutScale({ BARYC_CHECK_TIMEOUT_SCALE: '1.5' }), 1.5);
+  for (const bad of ['0', '-1', 'x', '11', '1e3', ' 2']) assert.throws(() => timeoutScale({ BARYC_CHECK_TIMEOUT_SCALE: bad }), /BARYC_CHECK_TIMEOUT_SCALE/, bad);
 });
 
 test('ci checks: the process tree follows parent ids but not a reused id of an older process', () => {

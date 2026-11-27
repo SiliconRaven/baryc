@@ -17,7 +17,7 @@ test('api token: /api/* answers 401 without it, works with Bearer or the port-na
     const port = new URL(app.url).port;
     for (const [method, path, body] of [['GET', '/api/state'], ['GET', '/api/health'], ['GET', '/api/stream'], ['GET', '/api/session'],
       ['GET', '/api/files/x'], ['POST', '/api/clusters', JSON.stringify({ name: 'x', members: [] })], ['POST', '/api/pause', '{"paused":true}']]) {
-      for (const headers of [{}, bearer('wrong'), bearer(TEST_TOKEN + 'x'), { cookie: `orrery_${port}=wrong` }, { cookie: `orrery_1=${TEST_TOKEN}` }] as Record<string, string>[]) {
+      for (const headers of [{}, bearer('wrong'), bearer(TEST_TOKEN + 'x'), { cookie: `baryc_${port}=wrong` }, { cookie: `baryc_1=${TEST_TOKEN}` }] as Record<string, string>[]) {
         const res = await rawFetch(app.url + path, { method, headers: { ...json, ...headers }, body });
         assert.equal(res.status, 401, `${method} ${path} ${JSON.stringify(headers)}`);
         assert.deepEqual(await res.json(), { error: 'unauthorized' });
@@ -26,7 +26,7 @@ test('api token: /api/* answers 401 without it, works with Bearer or the port-na
     assert.equal(app.hub.isPaused(), false, 'the refused POST changed nothing');
     assert.equal((await rawFetch(app.url + '/api/state', { headers: bearer(TEST_TOKEN) })).status, 200);
     assert.equal((await rawFetch(app.url + '/api/state', { headers: { authorization: `bearer ${TEST_TOKEN}` } })).status, 200, 'scheme case');
-    const cookie = { cookie: `other=1; orrery_${port}=${TEST_TOKEN}` };
+    const cookie = { cookie: `other=1; baryc_${port}=${TEST_TOKEN}` };
     assert.equal((await rawFetch(app.url + '/api/state', { headers: cookie })).status, 200);
     const paused = await rawFetch(app.url + '/api/pause', { method: 'POST', headers: { ...json, ...cookie }, body: '{"paused":true}' });
     assert.equal(paused.status, 200);
@@ -49,7 +49,7 @@ test('api token: POST /api/session trades the right token for a session cookie, 
     const ok = await session(TEST_TOKEN);
     assert.equal(ok.status, 204);
     const set = ok.headers.get('set-cookie')!;
-    assert.equal(set, `orrery_${port}=${TEST_TOKEN}; HttpOnly; SameSite=Strict; Path=/`, 'a session cookie: no Max-Age or Expires');
+    assert.equal(set, `baryc_${port}=${TEST_TOKEN}; HttpOnly; SameSite=Strict; Path=/`, 'a session cookie: no Max-Age or Expires');
     const cookie = set.split(';')[0];
     assert.equal((await rawFetch(app.url + '/api/state', { headers: { cookie } })).status, 200);
     // The page's other requests: the SSE stream and a file link.
@@ -68,13 +68,13 @@ test('api token: POST /api/session trades the right token for a session cookie, 
 test('api token: the page itself, /mcp and /bridge/* need no API token', async () => {
   const app = await startTestHub();
   try {
-    assert.match(await (await rawFetch(app.url + '/')).text(), /<title>orrery<\/title>/);
+    assert.match(await (await rawFetch(app.url + '/')).text(), /<title>baryc<\/title>/);
     assert.equal((await rawFetch(app.url + '/app.js')).status, 200);
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
-    assert.equal(await mcpStatus(app.url, { 'x-orrery-bridge': secret }), 200, 'the bridge secret is enough for /mcp');
+    assert.equal(await mcpStatus(app.url, { 'x-baryc-bridge': secret }), 200, 'the bridge secret is enough for /mcp');
     assert.equal(await mcpStatus(app.url, bearer(TEST_TOKEN)), 401, 'the API token is not a bridge secret');
     const ack = (headers: Record<string, string>) => rawFetch(app.url + '/bridge/ack', { method: 'POST', headers: { ...json, ...headers }, body: '{}' });
-    assert.notEqual((await ack({ 'x-orrery-bridge': secret })).status, 401);
+    assert.notEqual((await ack({ 'x-baryc-bridge': secret })).status, 401);
     assert.equal((await ack(bearer(TEST_TOKEN))).status, 401);
   } finally {
     await app.close();
@@ -113,21 +113,21 @@ test('api token: made once in <home>/api-token and reused; never in hub.json, an
   }
 });
 
-test('api token: ORRERY_API_TOKEN overrides the file; a short or unsafe one stops the Hub without showing it', async () => {
+test('api token: BARYC_API_TOKEN overrides the file; a short or unsafe one stops the Hub without showing it', async () => {
   const good = 'x'.repeat(32);
-  assert.equal(resolveConfig({ ORRERY_API_TOKEN: good }).apiToken, good);
-  assert.equal(resolveConfig({ ORRERY_API_TOKEN: '' }).apiToken, undefined, 'empty counts as unset');
+  assert.equal(resolveConfig({ BARYC_API_TOKEN: good }).apiToken, good);
+  assert.equal(resolveConfig({ BARYC_API_TOKEN: '' }).apiToken, undefined, 'empty counts as unset');
   for (const bad of ['short-secret-value', 'y'.repeat(31), `${'z'.repeat(32)};x`, `${'z'.repeat(32)} x`]) {
-    assert.throws(() => resolveConfig({ ORRERY_API_TOKEN: bad }), (e: Error) => /ORRERY_API_TOKEN must be/.test(e.message) && !e.message.includes(bad));
+    assert.throws(() => resolveConfig({ BARYC_API_TOKEN: bad }), (e: Error) => /BARYC_API_TOKEN must be/.test(e.message) && !e.message.includes(bad));
   }
   const dir = tempDir();
   const secretValue = 'too-short-but-secret';
   const r = spawnSync(process.execPath, [join(REPO_ROOT, 'src', 'main.ts')], {
     cwd: REPO_ROOT, encoding: 'utf8', timeout: 20_000,
-    env: { ...process.env, ORRERY_API_TOKEN: secretValue, ORRERY_PORT: '0', ORRERY_HOME: join(dir, 'home'), ORRERY_DB: join(dir, 'h.db'), ORRERY_MOCK: '1' },
+    env: { ...process.env, BARYC_API_TOKEN: secretValue, BARYC_PORT: '0', BARYC_HOME: join(dir, 'home'), BARYC_DB: join(dir, 'h.db'), BARYC_MOCK: '1' },
   });
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /ORRERY_API_TOKEN must be at least 32 characters/);
+  assert.match(r.stderr, /BARYC_API_TOKEN must be at least 32 characters/);
   assert.ok(!r.stderr.includes(secretValue) && !r.stdout.includes(secretValue), 'the value is never printed');
 
   const app = await startTestHub({ dir, apiToken: good });

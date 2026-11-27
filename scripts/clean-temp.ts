@@ -1,4 +1,4 @@
-// npm run clean:temp [-- --dry-run]: deletes the orrery-test-* directories directly in the system temp folder that
+// npm run clean:temp [-- --dry-run]: deletes the baryc-test-* directories directly in the system temp folder that
 // are older than 2 hours, like the sweep at the start of npm test, so a running test's fresh directories stay. The
 // preview and the deletion come from one selectTemp call, so what is listed is what is deleted. Same guards as the
 // sweep (scripts/test-temp.ts): direct children with the exact prefix, real directories only, never links or reparse points.
@@ -19,7 +19,7 @@ export function cleanTemp({ root = tmpdir(), argv = [] as string[], now = Date.n
     return { code: 2, selection: null, result: null };
   }
   const dryRun = argv.includes('--dry-run');
-  // Run explicitly, ORRERY_KEEP_TEST_TEMP does not apply; the age rule does.
+  // Run explicitly, BARYC_KEEP_TEST_TEMP does not apply; the age rule does.
   const selection = selectTemp(now, listEntries(root), { maxAgeMs: SWEEP_AGE_MS, env: {} });
   const verb = dryRun ? 'would delete' : 'deleting';
   log(`${root}: ${verb} ${selection.delete.length} ${TEST_TEMP_PREFIX}* director${selection.delete.length === 1 ? 'y' : 'ies'} older than 2h`);

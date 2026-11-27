@@ -49,11 +49,11 @@
 
 ## Bridge 协作端点
 
-- **`POST /bridge/ship-verify` 与 `POST /bridge/ship-result`**：由 `scripts/ship.ts` 调用，**通过请求体中的签名 `body.ticket` 自行鉴权**（不要 `x-orrery-bridge`；票据不对返 `403`，状态冲突返 `409`）：
+- **`POST /bridge/ship-verify` 与 `POST /bridge/ship-result`**：由 `scripts/ship.ts` 调用，**通过请求体中的签名 `body.ticket` 自行鉴权**（不要 `x-baryc-bridge`；票据不对返 `403`，状态冲突返 `409`）：
   - `ship-verify` `{ ticket }`：只读**查询**当前获准合并的目标任务详情（`{ taskId, shortId, commitSha, reviewer, round, verdict: "pass" | "self", takeover?, shipFix? }`），不提交预合并检查状态。
   - `ship-result` `{ ticket, mergeCommit, pushed, retried? }` 或 `{ ticket, failed: { kind: "conflict" | "checks", detail, conflictFiles?, failedCheck? } }`：上报合并落盘成功或失败诊断；失败时返回 `{ status: "failed" }`、保留任务 `completed` 与 `approvedSubmissionId` 并写入结构化 `shipFailure`（`infoOnly` 未读）。
   - **批次票据**（`b1.` 开头，`scripts/ship.ts --batch`）走同样两个路由：`ship-verify` 返回批次和按依赖顺序的任务；`ship-result` 成功时一次记录全部任务为已合并，失败时 `{ failed: { kind, detail, taskId?, conflictFiles?, failedCheck? } }` 返回 `{ status: "failed" }` 并保留全批 `completed`（冲突带 `taskId`，检查留空 `taskIds: []`）。批次里任务的单任务票据返回 `409`。
-- **`POST /bridge/unread-hint`**：由插件或未读钩子发送 `{ harness, session }`，请求带签名 `x-orrery-sig`（不发密钥原文；明文 `x-orrery-bridge` 只用于兼容）；仍有未读且分项计数相对上次提示有变化时返回 `{ hint }`（4 桶：`mention`、`user`、`broadcast`、`task_notice`，含 `fyi`/`offline`/`failed_or_unknown`/`blocked` 标注），否则返回 `{}`。
+- **`POST /bridge/unread-hint`**：由插件或未读钩子发送 `{ harness, session }`，请求带签名 `x-baryc-sig`（不发密钥原文；明文 `x-baryc-bridge` 只用于兼容）；仍有未读且分项计数相对上次提示有变化时返回 `{ hint }`（4 桶：`mention`、`user`、`broadcast`、`task_notice`，含 `fyi`/`offline`/`failed_or_unknown`/`blocked` 标注），否则返回 `{}`。
 
 ## 群员 MCP 工具清单（标准 23 项 / 后台等待 24 项）
 

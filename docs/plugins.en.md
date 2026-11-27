@@ -4,25 +4,25 @@ Language: [中文](plugins.md) | **English**
 
 > **Beta Notice**: Plugins ship with **v0.10.0-beta.5 (Beta pre-release)**, not a final stable release; MCP tools, events, and slot APIs may change.
 
-The orrery core only handles clusters, members, native chat delivery, message storage, permissions and loop protection; the pause switch and loop limits always stay in the core. Task workflows, coordinator supervision and bookmarks live in official plugins under `src/plugins/`. The repository's top-level `plugins/` folder holds bridges for the native apps and is unrelated to the Hub plugins described here.
+The baryc core only handles clusters, members, native chat delivery, message storage, permissions and loop protection; the pause switch and loop limits always stay in the core. Task workflows, coordinator supervision and bookmarks live in official plugins under `src/plugins/`. The repository's top-level `plugins/` folder holds bridges for the native apps and is unrelated to the Hub plugins described here.
 
-Official plugins receive signed updates through a [dedicated release channel](https://github.com/SiliconRaven/orrery/releases/tag/official-plugins-v1). Compatible plugin updates take effect after restarting the Hub. Settings shows the compatibility requirements for plugins that need a newer Hub.
+Official plugins receive signed updates through a [dedicated release channel](https://github.com/SiliconRaven/baryc/releases/tag/official-plugins-v1). Compatible plugin updates take effect after restarting the Hub. Settings shows the compatibility requirements for plugins that need a newer Hub.
 
 ## Three Plugin Tiers
 
 | Tier | Form | Notes |
 |---|---|---|
 | Official plugins | In-process modules in `src/plugins/<id>/`, sharing the core's database and transactions | This page |
-| Full-trust third-party plugins | Registered by the user and confirmed in Settings; then they run inside the Hub like official plugins, use the same Hub-side slots and may bring a same-page web module | [Third-party plugins, "Full-trust plugins"](external-plugins.en.md#full-trust-plugins); table and route prefixes are enforced, `ORRERY_SAFE_MODE=1` skips them all |
+| Full-trust third-party plugins | Registered by the user and confirmed in Settings; then they run inside the Hub like official plugins, use the same Hub-side slots and may bring a same-page web module | [Third-party plugins, "Full-trust plugins"](external-plugins.en.md#full-trust-plugins); table and route prefixes are enforced, `BARYC_SAFE_MODE=1` skips them all |
 | Restricted third-party plugins | A separate Node process, stdio JSON-RPC, per-group grants | [Third-party plugins](external-plugins.en.md); reads, events, restricted posting, message checks, commands, member tools, sandboxed pages and marks |
 
 ## Update Official Plugins
 
-orrery 0.10.0-beta.4 can update Star Map, Tasks, Bookmarks, and Coordinator individually. When an update is available, follow these steps.
+baryc 0.10.0-beta.4 can update Star Map, Tasks, Bookmarks, and Coordinator individually. When an update is available, follow these steps.
 
 1. On the collaboration page, open **Settings → Plugins** and select **Check official plugin updates** under Official plugins.
 2. Select **Review update** on the plugin card. Check the version and migration details, then select **Confirm update**. The card shows the **version after restart** while the current version continues to run.
-3. Return to the collaboration page and select **Quit Orrery** in the sidebar. Confirm and wait for the Hub to stop. Close the desktop window and reopen **orrery** from its shortcut. The update takes effect when the Hub starts. Check the plugin card for the running version.
+3. Return to the collaboration page and select **Quit Baryc** in the sidebar. Confirm and wait for the Hub to stop. Close the desktop window and reopen **baryc** from its shortcut. The update takes effect when the Hub starts. Check the plugin card for the running version.
 
 ## Mechanism
 
@@ -31,7 +31,7 @@ An official plugin with `defaultEnabled: false` starts disabled. Startup and the
 - Official plugins load at Hub startup. They can register database migrations, collaboration actions and queries, MCP tools, web and bridge routes, message fields, background services, lifecycle hooks and event types, and can register **official web slots** on the collaboration page.
 - `src/core`, `src/mcp` and `src/web` never import a plugin; only the assembly entry `src/main.ts` imports the registry (enforced by `test/boundaries.test.ts`).
 - **Fault isolation**: the core isolates every call into a plugin. If a background service throws while being built, started, swept, closed or notified, a fault is recorded (the Settings card shows "plugin error (phase): reason") and the Hub and other plugins carry on; a plugin whose MCP tools fail to register only loses its own tools; a hook that throws inside a transaction rolls the whole operation back with `PLUGIN_HOOK_FAILED`. Timers the plugin starts itself and hangs (endless loops, synchronous blocking) are outside this isolation.
-- **Enabling and disabling**: the Settings "Plugins" section writes `<ORRERY_HOME>/plugins.json`; the startup variable `ORRERY_DISABLED_PLUGINS` (comma-separated plugin IDs) wins over it. Switches only change the next start and take effect after a Hub restart; dependency checks look at the next-start state. A disabled plugin registers no actions, tools, routes or message fields, but its migrations still run, so its tables and data remain.
+- **Enabling and disabling**: the Settings "Plugins" section writes `<BARYC_HOME>/plugins.json`; the startup variable `BARYC_DISABLED_PLUGINS` (comma-separated plugin IDs) wins over it. Switches only change the next start and take effect after a Hub restart; dependency checks look at the next-start state. A disabled plugin registers no actions, tools, routes or message fields, but its migrations still run, so its tables and data remain.
 - Settings groups plugins into "Official" and "Third-party"; each card shows the icon, name, version, description, switch, status and dependencies.
 
 ## Official Web Slots

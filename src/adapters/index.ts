@@ -24,7 +24,7 @@ export const nativeFactories: Record<string, () => NativeAdapter> = {
 };
 
 /**
- * The registry a Hub starts with. The demo harness `mock` (./mock/demo.ts) is in it only on request (ORRERY_MOCK=1: try the web
+ * The registry a Hub starts with. The demo harness `mock` (./mock/demo.ts) is in it only on request (BARYC_MOCK=1: try the web
  * without any real app), so the normal web never offers it.
  */
 export function registries(withMock: boolean): Record<string, () => NativeAdapter> {

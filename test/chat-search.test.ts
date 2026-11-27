@@ -79,7 +79,7 @@ test('search: sender choices by identity, removed and hidden marked, same names 
     ['cccccc-1', 'A（Claude · 已移出）'], ['dddddd-1', 'C（已移出）'],
   ], 'members still in the group first; another cluster never listed');
   assert.equal(search.senderLabel('user', choices), '你');
-  assert.equal(search.senderLabel('system', choices), 'Orrery 系统');
+  assert.equal(search.senderLabel('system', choices), 'Baryc 系统');
   assert.equal(search.senderLabel('plugin:x', choices), '插件 x');
   assert.equal(search.senderLabel('cccccc-1', choices), 'A（Claude · 已移出）');
   assert.equal(search.senderLabel('gone', choices), '（未知成员）');

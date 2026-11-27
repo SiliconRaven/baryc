@@ -2,16 +2,16 @@
 
 语言：**中文** | [English](external-plugins.en.md)
 
-orrery（`v0.10.0-beta.5` Beta 测试版）可以运行仓库以外的第三方 Hub 插件。第三方插件分两档：
+baryc（`v0.10.0-beta.5` Beta 测试版）可以运行仓库以外的第三方 Hub 插件。第三方插件分两档：
 
 | | 受限插件 | 完全信任插件 |
 |---|---|---|
 | 代码在哪里跑 | 独立的 Node 子进程，经 `stdin`/`stdout` 行分隔 JSON-RPC 2.0 与 Hub 通信 | 用户在设置页确认后，在 Hub 进程里运行 |
-| 能碰的数据 | 只有用户授予的权限、事件类型和群 | Hub 数据库里的全部数据，和 orrery 本身权限相同 |
-| 网页 | 沙盒框架（`<iframe sandbox="allow-scripts">`）里自己的页面，外加由 orrery 画的标记 | 可选的同页网页模块，用官方插件的网页插槽 |
+| 能碰的数据 | 只有用户授予的权限、事件类型和群 | Hub 数据库里的全部数据，和 baryc 本身权限相同 |
+| 网页 | 沙盒框架（`<iframe sandbox="allow-scripts">`）里自己的页面，外加由 baryc 画的标记 | 可选的同页网页模块，用官方插件的网页插槽 |
 | 怎么安装 | 设置页安装，或手动登记 | 只能手动登记（`"trust": "full"`），再在设置页确认 |
 
-> **只运行你信任的代码。** 插件和 Hub 使用同一个操作系统账户。独立进程只做故障隔离，**不是安全沙箱**：下文的授权只约束经 orrery 协议调用的能力，拦不住插件绕开协议直接访问该账户的文件、网络和程序。Hub 不扫描目录、不自动更新插件。本设计致谢 MIT 开源参考实现 `deepseek-harness` `dsh-v0.2.1-rc.2`（Copyright (c) 2026 DeepSeek）。安全承诺见[安全模型](security.md)。
+> **只运行你信任的代码。** 插件和 Hub 使用同一个操作系统账户。独立进程只做故障隔离，**不是安全沙箱**：下文的授权只约束经 baryc 协议调用的能力，拦不住插件绕开协议直接访问该账户的文件、网络和程序。Hub 不扫描目录、不自动更新插件。本设计致谢 MIT 开源参考实现 `deepseek-harness` `dsh-v0.2.1-rc.2`（Copyright (c) 2026 DeepSeek）。安全承诺见[安全模型](security.md)。
 
 接口处于实验与 Beta 演进期，`apiVersion` 目前为 `1`。新增能力都向后兼容：旧插件和旧配置照常工作，新的通知、方法只发给声明或申请了它们的插件。
 
@@ -19,7 +19,7 @@ orrery（`v0.10.0-beta.5` Beta 测试版）可以运行仓库以外的第三方 
 
 1. 打开**设置 → 插件**，填写 GitHub 仓库、分支、标签或归档地址，公开 npm 包名（可带 `@版本` 或标签），HTTPS 安装包地址，或选择本地 ZIP/tgz。包里有多个清单时，先选要安装的那个。
 2. 检查清单、版本、解析后的来源和依赖。按需勾选权限、事件、工具、界面位置，以及可读、可写的群。准备过程只读取和解包，所有授权项初始为空。
-3. 点**确认安装**。Hub 核对审阅过的包并写入受限插件登记；公开 npm 依赖只在确认后安装，禁用 npm 生命周期脚本。退出并重新打开 Orrery 后生效。
+3. 点**确认安装**。Hub 核对审阅过的包并写入受限插件登记；公开 npm 依赖只在确认后安装，禁用 npm 生命周期脚本。退出并重新打开 Baryc 后生效。
 
 单个包下载或上传最多 32 MiB，解包最多 128 MiB、5,000 个条目、单文件 32 MiB；审阅 30 分钟内有效，取消会清理暂存文件。安装器只写受限插件登记，保留已有的完全信任登记。
 
@@ -28,7 +28,7 @@ orrery（`v0.10.0-beta.5` Beta 测试版）可以运行仓库以外的第三方 
 登记前可以在仓库根目录检查一个本地清单：
 
 ```sh
-npm run plugin:inspect -- examples/hub-plugins/message-counter/orrery-plugin.json
+npm run plugin:inspect -- examples/hub-plugins/message-counter/baryc-plugin.json
 npm run --silent plugin:inspect -- --capabilities
 ```
 
@@ -36,13 +36,13 @@ npm run --silent plugin:inspect -- --capabilities
 
 ## 手动登记与授权
 
-受限插件的目录里放一个 `orrery-plugin.json` 清单，由用户登记到 `<ORRERY_HOME>/external-plugins.json`：
+受限插件的目录里放一个 `baryc-plugin.json` 清单，由用户登记到 `<BARYC_HOME>/external-plugins.json`：
 
 ```json
 {
   "plugins": [
     {
-      "manifest": "C:/plugins/my-plugin/orrery-plugin.json",
+      "manifest": "C:/plugins/my-plugin/baryc-plugin.json",
       "permissions": ["clusters.read", "messages.read", "events.read"],
       "events": ["task.*"],
       "clusterIds": ["<允许读取与收事件的群 ID>"],
@@ -170,7 +170,7 @@ Hub → 插件：`initialize`（只带实际授权；插件在结果里可用 `n
 - Hub 只凭桥给的会话认出调用者，按声明检查参数后发 `tool.call {tool, arguments, context:{clusterId, member, at, callId}}`；插件回答 `{text?, data?}`（最多 16 KiB）。插件回答之后 Hub 再认一次调用者，期间被移出、隐身或换绑的不交回结果（`CALLER_CHANGED`）。
 - 上限：10 秒超时（只结束这一次调用）、每个成员每分钟 30 次、每个插件每分钟 120 次、同时 4 个。
 - 每次调用（包括被拒绝的）都在群里留一条只有元数据的系统记录：谁、哪个工具、结果码、用时、参数和结果的字节数；**不含参数和结果的内容**。
-- 只有在列工具清单时就能认出对话的群员能拿到插件工具：目前是原生 Claude（经 orrery 桥，插件变化时桥发 `list_changed`）和 WorkBuddy（要等应用重新列清单）。Codex、Kimi、ZCode、Qoder、Antigravity、Cursor 和 DeepSeek Harness 暂时拿不到。
+- 只有在列工具清单时就能认出对话的群员能拿到插件工具：目前是原生 Claude（经 baryc 桥，插件变化时桥发 `list_changed`）和 WorkBuddy（要等应用重新列清单）。Codex、Kimi、ZCode、Qoder、Antigravity、Cursor 和 DeepSeek Harness 暂时拿不到。
 
 ## 网页界面与标记（`ui.show`）
 
@@ -179,11 +179,11 @@ Hub → 插件：`initialize`（只带实际授权；插件在结果里可用 `n
 - `titlebar`：群聊标题栏里的一个标签，点开是面板（高度 `panelHeight`，200～480 像素，默认 320）；
 - `workbench`：任务工作台里以插件命名的一个标签页；
 - `starmap`：星图 2.0 的插件面板，须单独授权，原有授权不会自动包含它；完整接入步骤见[把插件嵌入星图](starmap-plugins.md)；
-- `marks`：在消息、成员和任务上由 orrery 画的小标记，插件只给数据。
+- `marks`：在消息、成员和任务上由 baryc 画的小标记，插件只给数据。
 
 **网页**只从插件目录的 `ui/` 提供，入口固定 `ui/index.html`；只认 `.html`、`.css`、`.js`、`.json`、`.svg`、`.png`、`.jpg`、`.webp`、`.woff2`，单个文件最多 1 MiB，整个 `ui/` 最多 200 个文件、4 MiB；路径逐段校验，不跟随链接或联接。页面每次打开界面时由 Hub 生成一个不可猜的界面 ID，地址 `/plugin-ui/<界面 ID>/index.html`，界面关闭、插件停止或重启、授权收回、Hub 重启后立即失效。
 
-框架是 `<iframe sandbox="allow-scripts">`，来源不透明：读不到 cookie、令牌、协作页和存储，调不到 Hub 接口；CSP 只允许从自己的地址前缀加载脚本、样式、图片和字体，禁止 `fetch`、XHR、WebSocket 外连和导航。框架只能经 `postMessage` 与页面通信（`orrery.ready`、`orrery.request` → `orrery.init`、`orrery.theme`、`orrery.language`、`orrery.response`、`orrery.push`；界面语言切换时页面不重新加载，只发 `orrery.language`），页面经认证的接口把请求交给 Hub，Hub 发 `ui.request` 给这个插件的进程（10 秒超时，最多 16 KiB）。orrery 在框外画插件名和“第三方插件”标记，插件去不掉。
+框架是 `<iframe sandbox="allow-scripts">`，来源不透明：读不到 cookie、令牌、协作页和存储，调不到 Hub 接口；CSP 只允许从自己的地址前缀加载脚本、样式、图片和字体，禁止 `fetch`、XHR、WebSocket 外连和导航。框架只能经 `postMessage` 与页面通信（`baryc.ready`、`baryc.request` → `baryc.init`、`baryc.theme`、`baryc.language`、`baryc.response`、`baryc.push`；界面语言切换时页面不重新加载，只发 `baryc.language`），页面经认证的接口把请求交给 Hub，Hub 发 `ui.request` 给这个插件的进程（10 秒超时，最多 16 KiB）。baryc 在框外画插件名和“第三方插件”标记，插件去不掉。
 
 - `host.ui.push {clusterId, position?, data}`：推给自己在这个群打开着的界面；
 - `host.ui.chip {clusterId, text, state?}`：标题栏标签文字（最多 24 字）和状态点（`running`、`done`、`failed`）；
@@ -205,7 +205,7 @@ Hub → 插件：`initialize`（只带实际授权；插件在结果里可用 `n
 - **出错后自动重启**（默认关）：10 分钟内最多 3 次（等 2、10、60 秒），累计最多 10 次，之后放弃并写明原因；每次自动重启在插件的群里留一条记录。
 - **开发用：文件改动后自动重启**（默认关）：源文件（`.js`、`.mjs`、`.json` 等，不含 `node_modules/`、`data/`）改动约 0.5 秒后重启，有频率和总数上限。
 
-停止时先发 `shutdown`，最多等 `shutdownGraceMs`；Hub 关闭时每个插件最多等 10 秒。状态（`disabled`、`starting`、`ready`、`stopping`、`failed`、`stopped`）经事件流实时更新。只有用户能操作：`POST /api/plugins/:id/start`、`/stop`、`/restart`，`PATCH /api/plugins/:id/lifecycle`。启用开关（`PUT /api/plugins/:id`）只改下次启动；`ORRERY_DISABLED_PLUGINS` 同样适用于第三方插件 ID。
+停止时先发 `shutdown`，最多等 `shutdownGraceMs`；Hub 关闭时每个插件最多等 10 秒。状态（`disabled`、`starting`、`ready`、`stopping`、`failed`、`stopped`）经事件流实时更新。只有用户能操作：`POST /api/plugins/:id/start`、`/stop`、`/restart`，`PATCH /api/plugins/:id/lifecycle`。启用开关（`PUT /api/plugins/:id`）只改下次启动；`BARYC_DISABLED_PLUGINS` 同样适用于第三方插件 ID。
 
 ## 完全信任的插件
 
@@ -216,12 +216,12 @@ Hub → 插件：`initialize`（只带实际授权；插件在结果里可用 `n
 用户在 `external-plugins.json` 里手动登记，只写 `manifest` 和 `trust` 两个字段：
 
 ```json
-{ "plugins": [{ "manifest": "C:/plugins/trusted-demo/orrery-plugin.json", "trust": "full" }] }
+{ "plugins": [{ "manifest": "C:/plugins/trusted-demo/baryc-plugin.json", "trust": "full" }] }
 ```
 
 清单字段：`id`、`version`、`name`、`description`、`details`、`requires`（只能是官方或其他完全信任插件）、`icon`，以及 `hostApi`（插槽接口版本，现在是 `1`）、`hubEntry`（Hub 入口，插件目录内的 `.js`/`.mjs`）和可选的 `webEntry`（网页模块，插件目录某个子文件夹里的 `.js`，这个文件夹不能装着 Hub 入口）。
 
-登记只让设置页多一张标着“完全信任”的卡片。用户点“确认信任…”，对话框说明它的权限、出错的代价和这次确认绑定的入口文件真实路径；确认写进 `<ORRERY_HOME>/plugins.json`。入口路径变了（清单改指别处、目录移动或被链接替换）就要重新确认；同一路径上的文件内容改动不要求重新确认。
+登记只让设置页多一张标着“完全信任”的卡片。用户点“确认信任…”，对话框说明它的权限、出错的代价和这次确认绑定的入口文件真实路径；确认写进 `<BARYC_HOME>/plugins.json`。入口路径变了（清单改指别处、目录移动或被链接替换）就要重新确认；同一路径上的文件内容改动不要求重新确认。
 
 | 状态 | 运行什么 |
 |---|---|
@@ -239,7 +239,7 @@ Hub 先只看数据决定能否加载（安全模式、确认和路径、依赖�
 
 - **路由**必须在 `/api/x/<id>/` 下，和别的 `/api/*` 一样要登录。
 - **数据库**：表、索引、触发器和视图都以 `x_<id 里的 - 换成 _>_` 开头（例如 `x_trusted_demo_`）。每一步迁移在自己的事务里跑，Hub 前后比较结构：越出前缀就回滚并跳过插件。这只检查结构、不检查数据。这项检查需要 Node 24.10.0 以上；更早的 Node 上有待跑迁移的完全信任插件会被跳过。卸载后表留在数据库里，需要时停掉 Hub 手动删除，并删除 `plugin_migrations` 里这个插件的记录。
-- **升级前备份**：数据库有待跑的迁移（核心或任何插件）时，Hub 在第一次改结构之前自动备份到 `<ORRERY_HOME>/backups/`（文件名带 `-pre-upgrade`），见[架构说明](architecture.md#存储与迁移原则)。完全信任插件要升级而备份失败时，只跳过这些插件。
+- **升级前备份**：数据库有待跑的迁移（核心或任何插件）时，Hub 在第一次改结构之前自动备份到 `<BARYC_HOME>/backups/`（文件名带 `-pre-upgrade`），见[架构说明](architecture.md#存储与迁移原则)。完全信任插件要升级而备份失败时，只跳过这些插件。
 - **永久删除群**：有迁移记录、这次却没加载的插件，它的清理钩子没有运行；结果会写明“这些插件的数据表里可能还留着这个群的数据”，外键阻止删除时返回 409 `PLUGIN_DATA`。
 
 ### 网页模块（`webEntry`）
@@ -250,7 +250,7 @@ Hub 先只看数据决定能否加载（安全模式、确认和路径、依赖�
 
 ### 安全模式
 
-用 `ORRERY_SAFE_MODE=1` 启动 Hub 时，所有完全信任插件在导入之前就被跳过（`0` 或不设为正常模式，其他值启动报错）。卡片显示“安全模式：这次没有加载”，协作页顶部显示提示。插件把 Hub 弄坏时用它启动，在设置页撤销信任或关掉开关，再去掉这个变量重启。
+用 `BARYC_SAFE_MODE=1` 启动 Hub 时，所有完全信任插件在导入之前就被跳过（`0` 或不设为正常模式，其他值启动报错）。卡片显示“安全模式：这次没有加载”，协作页顶部显示提示。插件把 Hub 弄坏时用它启动，在设置页撤销信任或关掉开关，再去掉这个变量重启。
 
 ### 接口
 

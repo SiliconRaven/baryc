@@ -44,7 +44,7 @@ test('npm run backup copies the database without touching the source', () => {
     assert.ok(before.tables.length > 0);
     const outDir = join(dir, 'out');
     const result = spawnSync(process.execPath, ['src/backup.ts', outDir],
-      { cwd: root, encoding: 'utf8', env: { ...process.env, ORRERY_DB: dbPath, ORRERY_HOME: join(dir, 'home') } });
+      { cwd: root, encoding: 'utf8', env: { ...process.env, BARYC_DB: dbPath, BARYC_HOME: join(dir, 'home') } });
     assert.equal(result.status, 0, result.stderr);
     const target = result.stdout.trim();
     assert.ok(target.startsWith(outDir), `unexpected path: ${target}`);
@@ -54,13 +54,13 @@ test('npm run backup copies the database without touching the source', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('the target directory defaults to ORRERY_HOME/backups', () => {
+test('the target directory defaults to BARYC_HOME/backups', () => {
   const dir = tempDir();
   try {
     const dbPath = sourceDatabase(dir);
     const home = join(dir, 'home');
     const result = spawnSync(process.execPath, ['src/backup.ts'],
-      { cwd: root, encoding: 'utf8', env: { ...process.env, ORRERY_DB: dbPath, ORRERY_HOME: home } });
+      { cwd: root, encoding: 'utf8', env: { ...process.env, BARYC_DB: dbPath, BARYC_HOME: home } });
     assert.equal(result.status, 0, result.stderr);
     const target = result.stdout.trim();
     assert.equal(resolve(target), resolve(join(home, 'backups', target.split(/[\\/]/).at(-1)!)));

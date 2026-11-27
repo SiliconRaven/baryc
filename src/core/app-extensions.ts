@@ -1,5 +1,5 @@
 // Where each supported app keeps its user-level skills and MCP servers, and a read-only view of them for the
-// "技能与 MCP" page (docs/files.md「各应用的 skill 和 MCP」, location table in docs/architecture.md). orrery only reads
+// "技能与 MCP" page (docs/files.md「各应用的 skill 和 MCP」, location table in docs/architecture.md). baryc only reads
 // these places; the one place it writes is the shared skills folder (skill-install.ts).
 //
 // What leaves this module from an app's MCP config is a server's name, its transport and a target reduced to the
@@ -14,7 +14,7 @@ import { head, isSkillName, MAX_SKILLS, skillInfoOf } from './skills.ts';
 export type SkillSource = 'user' | 'builtin';
 interface SkillLocation { dir: string; label: string; source: SkillSource }
 interface McpLocation { file: string; label: string; format: 'json' | 'toml'; key: string[] }
-/** null: orrery does not know where this app keeps them (the page says 暂不支持). */
+/** null: baryc does not know where this app keeps them (the page says 暂不支持). */
 export interface AppLocations { app: string; skills: SkillLocation[] | null; mcp: McpLocation[] | null }
 
 type Env = Record<string, string | undefined>;
@@ -230,7 +230,7 @@ export class AppExtensions {
     this.home = opts.home;
     this.env = opts.env ?? {};
     this.sharedDir = opts.sharedDir;
-    this.sharedLabel = opts.sharedLabel ?? (this.env.ORRERY_SKILLS_DIR ? '$ORRERY_SKILLS_DIR' : '~/.agents/skills');
+    this.sharedLabel = opts.sharedLabel ?? (this.env.BARYC_SKILLS_DIR ? '$BARYC_SKILLS_DIR' : '~/.agents/skills');
   }
 
   private locations(): AppLocations[] {

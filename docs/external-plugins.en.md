@@ -2,16 +2,16 @@
 
 Language: [中文](external-plugins.md) | **English**
 
-orrery (`v0.10.0-beta.5` Beta pre-release) can run third-party Hub plugins that live outside the repository. There are two tiers:
+baryc (`v0.10.0-beta.5` Beta pre-release) can run third-party Hub plugins that live outside the repository. There are two tiers:
 
 | | Restricted plugin | Full-trust plugin |
 |---|---|---|
 | Where the code runs | A separate Node child process talking line-delimited JSON-RPC 2.0 over `stdin`/`stdout` | Inside the Hub process, after the user confirms it in Settings |
-| Data it can reach | Only the permissions, event types and groups the user granted | Everything in the Hub database; the same power as orrery itself |
-| Web UI | Its own page in a sandboxed frame (`<iframe sandbox="allow-scripts">`), plus small marks drawn by orrery | An optional same-page web module using the official web slots |
+| Data it can reach | Only the permissions, event types and groups the user granted | Everything in the Hub database; the same power as baryc itself |
+| Web UI | Its own page in a sandboxed frame (`<iframe sandbox="allow-scripts">`), plus small marks drawn by baryc | An optional same-page web module using the official web slots |
 | Installation | From Settings, or a manual registration | Manual registration only (`"trust": "full"`), then confirmation in Settings |
 
-> **Only run code you trust.** Plugins run under the same OS account as the Hub. A separate process is fault isolation, **not a security sandbox**: the grants below only limit what a plugin can do through the orrery protocol; they cannot stop it from reaching the account's files, network and programs directly. The Hub never scans folders or auto-updates plugins. The design credits the MIT-licensed reference implementation `deepseek-harness` `dsh-v0.2.1-rc.2` (Copyright (c) 2026 DeepSeek). See the [Security Model](security.en.md) for what each tier promises.
+> **Only run code you trust.** Plugins run under the same OS account as the Hub. A separate process is fault isolation, **not a security sandbox**: the grants below only limit what a plugin can do through the baryc protocol; they cannot stop it from reaching the account's files, network and programs directly. The Hub never scans folders or auto-updates plugins. The design credits the MIT-licensed reference implementation `deepseek-harness` `dsh-v0.2.1-rc.2` (Copyright (c) 2026 DeepSeek). See the [Security Model](security.en.md) for what each tier promises.
 
 The interface is experimental and still evolving during the Beta; `apiVersion` is `1`. Every addition is backward compatible: old plugins and old registrations keep working, and new notifications or methods only reach plugins that declare or request them.
 
@@ -19,7 +19,7 @@ The interface is experimental and still evolving during the Beta; `apiVersion` i
 
 1. Open **Settings → Plugins** and enter a GitHub repository, branch, tag or archive URL, a public npm package name (optionally with `@version` or a tag), an HTTPS package URL, or pick a local ZIP/tgz. If the package holds several manifests, choose one first.
 2. Review the manifest, version, resolved source and dependencies. Tick the permissions, events, tools, UI positions and readable/writable groups you want to grant. Preparing only reads and unpacks; every grant starts empty.
-3. Click **Confirm install**. The Hub checks the reviewed package and writes a restricted registration; public npm dependencies are installed only after confirmation, with npm lifecycle scripts disabled. Exit and reopen Orrery to load it.
+3. Click **Confirm install**. The Hub checks the reviewed package and writes a restricted registration; public npm dependencies are installed only after confirmation, with npm lifecycle scripts disabled. Exit and reopen Baryc to load it.
 
 Limits: 32 MiB per download or upload; at most 128 MiB unpacked, 5,000 entries and 32 MiB per file; a prepared review stays valid for 30 minutes and cancelling removes the staged files. The installer only writes restricted registrations and keeps existing full-trust entries.
 
@@ -28,7 +28,7 @@ Limits: 32 MiB per download or upload; at most 128 MiB unpacked, 5,000 entries a
 Before registering, check a local manifest from the repository root:
 
 ```sh
-npm run plugin:inspect -- examples/hub-plugins/message-counter/orrery-plugin.json
+npm run plugin:inspect -- examples/hub-plugins/message-counter/baryc-plugin.json
 npm run --silent plugin:inspect -- --capabilities
 ```
 
@@ -36,13 +36,13 @@ The first command applies the Hub's manifest and entry checks and lists dependen
 
 ## Manual registration and grants
 
-Put an `orrery-plugin.json` manifest in the plugin folder and register it in `<ORRERY_HOME>/external-plugins.json`:
+Put a `baryc-plugin.json` manifest in the plugin folder and register it in `<BARYC_HOME>/external-plugins.json`:
 
 ```json
 {
   "plugins": [
     {
-      "manifest": "C:/plugins/my-plugin/orrery-plugin.json",
+      "manifest": "C:/plugins/my-plugin/baryc-plugin.json",
       "permissions": ["clusters.read", "messages.read", "events.read"],
       "events": ["task.*"],
       "clusterIds": ["<group IDs it may read and receive events from>"],
@@ -170,7 +170,7 @@ A plugin can give tools to members of its granted groups. The manifest's `tools`
 - The Hub identifies the caller only from the session its bridge reports, checks arguments against the declaration and sends `tool.call {tool, arguments, context:{clusterId, member, at, callId}}`; the plugin answers `{text?, data?}` (up to 16 KiB). After the answer the Hub identifies the caller again; if they were removed, hidden or rebound meanwhile, the result is withheld (`CALLER_CHANGED`).
 - Limits: 10-second timeout (ends only that call), 30 calls per member per minute, 120 per plugin per minute, 4 at once.
 - Every call, refused ones included, leaves a metadata-only system record in the group: who, which tool, result code, duration, byte counts of arguments and result; **never their contents**.
-- Only members whose conversation can be identified when the tool list is fetched get plugin tools: today native Claude (through the orrery bridge, which sends `list_changed` when a plugin changes) and WorkBuddy (after the app lists tools again). Codex, Kimi, ZCode, Qoder, Antigravity, Cursor and DeepSeek Harness do not get them yet.
+- Only members whose conversation can be identified when the tool list is fetched get plugin tools: today native Claude (through the baryc bridge, which sends `list_changed` when a plugin changes) and WorkBuddy (after the app lists tools again). Codex, Kimi, ZCode, Qoder, Antigravity, Cursor and DeepSeek Harness do not get them yet.
 
 ## Web UI and marks (`ui.show`)
 
@@ -179,11 +179,11 @@ The manifest's `ui.positions` declares positions; the registration's `ui` grants
 - `titlebar`: a chip in the group title bar that opens a panel (height `panelHeight`, 200-480 px, default 320);
 - `workbench`: a tab named after the plugin in the task workbench;
 - `starmap`: a plugin panel in Star Map 2.0, with a separate grant even if the plugin already has another position; see [Embedding Plugins into Star Map](starmap-plugins.en.md);
-- `marks`: small marks on messages, members and tasks, drawn by orrery from the plugin's data.
+- `marks`: small marks on messages, members and tasks, drawn by baryc from the plugin's data.
 
 **Pages** are served only from the plugin folder's `ui/`, entry fixed at `ui/index.html`; only `.html`, `.css`, `.js`, `.json`, `.svg`, `.png`, `.jpg`, `.webp`, `.woff2`, at most 1 MiB per file and 200 files / 4 MiB for all of `ui/`; paths are checked segment by segment and links or junctions are never followed. Each time the page opens a UI, the Hub creates an unguessable frame ID; the address `/plugin-ui/<frame ID>/index.html` stops working when the UI closes, the plugin stops or restarts, grants are revoked or the Hub restarts.
 
-The frame is `<iframe sandbox="allow-scripts">` with an opaque origin: it cannot read cookies, tokens, the collaboration page or storage, and cannot call Hub APIs. Its CSP only allows scripts, styles, images and fonts from its own address prefix and blocks `fetch`, XHR, WebSocket connections and navigation. It talks to the page only through `postMessage` (`orrery.ready`, `orrery.request` → `orrery.init`, `orrery.theme`, `orrery.language`, `orrery.response`, `orrery.push`; a change of interface language does not reload the page, it only sends `orrery.language`); the page passes requests to the Hub over the authenticated API, and the Hub sends `ui.request` to that plugin's process (10-second timeout, up to 16 KiB). orrery draws the plugin name and a "third-party plugin" label around the frame; the plugin cannot remove them.
+The frame is `<iframe sandbox="allow-scripts">` with an opaque origin: it cannot read cookies, tokens, the collaboration page or storage, and cannot call Hub APIs. Its CSP only allows scripts, styles, images and fonts from its own address prefix and blocks `fetch`, XHR, WebSocket connections and navigation. It talks to the page only through `postMessage` (`baryc.ready`, `baryc.request` → `baryc.init`, `baryc.theme`, `baryc.language`, `baryc.response`, `baryc.push`; a change of interface language does not reload the page, it only sends `baryc.language`); the page passes requests to the Hub over the authenticated API, and the Hub sends `ui.request` to that plugin's process (10-second timeout, up to 16 KiB). baryc draws the plugin name and a "third-party plugin" label around the frame; the plugin cannot remove them.
 
 - `host.ui.push {clusterId, position?, data}`: push to its own open pages in that group;
 - `host.ui.chip {clusterId, text, state?}`: title-bar chip text (up to 24 characters) and status dot (`running`, `done`, `failed`);
@@ -205,7 +205,7 @@ Registered restricted plugins can be **started, stopped and restarted** individu
 - **Restart after errors** (off by default): at most 3 times in 10 minutes (after 2, 10 and 60 seconds) and 10 in total, then it gives up and says why; each automatic restart leaves a record in the plugin's groups.
 - **Development: restart on file changes** (off by default): about 0.5 seconds after a source file (`.js`, `.mjs`, `.json` and similar, not under `node_modules/` or `data/`) changes, with rate and total limits.
 
-Stopping sends `shutdown` and waits up to `shutdownGraceMs`; when the Hub closes, each plugin gets at most 10 seconds. States (`disabled`, `starting`, `ready`, `stopping`, `failed`, `stopped`) update live over the event stream. Only the user can act: `POST /api/plugins/:id/start`, `/stop`, `/restart`, and `PATCH /api/plugins/:id/lifecycle`. The enable switch (`PUT /api/plugins/:id`) only changes the next start; `ORRERY_DISABLED_PLUGINS` also applies to third-party plugin IDs.
+Stopping sends `shutdown` and waits up to `shutdownGraceMs`; when the Hub closes, each plugin gets at most 10 seconds. States (`disabled`, `starting`, `ready`, `stopping`, `failed`, `stopped`) update live over the event stream. Only the user can act: `POST /api/plugins/:id/start`, `/stop`, `/restart`, and `PATCH /api/plugins/:id/lifecycle`. The enable switch (`PUT /api/plugins/:id`) only changes the next start; `BARYC_DISABLED_PLUGINS` also applies to third-party plugin IDs.
 
 ## Full-trust plugins
 
@@ -216,12 +216,12 @@ A full-trust plugin runs inside the Hub process, uses the same Hub-side slots as
 The user registers it by hand in `external-plugins.json`, with only the `manifest` and `trust` fields:
 
 ```json
-{ "plugins": [{ "manifest": "C:/plugins/trusted-demo/orrery-plugin.json", "trust": "full" }] }
+{ "plugins": [{ "manifest": "C:/plugins/trusted-demo/baryc-plugin.json", "trust": "full" }] }
 ```
 
 Manifest fields: `id`, `version`, `name`, `description`, `details`, `requires` (official or other full-trust plugins only), `icon`, plus `hostApi` (slot interface version, currently `1`), `hubEntry` (the Hub entry, a `.js`/`.mjs` inside the plugin folder) and optional `webEntry` (the web module, a `.js` inside a subfolder that must not contain the Hub entry).
 
-Registering only adds a card marked "Full trust" in Settings. The user clicks "Confirm trust…"; the dialog explains its power, the cost of a fault and the real path of the entry file this confirmation binds to. The confirmation is stored in `<ORRERY_HOME>/plugins.json`. If the entry path changes (the manifest points elsewhere, the folder moves or is replaced by a link) it must be confirmed again; changed file contents at the same path do not require reconfirmation.
+Registering only adds a card marked "Full trust" in Settings. The user clicks "Confirm trust…"; the dialog explains its power, the cost of a fault and the real path of the entry file this confirmation binds to. The confirmation is stored in `<BARYC_HOME>/plugins.json`. If the entry path changes (the manifest points elsewhere, the folder moves or is replaced by a link) it must be confirmed again; changed file contents at the same path do not require reconfirmation.
 
 | State | What runs |
 |---|---|
@@ -239,7 +239,7 @@ Load problems the Hub can diagnose only skip that plugin and its dependents, and
 
 - **Routes** must live under `/api/x/<id>/` and need a login like every `/api/*`.
 - **Database**: tables, indexes, triggers and views start with `x_<id with - replaced by _>_` (for example `x_trusted_demo_`). Each migration step runs in its own transaction and the Hub compares the schema before and after; anything outside the prefix rolls back and skips the plugin. This checks structure, not data. The check needs Node 24.10.0 or later; on older Node a full-trust plugin with pending migrations is skipped. Tables stay after uninstalling; to remove them, stop the Hub, drop the tables and delete the plugin's rows from `plugin_migrations`.
-- **Pre-upgrade backup**: when the database has pending migrations (core or any plugin), the Hub backs it up to `<ORRERY_HOME>/backups/` (file name with `-pre-upgrade`) before the first schema change; see [Architecture](architecture.en.md#storage--migrations). If a full-trust plugin needs an upgrade and the backup fails, only those plugins are skipped.
+- **Pre-upgrade backup**: when the database has pending migrations (core or any plugin), the Hub backs it up to `<BARYC_HOME>/backups/` (file name with `-pre-upgrade`) before the first schema change; see [Architecture](architecture.en.md#storage--migrations). If a full-trust plugin needs an upgrade and the backup fails, only those plugins are skipped.
 - **Purging a group**: when a plugin has migration records but was not loaded this time, its cleanup hook did not run; the result says "these plugins' tables may still hold data for this group", and a blocking foreign key returns 409 `PLUGIN_DATA`.
 
 ### Web module (`webEntry`)
@@ -250,7 +250,7 @@ The Hub serves the `webEntry` folder read-only at `/plugin-web/<id>/` (scripts, 
 
 ### Safe mode
 
-Starting the Hub with `ORRERY_SAFE_MODE=1` skips every full-trust plugin before import (`0` or unset is normal mode; any other value fails the start). Cards say "Safe mode: not loaded this time" and the collaboration page shows a banner. Use it when a plugin breaks the Hub: revoke trust or switch it off in Settings, then restart without the variable.
+Starting the Hub with `BARYC_SAFE_MODE=1` skips every full-trust plugin before import (`0` or unset is normal mode; any other value fails the start). Cards say "Safe mode: not loaded this time" and the collaboration page shows a banner. Use it when a plugin breaks the Hub: revoke trust or switch it off in Settings, then restart without the variable.
 
 ### Interfaces
 

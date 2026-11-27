@@ -16,7 +16,7 @@ const HTML = Buffer.from('<!doctype html><script>alert(1)</script>');
 
 async function upload(app: TestHub, clusterId: string, name: string, data: Buffer, headers: Record<string, string> = {}) {
   const res = await fetch(`${app.url}/api/files?cluster=${encodeURIComponent(clusterId)}`, {
-    method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-orrery-filename': encodeURIComponent(name), ...headers }, body: new Uint8Array(data),
+    method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-baryc-filename': encodeURIComponent(name), ...headers }, body: new Uint8Array(data),
   });
   return { status: res.status, data: await res.json() };
 }
@@ -33,7 +33,7 @@ function raw(url: string, path: string, headers: Record<string, string>, body = 
 /** One MCP tools/call over the bridge secret as native member session `session` of harness mock. */
 async function nativeCall(app: TestHub, session: string, name: string, args: Record<string, unknown>) {
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
-  return mcpCall(app, { 'x-orrery-bridge': secret, 'x-orrery-session': session, 'x-orrery-harness': 'mock' }, name, args);
+  return mcpCall(app, { 'x-baryc-bridge': secret, 'x-baryc-session': session, 'x-baryc-harness': 'mock' }, name, args);
 }
 
 async function mcpCall(app: TestHub, headers: Record<string, string>, name: string, args: Record<string, unknown>) {
@@ -99,14 +99,14 @@ test('files: upload is octet-stream only, same-origin, size-checked; download is
 
     // The CSRF rule: JSON or a "simple" type is refused here, octet-stream is refused elsewhere, a foreign Origin is refused.
     for (const type of ['text/plain', 'application/json', 'multipart/form-data; boundary=x']) {
-      assert.equal(await raw(app.url, path, { host, 'content-type': type, 'x-orrery-filename': 'a.txt' }, 'x'), 415, type);
+      assert.equal(await raw(app.url, path, { host, 'content-type': type, 'x-baryc-filename': 'a.txt' }, 'x'), 415, type);
     }
     assert.equal(await raw(app.url, '/api/pause', { host, 'content-type': 'application/octet-stream' }, '{"paused":true}'), 415);
-    assert.equal(await raw(app.url, path, { host, origin: 'https://evil.example', 'content-type': 'application/octet-stream', 'x-orrery-filename': 'a.txt' }, 'x'), 403);
+    assert.equal(await raw(app.url, path, { host, origin: 'https://evil.example', 'content-type': 'application/octet-stream', 'x-baryc-filename': 'a.txt' }, 'x'), 403);
     // Declared too large: refused before reading.
-    assert.equal(await raw(app.url, path, { host, 'content-type': 'application/octet-stream', 'x-orrery-filename': 'a.txt', 'content-length': String(MAX_FILE_BYTES + 1) }), 413);
+    assert.equal(await raw(app.url, path, { host, 'content-type': 'application/octet-stream', 'x-baryc-filename': 'a.txt', 'content-length': String(MAX_FILE_BYTES + 1) }), 413);
     assert.equal((await upload(app, cluster.id, '', Buffer.from('x'))).status, 400);
-    assert.equal((await upload(app, cluster.id, 'a.txt', Buffer.from('x'), { 'x-orrery-filename': '%E0%A4%A' })).status, 400);
+    assert.equal((await upload(app, cluster.id, 'a.txt', Buffer.from('x'), { 'x-baryc-filename': '%E0%A4%A' })).status, 400);
     assert.equal((await upload(app, 'no-such-cluster', 'a.txt', Buffer.from('x'))).status, 400);
 
     const png = await upload(app, cluster.id, '截图 1.png', PNG);
@@ -199,19 +199,19 @@ test('files: members get name, size and path; direct messages append the lines',
     const toI = app.store.getMember(i.id)!.workerSessionId;
     assert.deepEqual(app.native.delivered.map((d) => d.sessionId).sort(), ['s1', toI].sort(), 'one envelope each');
     for (const { text } of app.native.delivered) {
-      assert.ok(text.includes(`\n@all see attached\n[orrery 附件] notes.txt（1.5 KB）：${stored}`), text);
+      assert.ok(text.includes(`\n@all see attached\n[baryc 附件] notes.txt（1.5 KB）：${stored}`), text);
       assert.match(text, /附件是本机文件，用你自己的工具按上面的路径读取。要发文件：/);
       assert.ok(text.includes(`clusterId=${cluster.id} from=`), 'the envelope identifies its cluster');
-      assert.ok(text.includes(`这个群的 clusterId 是 ${cluster.id}；调用 orrery 工具时可带 clusterId 指定群。`));
+      assert.ok(text.includes(`这个群的 clusterId 是 ${cluster.id}；调用 baryc 工具时可带 clusterId 指定群。`));
     }
 
     // The member page of a native member: no envelope, body as typed, then the attachment line.
     await app.api('POST', `/api/clusters/${cluster.id}/messages`, { body: 'just you', to: [n.id], attachments: [f.id] });
     await waitFor(() => toN().length === 2, 'direct delivery');
-    assert.equal(toN()[1].text, `just you\n[orrery 附件] notes.txt（1.5 KB）：${stored}`);
+    assert.equal(toN()[1].text, `just you\n[baryc 附件] notes.txt（1.5 KB）：${stored}`);
     await app.api('POST', `/api/clusters/${cluster.id}/messages`, { body: '', to: [n.id], attachments: [f.id] });
     await waitFor(() => toN().length === 3, 'files-only direct delivery');
-    assert.equal(toN()[2].text, `[orrery 附件] notes.txt（1.5 KB）：${stored}`);
+    assert.equal(toN()[2].text, `[baryc 附件] notes.txt（1.5 KB）：${stored}`);
   } finally {
     await app.close();
   }
@@ -222,7 +222,7 @@ test('files: outbox names are bare file names; paths, .., drives, UNC and stream
   assert.equal(outboxName('报告 v2.pdf'), '报告 v2.pdf');
   for (const bad of ['', '.', '..', '../x.txt', 'a/b.txt', 'a\\b.txt', 'C:\\x.txt', 'C:x.txt', '\\\\server\\share\\x.txt', '//server/share/x',
     'x.txt:secret', 'x.txt::$DATA', 'CON', 'nul.txt', ' x.txt', 'x.txt.', 'a\u0000b', 'a\u202eb', 'a*b', 42, null]) {
-    assert.throws(() => outboxName(bad), /bare name of a file in the orrery outbox/, JSON.stringify(bad));
+    assert.throws(() => outboxName(bad), /bare name of a file in the baryc outbox/, JSON.stringify(bad));
   }
   for (const remote of ['\\\\?\\C:\\x.txt', '\\\\?\\UNC\\host\\share\\x', '\\\\.\\pipe\\x', '\\\\203.0.113.1\\share\\x.txt', '//203.0.113.1/share/x.txt']) {
     assert.throws(() => outboxName(remote), /bare name/, remote);
@@ -299,7 +299,7 @@ test('files: MCP attachments come only from the caller’s own outbox folder; re
     const boxA = join(app.home, 'outbox', a.id);
     const boxB = join(app.home, 'outbox', b.id);
     const toA = app.native.delivered.find((d) => d.sessionId === 's1')!.text;
-    assert.ok(toA.includes(`你的 orrery 发件箱 ${boxA}，再在 send_message`), toA);
+    assert.ok(toA.includes(`你的 baryc 发件箱 ${boxA}，再在 send_message`), toA);
     assert.ok(!toA.includes(boxB));
     assert.ok(existsSync(boxA) && existsSync(boxB));
 
@@ -329,9 +329,9 @@ test('files: MCP attachments come only from the caller’s own outbox folder; re
     await refused('s1', [`..\\${a.id}\\design.md`], /bare name/);
     await refused('s1', ['\\\\localhost\\c$\\x.txt'], /bare name/);
     await refused('s1', ['design.md:hidden'], /bare name/);
-    await refused('s1', ['private.txt'], /not a file in your orrery outbox/);
-    await refused('s1', ['missing.txt'], /not a file in your orrery outbox/);
-    await refused('s1', ['folder'], /not a file in your orrery outbox/);
+    await refused('s1', ['private.txt'], /not a file in your baryc outbox/);
+    await refused('s1', ['missing.txt'], /not a file in your baryc outbox/);
+    await refused('s1', ['folder'], /not a file in your baryc outbox/);
     await refused('s1', ['dirlink'], /is a link/);
     if (fileLink) await refused('s1', ['filelink.txt'], /is a link/);
     await refused('s1', ['hardlink.txt'], /more than one link/);
@@ -340,7 +340,7 @@ test('files: MCP attachments come only from the caller’s own outbox folder; re
     await refused('s1', ['design.md', 'missing.txt'], /not a file/);   // all or nothing
     await refused('s1', ['design.md', 'design.md'], /distinct/);
     // B cannot send A's staged file: B's folder is its own, chosen by who B is.
-    await refused('s2', ['design.md'], new RegExp(`not a file in your orrery outbox .*${b.id}`));
+    await refused('s2', ['design.md'], new RegExp(`not a file in your baryc outbox .*${b.id}`));
     assert.deepEqual(app.store.db.prepare('SELECT * FROM files').all(), [], 'refused attaches keep no copies');
 
     const ok = await nativeCall(app, 's1', 'send_message', { body: 'record only', attachments: ['design.md'] });
@@ -365,7 +365,7 @@ test('files: MCP attachments come only from the caller’s own outbox folder; re
     assert.deepEqual(read.find((m: any) => m.body === 'record only').attachments, [{ name: 'design.md', size: 8, path: copy }]);
     const before = app.store.db.prepare('SELECT COUNT(*) AS n FROM files').get()!.n;
     const other = await mcpCall(app, memberHeaders(app, i.id), 'send_message', { body: 'look', attachments: ['design.md'] });
-    assert.ok(other.isError && /your orrery outbox/.test(other.text), other.text);
+    assert.ok(other.isError && /your baryc outbox/.test(other.text), other.text);
     assert.equal(app.store.db.prepare('SELECT COUNT(*) AS n FROM files').get()!.n, before, 'nothing was copied for the other member');
     hold.release();
   } finally {
@@ -386,7 +386,7 @@ test('files: an outbox folder that cannot be created never blocks delivery', asy
     unlinkSync(obstacle);
     await app.api('POST', `/api/clusters/${cluster.id}/messages`, { body: '@N two' });
     await waitFor(() => app.native.delivered.length === 2, 'next message delivered (the member was released)');
-    assert.ok(app.native.delivered[1].text.includes(`你的 orrery 发件箱 ${obstacle}，`), app.native.delivered[1].text);
+    assert.ok(app.native.delivered[1].text.includes(`你的 baryc 发件箱 ${obstacle}，`), app.native.delivered[1].text);
   } finally {
     await app.close();
   }
@@ -512,7 +512,7 @@ test('skills: GET /api/skills lists the folder; the envelope names the skills a 
     const text = app.native.delivered.at(-1)!.text;
     assert.ok(text.includes('\n@N try $ponytail and $nothing\n'), 'body unchanged');
     assert.match(text, /消息里的 \$ponytail 是 skill：请在你自己的应用里使用它。/);
-    assert.ok(text.includes(`这个群的 clusterId 是 ${cluster.id}；调用 orrery 工具时可带 clusterId 指定群。`));
+    assert.ok(text.includes(`这个群的 clusterId 是 ${cluster.id}；调用 baryc 工具时可带 clusterId 指定群。`));
     await app.api('POST', `/api/clusters/${cluster.id}/messages`, { body: '@N no skills here' });
     await waitFor(() => app.native.delivered.length === 2, 'second delivery');
     assert.doesNotMatch(app.native.delivered[1].text, /是 skill/);

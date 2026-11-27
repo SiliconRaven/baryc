@@ -96,7 +96,7 @@ async function taskOnce(app: TestHub): Promise<Outcome> {
     const response = await fetch(app.url + '/mcp', {
       method: 'POST', signal: AbortSignal.timeout(10_000),
       headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-        'x-orrery-bridge': secret, 'x-orrery-harness': 'mock', 'x-orrery-session': session },
+        'x-baryc-bridge': secret, 'x-baryc-harness': 'mock', 'x-baryc-session': session },
       body: JSON.stringify({ jsonrpc: '2.0', id: mcpCalls, method: 'tools/call', params: { name, arguments: args } }),
     });
     assert.equal(response.status, 200, 'MCP transport accepted the request');

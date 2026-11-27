@@ -426,16 +426,16 @@ test('kimi 3: deliver posts only content and prompt_id, with the marker, and com
   };
   try {
     const { c, events } = ctx('d-1', undefined, ['user', 'B']);
-    assert.equal(await a.deliver(S1, '[orrery] cluster=x from=user\nhi', c), 'completed');
+    assert.equal(await a.deliver(S1, '[baryc] cluster=x from=user\nhi', c), 'completed');
     const [p] = prompts(k);
     assert.equal(p.path, `/api/v1/sessions/${S1}/prompts`);
     assert.equal(p.auth, `Bearer ${TOKEN}`);
-    assert.deepEqual(p.body, { content: [{ type: 'text', text: '[orrery · 来自 user、B]\n[orrery] cluster=x from=user\nhi' }], prompt_id: 'd-1' });
+    assert.deepEqual(p.body, { content: [{ type: 'text', text: '[baryc · 来自 user、B]\n[baryc] cluster=x from=user\nhi' }], prompt_id: 'd-1' });
     assert.deepEqual(events, [{ type: 'text', text: 'hello' }]);
     assert.deepEqual(k.received.find((m) => m.type === 'subscribe_v2').payload, { session_id: S1, transcript: { main: 'block' } });
     assert.ok(!k.received.some((m) => m.type === 'subscribe'), 'not the old subscribe, which 2.5.1 drops');
-    assert.deepEqual(k.received.find((m) => m.type === 'client_hello').payload, { client_id: 'orrery' });
-    assert.equal(marker(undefined), '[orrery]');
+    assert.deepEqual(k.received.find((m) => m.type === 'client_hello').payload, { client_id: 'baryc' });
+    assert.equal(marker(undefined), '[baryc]');
 
     // Only known terminal states count as failures; unknown states remain unknown and may still be running.
     for (const reason of ['failed', 'cancelled', 'unexpected']) {
@@ -766,7 +766,7 @@ test('kimi 5d: a service that never confirms the subscription: the error says wh
   const a = adapterFor(k, { subscribeTimeoutMs: 100 });
   const patient = adapterFor(k);   // the default wait: only the cancel can end it in time
   try {
-    await assert.rejects(a.deliver(S1, 'x', ctx('d-1').c), /did not confirm the event subscription .*version may be incompatible with orrery/);
+    await assert.rejects(a.deliver(S1, 'x', ctx('d-1').c), /did not confirm the event subscription .*version may be incompatible with baryc/);
     const stop = new AbortController();
     const p = patient.deliver(S1, 'x', ctx('d-2', stop.signal).c);
     await waitFor(() => k.received.filter((m) => m.type === 'subscribe_v2').length === 2, 'second subscribe');
@@ -928,7 +928,7 @@ test('kimi 7: the answer is posted as the member, replying to what it got, with 
     const text = prompts(k)[0].body.content[0].text as string;
     // No list_agents: the note lists the active members other than itself (X was removed) and the user.
     assert.match(text, /群里现在的其他成员：@M（mock）、@user 是你的用户。/);
-    assert.match(text, /^\[orrery · 来自 user\]\n\[orrery\] cluster=k clusterId=\S+ from=user/);
+    assert.match(text, /^\[baryc · 来自 user\]\n\[baryc\] cluster=k clusterId=\S+ from=user/);
     assert.match(text, /有 ack_messages 工具时，看到消息用 ack_messages 确认/);
     assert.match(text, /没有这些工具时，无法主动确认/);
     assert.match(text, /有 MCP 工具时可调用 send_message 发言、read_messages 读消息/);
@@ -940,9 +940,9 @@ test('kimi 7: the answer is posted as the member, replying to what it got, with 
     await waitFor(async () => (await msgs()).find((x) => x.id === reply.id)!.deliveries.find((d) => d.memberId === h.m.id)?.state === 'done', 'M got it');
     assert.equal((await msgs()).find((x) => x.id === sent.id)!.deliveries[0].state, 'done');
 
-    // A turn orrery did not start (the user typing in Kimi) is never posted; nor is an empty answer.
+    // A turn baryc did not start (the user typing in Kimi) is never posted; nor is an empty answer.
     const before = (await msgs()).length;
-    emitOps(k, S1, [turnOp('t30', 'running'), textOp('t30', 1, 1, '@M not from orrery'), turnOp('t30', 'completed')]);
+    emitOps(k, S1, [turnOp('t30', 'running'), textOp('t30', 1, 1, '@M not from baryc'), turnOp('t30', 'completed')]);
     answer(k, []);
     const quiet = await h.app.api('POST', `/api/clusters/${h.cluster.id}/messages`, { body: '@Kimi1 say nothing' });
     await waitFor(async () => (await msgs()).find((x) => x.id === quiet.id)!.deliveries[0].state === 'done', 'delivered');
@@ -1022,13 +1022,13 @@ test('kimi 9: an MCP caller with the kimi header and no session is no member, no
   const h = await kimiHub(k);
   const client = new Client({ name: 'kimi-test', version: '0' });
   try {
-    assert.equal(await mcpStatus(h.app.url, { 'x-orrery-bridge': h.secret, 'x-orrery-harness': '' }), 401);
+    assert.equal(await mcpStatus(h.app.url, { 'x-baryc-bridge': h.secret, 'x-baryc-harness': '' }), 401);
     await client.connect(new StreamableHTTPClientTransport(new URL(h.app.url + '/mcp'), {
-      requestInit: { headers: { 'x-orrery-bridge': h.secret, 'x-orrery-harness': 'kimi' } },
+      requestInit: { headers: { 'x-baryc-bridge': h.secret, 'x-baryc-harness': 'kimi' } },
     }));
     // With a Codex member's thread id in _meta it would be X on the Codex path; with the header it is nobody.
     const sent = await client.callTool({ name: 'send_message', arguments: { body: 'hi' }, _meta: { threadId: 't1' } });
-    assert.deepEqual([sent.isError, (sent.content as any)[0].text], [true, '这个对话还不是任何 orrery 集群的成员']);
+    assert.deepEqual([sent.isError, (sent.content as any)[0].text], [true, '这个对话还不是任何 baryc 集群的成员']);
     const read = await client.callTool({ name: 'read_messages', arguments: {} });
     assert.equal(read.isError, true);
     const list = await client.callTool({ name: 'list_agents', arguments: {}, _meta: { threadId: 't1' } });
@@ -1046,8 +1046,8 @@ test('kimi 9: an MCP caller with the kimi header and no session is no member, no
         await c.close();
       }
     };
-    assert.match((await as({ 'x-orrery-bridge': h.secret, 'x-orrery-harness': 'antigravity' })).text, /没有 orrery hook 的签名/);
-    assert.equal((await as({ 'x-orrery-bridge': h.secret }, { threadId: 't1' })).isError, false);
+    assert.match((await as({ 'x-baryc-bridge': h.secret, 'x-baryc-harness': 'antigravity' })).text, /没有 baryc hook 的签名/);
+    assert.equal((await as({ 'x-baryc-bridge': h.secret }, { threadId: 't1' })).isError, false);
     assert.equal((await h.app.messages(h.cluster.id)).at(-1)!.from, h.x.id, 'no harness header: the Codex thread path');
   } finally {
     await client.close();
@@ -1062,7 +1062,7 @@ test('kimi 9b: runtime session metadata enables Kimi MCP tools, while missing or
   const client = new Client({ name: 'kimi-session-test', version: '0' });
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(h.app.url + '/mcp'), {
-      requestInit: { headers: { 'x-orrery-bridge': h.secret, 'x-orrery-harness': 'kimi' } },
+      requestInit: { headers: { 'x-baryc-bridge': h.secret, 'x-baryc-harness': 'kimi' } },
     }));
     const meta = { 'kimi/sessionId': S1 };
     const listed = await client.callTool({ name: 'list_agents', arguments: {}, _meta: meta });
@@ -1084,10 +1084,10 @@ test('kimi 9b: runtime session metadata enables Kimi MCP tools, while missing or
       { arguments: { body: 'codex only' }, _meta: { threadId: 't1' } },
     ]) {
       const result = await client.callTool({ name: 'send_message', ...call });
-      assert.deepEqual([result.isError, (result.content as any)[0].text], [true, '这个对话还不是任何 orrery 集群的成员']);
+      assert.deepEqual([result.isError, (result.content as any)[0].text], [true, '这个对话还不是任何 baryc 集群的成员']);
     }
     assert.equal((await h.app.messages(h.cluster.id)).length, 1, 'only the authenticated call wrote a message');
-    assert.equal(await mcpStatus(h.app.url, { 'x-orrery-bridge': 'wrong', 'x-orrery-harness': 'kimi' }), 401);
+    assert.equal(await mcpStatus(h.app.url, { 'x-baryc-bridge': 'wrong', 'x-baryc-harness': 'kimi' }), 401);
 
     await h.app.api('DELETE', `/api/clusters/${h.cluster.id}/members/${h.kimi.id}`, {});
     const removed = await client.callTool({ name: 'send_message', arguments: { body: 'removed' }, _meta: meta });
@@ -1106,7 +1106,7 @@ test('kimi 9c: a direct MCP message suppresses the same run\'s forwarded answer 
   const client = new Client({ name: 'kimi-session-dedup-test', version: '0' });
   try {
     await client.connect(new StreamableHTTPClientTransport(new URL(h.app.url + '/mcp'), {
-      requestInit: { headers: { 'x-orrery-bridge': h.secret, 'x-orrery-harness': 'kimi' } },
+      requestInit: { headers: { 'x-baryc-bridge': h.secret, 'x-baryc-harness': 'kimi' } },
     }));
     k.onPrompt = () => ({ code: 0 });
     const sent = await h.app.api('POST', `/api/clusters/${h.cluster.id}/messages`, { body: '@Kimi1 respond once' });

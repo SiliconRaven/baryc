@@ -1,14 +1,14 @@
-// `npm run shortcut` in desktop/: writes "orrery 桌面版.lnk" on the Desktop, which starts this shell with Electron and
+// `npm run shortcut` in desktop/: writes "baryc 桌面版.lnk" on the Desktop, which starts this shell with Electron and
 // tells it which Node runs the Hub launcher (the Node this command ran with). Same approach as the launcher's
 // `npm run shortcut` (src/launcher.ts createShortcut): PowerShell's WScript.Shell, every path and name passed in
-// environment variables, never inside the script. Only when the user runs the command; the existing "orrery"
+// environment variables, never inside the script. Only when the user runs the command; the existing "baryc"
 // shortcut is left alone.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 export const DESKTOP_DIR = import.meta.dirname;
-export const SHORTCUT_NAME = 'orrery 桌面版.lnk';
+export const SHORTCUT_NAME = 'baryc 桌面版.lnk';
 
 // WScript.Shell goes through the ANSI code page, so a name like "桌面版" turns into "???": the shortcut is saved
 // under an ASCII name first and then renamed by PowerShell, which handles Unicode names. The description is ASCII.
@@ -18,15 +18,15 @@ export const SHORTCUT_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
   '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
   "$dir = [Environment]::GetFolderPath('Desktop')",
-  '$path = Join-Path $dir $env:ORRERY_SHORTCUT_NAME',
-  "$tmp = Join-Path $dir ('orrery-desktop-' + [guid]::NewGuid().ToString('N') + '.lnk')",
+  '$path = Join-Path $dir $env:BARYC_SHORTCUT_NAME',
+  "$tmp = Join-Path $dir ('baryc-desktop-' + [guid]::NewGuid().ToString('N') + '.lnk')",
   '$existed = Test-Path -LiteralPath $path',
   '$s = (New-Object -ComObject WScript.Shell).CreateShortcut($tmp)',
-  '$s.TargetPath = $env:ORRERY_SHORTCUT_TARGET',
-  '$s.Arguments = $env:ORRERY_SHORTCUT_ARGUMENTS',
-  '$s.WorkingDirectory = $env:ORRERY_SHORTCUT_DIR',
-  '$s.Description = $env:ORRERY_SHORTCUT_DESCRIPTION',
-  '$s.IconLocation = $env:ORRERY_SHORTCUT_ICON',
+  '$s.TargetPath = $env:BARYC_SHORTCUT_TARGET',
+  '$s.Arguments = $env:BARYC_SHORTCUT_ARGUMENTS',
+  '$s.WorkingDirectory = $env:BARYC_SHORTCUT_DIR',
+  '$s.Description = $env:BARYC_SHORTCUT_DESCRIPTION',
+  '$s.IconLocation = $env:BARYC_SHORTCUT_ICON',
   '$s.Save()',
   'Move-Item -LiteralPath $tmp -Destination $path -Force',
   "if ($existed) { 'replaced|' + $path } else { 'created|' + $path }",
@@ -46,18 +46,18 @@ export const runPowerShell = (script, vars) => new Promise((done) => {
 /** The shortcut's target and arguments: Electron, this directory as the app, and the Node for the launcher. */
 export function shortcutVars({ electron, node, desktopDir = DESKTOP_DIR }) {
   return {
-    ORRERY_SHORTCUT_NAME: SHORTCUT_NAME,
-    ORRERY_SHORTCUT_TARGET: electron,
-    ORRERY_SHORTCUT_ARGUMENTS: `"${desktopDir}" "--orrery-node=${node}"`,
-    ORRERY_SHORTCUT_DIR: desktopDir,
-    ORRERY_SHORTCUT_DESCRIPTION: 'orrery desktop',
-    ORRERY_SHORTCUT_ICON: join(desktopDir, 'assets', 'orrery-icon.ico'),
+    BARYC_SHORTCUT_NAME: SHORTCUT_NAME,
+    BARYC_SHORTCUT_TARGET: electron,
+    BARYC_SHORTCUT_ARGUMENTS: `"${desktopDir}" "--baryc-node=${node}"`,
+    BARYC_SHORTCUT_DIR: desktopDir,
+    BARYC_SHORTCUT_DESCRIPTION: 'baryc desktop',
+    BARYC_SHORTCUT_ICON: join(desktopDir, 'assets', 'baryc-icon.ico'),
   };
 }
 
 export async function createDesktopShortcut({ electron, node = process.execPath, desktopDir = DESKTOP_DIR, run = runPowerShell, platform = process.platform } = {}) {
   if (platform !== 'win32') {
-    console.log('orrery 桌面版只支持 Windows。');
+    console.log('baryc 桌面版只支持 Windows。');
     return 1;
   }
   const r = await run(SHORTCUT_SCRIPT, shortcutVars({ electron, node, desktopDir }));

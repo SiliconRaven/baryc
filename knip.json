@@ -21,16 +21,16 @@
         "src/plugins/tasks/package/web/index.js!",
         "src/web/public/plugin-host/v1.js!",
         "scripts/sync-mcp-tools.ts",
-        "plugins/antigravity-orrery/sidecar.mjs!",
-        "plugins/antigravity-orrery/hook.mjs!",
-        "plugins/antigravity-orrery/hook-dump.mjs!",
-        "plugins/cursor-orrery/mcp.mjs!",
-        "plugins/cursor-orrery/hooks/prompt.mjs!",
-        "plugins/cursor-orrery/hooks/stop.mjs!",
-        "plugins/cursor-orrery/hooks/tool.mjs!",
-        "plugins/qoder-orrery/mcp.mjs!",
-        "plugins/workbuddy-orrery/bridge.mjs!",
-        "plugins/zcode-orrery/wait.mjs!",
+        "plugins/antigravity-baryc/sidecar.mjs!",
+        "plugins/antigravity-baryc/hook.mjs!",
+        "plugins/antigravity-baryc/hook-dump.mjs!",
+        "plugins/cursor-baryc/mcp.mjs!",
+        "plugins/cursor-baryc/hooks/prompt.mjs!",
+        "plugins/cursor-baryc/hooks/stop.mjs!",
+        "plugins/cursor-baryc/hooks/tool.mjs!",
+        "plugins/qoder-baryc/mcp.mjs!",
+        "plugins/workbuddy-baryc/bridge.mjs!",
+        "plugins/zcode-baryc/wait.mjs!",
         "plugins/unread-hint/hook.mjs!",
         "examples/hub-plugins/message-counter/main.mjs!",
         "examples/hub-plugins/review-reminder/main.mjs!",
@@ -80,7 +80,7 @@
         "**/*.{mjs,cjs}"
       ]
     },
-    "plugins/dsh-orrery": {
+    "plugins/dsh-baryc": {
       "project": [
         "lib/**/*.js"
       ]

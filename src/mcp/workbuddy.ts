@@ -1,5 +1,5 @@
-// Native WorkBuddy (docs/adapters/workbuddy.md). Its stdio MCP bridge (plugins/workbuddy-orrery/bridge.mjs) takes the id
-// from CODEBUDDY_SESSION_ID or else its WorkBuddy.exe parent's --session-id, and sends it as x-orrery-session with the Hub
+// Native WorkBuddy (docs/adapters/workbuddy.md). Its stdio MCP bridge (plugins/workbuddy-baryc/bridge.mjs) takes the id
+// from CODEBUDDY_SESSION_ID or else its WorkBuddy.exe parent's --session-id, and sends it as x-baryc-session with the Hub
 // secret. That stops a model from naming another conversation in tool arguments, not an agent that can read local files
 // (it can read the secret: docs/security.md). Nothing here reads identity from _meta. The tickets, wait connections and
 // wait command are the shared background-wait route (./wait-core.ts) with WorkBuddy's settings.

@@ -15,7 +15,7 @@ async function mcpCall(app: TestHub, session: string, name: string, args: Record
     method: 'POST',
     headers: {
       'content-type': 'application/json', accept: 'application/json, text/event-stream',
-      'x-orrery-bridge': secret, 'x-orrery-session': session, 'x-orrery-harness': 'mock',
+      'x-baryc-bridge': secret, 'x-baryc-session': session, 'x-baryc-harness': 'mock',
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
   });

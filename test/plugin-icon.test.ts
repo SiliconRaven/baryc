@@ -160,8 +160,8 @@ test('GET /api/plugins and the icon route: official and third-party icons, reaso
   const script = readFileSync(join(REPO_ROOT, 'examples/hub-plugins/message-counter/main.mjs'));
   const plugin = (id: string, extra: Record<string, unknown>, files: Record<string, string | Buffer> = {}, entry = true) => {
     const at = pluginDir({ ...files, ...(entry ? { 'main.mjs': script } : {}) });
-    writeFileSync(join(at, 'orrery-plugin.json'), JSON.stringify({ ...manifest, id, ...extra }));
-    return { manifest: join(at, 'orrery-plugin.json'), dir: at };
+    writeFileSync(join(at, 'baryc-plugin.json'), JSON.stringify({ ...manifest, id, ...extra }));
+    return { manifest: join(at, 'baryc-plugin.json'), dir: at };
   };
   const good = plugin('good-icon', { icon: 'logo.svg', details: '**粗体** <script>x</script>', name: '<img src=x onerror=alert(1)>' }, { 'logo.svg': SVG });
   const png = plugin('png-icon', { icon: 'logo.png' }, { 'logo.png': PNG });

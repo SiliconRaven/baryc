@@ -38,7 +38,7 @@ interface Inbox { path: string; connections: string[][]; close(): Promise<void> 
  * hangUp: drops every connection as soon as it is accepted, before reading anything.
  */
 async function fakeInbox(opts: { hangUp?: boolean } = {}): Promise<Inbox> {
-  const path = process.platform === 'win32' ? `\\\\.\\pipe\\orrery-test-inbox-${randomUUID()}` : join(tempDir(), 'inbox.sock');
+  const path = process.platform === 'win32' ? `\\\\.\\pipe\\baryc-test-inbox-${randomUUID()}` : join(tempDir(), 'inbox.sock');
   const connections: string[][] = [];
   const server: Server = createServer((socket) => {
     if (opts.hangUp) {
@@ -78,10 +78,10 @@ async function recordingProxy(app: TestHub, registryDir: string) {
     for await (const c of req) chunks.push(c);
     const body = Buffer.concat(chunks);
     seen.push(`${req.method} ${req.url} ${JSON.stringify(req.headers)}`, body.toString());
-    const own = new Map(Object.entries(req.headers).filter(([k]) => k.startsWith('x-orrery-') && k !== 'x-orrery-sig') as [string, string][]);
-    const [, , , ts, nonce, mac] = String(req.headers['x-orrery-sig']).split(' ');
+    const own = new Map(Object.entries(req.headers).filter(([k]) => k.startsWith('x-baryc-') && k !== 'x-baryc-sig') as [string, string][]);
+    const [, , , ts, nonce, mac] = String(req.headers['x-baryc-sig']).split(' ');
     if (mac !== bridgeMac(key, front, req.method!, req.url!, own, ts, nonce, body)) badSignatures.push(`${req.method} ${req.url}`);
-    const headers = { ...req.headers, host: t.host, 'x-orrery-sig': signBridgeRequest(key, app.registry, req.method!, req.url!, own, body) };
+    const headers = { ...req.headers, host: t.host, 'x-baryc-sig': signBridgeRequest(key, app.registry, req.method!, req.url!, own, body) };
     const up = request({ host: t.hostname, port: t.port, method: req.method, path: req.url, headers }, (ur) => {
       res.writeHead(ur.statusCode!, ur.headers);
       res.flushHeaders();
@@ -104,9 +104,9 @@ async function recordingProxy(app: TestHub, registryDir: string) {
 /** The real bridge as Claude starts it: stdio JSON-RPC. The test process's own CLAUDE_CODE_* never reach it. */
 function spawnBridge(env: Record<string, string>) {
   const base = Object.fromEntries(Object.entries(process.env)
-    .filter(([k, v]) => v !== undefined && !/^(CLAUDE_CODE_|CLAUDECODE$|ORRERY_|HTTPS?_PROXY$|NO_PROXY$|NODE_USE_ENV_PROXY$)/i.test(k)));
+    .filter(([k, v]) => v !== undefined && !/^(CLAUDE_CODE_|CLAUDECODE$|BARYC_|HTTPS?_PROXY$|NO_PROXY$|NODE_USE_ENV_PROXY$)/i.test(k)));
   const child = spawn(process.execPath, [BRIDGE], {
-    env: { ...base, ORRERY_REGISTRY: process.env.ORRERY_REGISTRY, ORRERY_BRIDGE_RETRY_MS: '100', ...env } as NodeJS.ProcessEnv, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
+    env: { ...base, BARYC_REGISTRY: process.env.BARYC_REGISTRY, BARYC_BRIDGE_RETRY_MS: '100', ...env } as NodeJS.ProcessEnv, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
   });
   const out: any[] = [];
   let raw = '';
@@ -183,7 +183,7 @@ test('claude bridge: a delivery lands in the inbox auth line first, is acked, an
     console[k] = (...a: unknown[]) => { logged.push(a.map(String).join(' ')); consoleOrig[k](...a); };
   }
   const bridge = spawnBridge({
-    ORRERY_REGISTRY: bridgeRegistry, CLAUDE_CODE_SESSION_ID: app.sid, CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: TOKEN,
+    BARYC_REGISTRY: bridgeRegistry, CLAUDE_CODE_SESSION_ID: app.sid, CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: TOKEN,
   });
   try {
     const { cluster, c, a } = await mixedCluster(app, app.sid);
@@ -198,14 +198,14 @@ test('claude bridge: a delivery lands in the inbox auth line first, is acked, an
     const [auth, user, ...rest] = inbox.connections[0].map((l) => JSON.parse(l));
     assert.deepEqual(auth, { type: 'auth', token: TOKEN });
     assert.deepEqual(Object.keys(user).sort(), ['from', 'message', 'session_id', 'type'], 'no priority');
-    assert.deepEqual([user.type, user.session_id, user.from, user.message.role], ['user', app.sid, 'orrery', 'user']);
-    assert.match(user.message.content, /^\[orrery\] cluster=mix clusterId=\S+ from=user messageId=\S+ hop=0 to=@C\n@C 你好 "quoted"\nline 2\n\n-{10}\n（你是群员 C。/);
+    assert.deepEqual([user.type, user.session_id, user.from, user.message.role], ['user', app.sid, 'baryc', 'user']);
+    assert.match(user.message.content, /^\[baryc\] cluster=mix clusterId=\S+ from=user messageId=\S+ hop=0 to=@C\n@C 你好 "quoted"\nline 2\n\n-{10}\n（你是群员 C。/);
     assert.deepEqual(rest, []);
 
     // MCP relay: initialize is answered, send_message is attributed to C, notifications get no answer.
     const init = await bridge.initialize();
     await bridge.rpc('tools/list');
-    assert.equal(init.result.serverInfo.name, 'orrery');
+    assert.equal(init.result.serverInfo.name, 'baryc');
     assert.equal(init.result.instructions, undefined, 'nothing added to a healthy session');
     bridge.notify('notifications/initialized');
     assert.deepEqual(JSON.parse((await bridge.call('ack_messages', { messageIds: [msg.id] })).content[0].text), { acknowledged: [msg.id] });
@@ -236,12 +236,12 @@ test('claude bridge: a delivery lands in the inbox auth line first, is acked, an
     // Every file in the home, in its folders too (outbox/ exists from the start).
     const home = readdirSync(app.home, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => readFileSync(join(e.parentPath, e.name), 'utf8'));
     const places = { wire: proxy.seen.join('\n'), events: JSON.stringify(app.events), logs: logged.join('\n'), api, db: db.join(''), home: home.join(''), stderr: bridge.stderr() };
-    assert.ok(proxy.seen.some((s) => s.includes('/bridge/ack')) && proxy.seen.some((s) => s.includes('x-orrery-session')), 'the proxy saw the traffic');
+    assert.ok(proxy.seen.some((s) => s.includes('/bridge/ack')) && proxy.seen.some((s) => s.includes('x-baryc-session')), 'the proxy saw the traffic');
     for (const [where, s] of Object.entries(places)) assert.ok(!s.includes(TOKEN), `token found in ${where}`);
-    // Only signatures went to the Hub: no x-orrery-bridge header, and the key itself nowhere on the wire.
+    // Only signatures went to the Hub: no x-baryc-bridge header, and the key itself nowhere on the wire.
     assert.deepEqual(proxy.badSignatures, [], 'every request was signed for the Hub the registry names');
-    assert.ok(proxy.seen.some((s) => s.includes('"x-orrery-sig"')), 'signed requests');
-    assert.ok(!proxy.seen.some((s) => s.includes('x-orrery-bridge')), 'no plaintext key header');
+    assert.ok(proxy.seen.some((s) => s.includes('"x-baryc-sig"')), 'signed requests');
+    assert.ok(!proxy.seen.some((s) => s.includes('x-baryc-bridge')), 'no plaintext key header');
     assert.ok(!proxy.seen.join('\n').includes(app.secret), 'the key is not on the wire');
   } finally {
     Object.assign(console, consoleOrig);
@@ -299,7 +299,7 @@ test('claude bridge: Hub down → initialize, tools/list and ping still answer, 
   writeRegistry(registry, stale, { name: 'Stale' });   // a record whose Hub is gone: nothing listens on its port
   const HUB_DOWN = new RegExp(`^连不上 Hub「Stale」（${stale}）：`);
   const inbox = await fakeInbox();
-  const bridge = spawnBridge({ ORRERY_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: sid, CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 'inbox-token-down' });
+  const bridge = spawnBridge({ BARYC_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: sid, CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 'inbox-token-down' });
   let app: Awaited<ReturnType<typeof claudeHub>> | undefined;
   try {
     const down = {
@@ -331,7 +331,7 @@ test('claude bridge: Hub down → initialize, tools/list and ping still answer, 
     const direct = async (body: object) => {
       const r = await fetch(`${app!.url}/mcp`, {
         method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }),
-        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': app!.secret, 'x-orrery-session': sid },
+        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': app!.secret, 'x-baryc-session': sid },
       });
       return (await r.json()).result;
     };
@@ -403,14 +403,14 @@ async function fakeStreamHub() {
 
 const listChanged = (bridge: ReturnType<typeof spawnBridge>) => bridge.out.filter((m) => m.method === 'notifications/tools/list_changed').length;
 const connectedLogs = (bridge: ReturnType<typeof spawnBridge>) => bridge.stderr().split('connected to the Hub').length - 1;
-const settle = () => new Promise((ok) => setTimeout(ok, 300));   // a few retry periods (ORRERY_BRIDGE_RETRY_MS=100)
+const settle = () => new Promise((ok) => setTimeout(ok, 300));   // a few retry periods (BARYC_BRIDGE_RETRY_MS=100)
 
 test('claude bridge: tools/list_changed once after the Hub stream comes back, none on the first connect', async () => {
   const registry = join(tempDir(), 'registry');
   let hub = await fakeStreamHub();
   writeRegistry(registry, hub.url);
   const inbox = await fakeInbox();
-  const bridge = spawnBridge({ ORRERY_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: randomUUID(), CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
+  const bridge = spawnBridge({ BARYC_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: randomUUID(), CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
   try {
     await bridge.initialize();
     await waitFor(() => connectedLogs(bridge) === 1, 'first connect');
@@ -436,7 +436,7 @@ test('claude bridge: tools/list answered from the built-in list while the Hub wa
   const registry = join(tempDir(), 'registry');
   writeRegistry(registry, `http://127.0.0.1:${await deadPort()}`);
   const inbox = await fakeInbox();
-  const bridge = spawnBridge({ ORRERY_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: randomUUID(), CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
+  const bridge = spawnBridge({ BARYC_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: randomUUID(), CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
   const hub = await fakeStreamHub();
   try {
     await bridge.initialize();
@@ -467,7 +467,7 @@ test('claude bridge: the stream\'s tools-changed (a third-party plugin\'s tools 
   await new Promise<void>((ok) => srv.listen(0, '127.0.0.1', ok));
   writeRegistry(registry, `http://127.0.0.1:${(srv.address() as AddressInfo).port}`);
   const inbox = await fakeInbox();
-  const bridge = spawnBridge({ ORRERY_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: randomUUID(), CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
+  const bridge = spawnBridge({ BARYC_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: randomUUID(), CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
   try {
     await bridge.initialize();
     await waitFor(() => open.length === 1, 'connected');
@@ -488,7 +488,7 @@ test('claude bridge: the stream\'s tools-changed (a third-party plugin\'s tools 
 
 test('claude bridge: an inbox that cannot be reached fails the delivery with the reason; stdin closing exits cleanly', async () => {
   const app = await claudeHub();
-  const missing = process.platform === 'win32' ? `\\\\.\\pipe\\orrery-test-missing-${randomUUID()}` : join(app.dir, 'missing.sock');
+  const missing = process.platform === 'win32' ? `\\\\.\\pipe\\baryc-test-missing-${randomUUID()}` : join(app.dir, 'missing.sock');
   const bridge = spawnBridge({ ...registryEnv(app), CLAUDE_CODE_SESSION_ID: app.sid, CLAUDE_CODE_MESSAGING_SOCKET: missing, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
   try {
     const { cluster, c } = await mixedCluster(app, app.sid);
@@ -544,7 +544,7 @@ test('claude bridge: a 3xx from the Hub is an error and is never followed', asyn
   });
   writeRegistry(registry, hub.url);
   const inbox = await fakeInbox();
-  const bridge = spawnBridge({ ORRERY_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: sid, CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
+  const bridge = spawnBridge({ BARYC_REGISTRY: registry, CLAUDE_CODE_SESSION_ID: sid, CLAUDE_CODE_MESSAGING_SOCKET: inbox.path, CLAUDE_CODE_MESSAGING_TOKEN: 't' });
   try {
     const r = await bridge.call('list_agents');
     assert.equal(r.isError, true);

@@ -1,6 +1,6 @@
 // The background-wait route, shared by every harness on it (docs/adapters/zcode.md, "共用等待核心"). A harness whose app
 // starts a turn when a background command exits needs no way in for a Hub: the member, asked once by its user, runs
-// orrery's wait command (plugins/zcode-orrery/wait.mjs) with a ticket for this conversation. It holds
+// baryc's wait command (plugins/zcode-baryc/wait.mjs) with a ticket for this conversation. It holds
 // GET /bridge/<harness>-wait; the Hub ends it only to deliver (the envelope, printed into the command's output, then the
 // command exits and the app runs a turn), and the member runs the same command again at the end of that turn. This
 // module holds, per harness (core/types.ts WaitHarness):
@@ -21,8 +21,8 @@ import type { Hub } from '../core/hub.ts';
 import { UNSAFE_PATH } from '../core/projects.ts';
 import type { WaitHarness } from '../core/types.ts';
 
-export const TICKET_HEADER = 'x-orrery-ticket';
-export const WAIT_DESCRIPTION = 'orrery：等群消息';
+export const TICKET_HEADER = 'x-baryc-ticket';
+export const WAIT_DESCRIPTION = 'baryc：等群消息';
 export const ARM_LIMIT = 10;
 export const ARM_WINDOW_MS = 10 * 60_000;
 const HEARTBEAT_MS = 25_000;
@@ -34,11 +34,11 @@ const HARNESS_ARG = /^[a-z][a-z0-9-]{0,31}$/;
 const PROCESS_ARG = /^[A-Za-z0-9._-]{1,64}$/;
 
 /** The wait script, with forward slashes (bash and cmd both take them). */
-export const WAIT_SCRIPT = resolve(import.meta.dirname, '../../plugins/zcode-orrery/wait.mjs').replaceAll('\\', '/');
+export const WAIT_SCRIPT = resolve(import.meta.dirname, '../../plugins/zcode-baryc/wait.mjs').replaceAll('\\', '/');
 
 const prefixOf = (h: WaitHarness, hubId: string) => `${h.harness[0]}2.${hubId}.`;
 const tagOf = (h: WaitHarness, secret: string, hubId: string, sessionId: string) =>
-  createHmac('sha256', secret).update(`orrery-${h.harness}-wait-v2\n${hubId}\n${sessionId}`).digest('hex');
+  createHmac('sha256', secret).update(`baryc-${h.harness}-wait-v2\n${hubId}\n${sessionId}`).digest('hex');
 
 export function ticketFor(h: WaitHarness, secret: string, sessionId: string, hubId: string): string {
   if (!HUB_ID_RE.test(hubId)) throw new Error('Invalid Hub ID for wait ticket');
@@ -58,12 +58,12 @@ export function ticketSession(h: WaitHarness, secret: string, ticket: unknown, h
 export const hubUrlOf = (req: IncomingMessage): string => `http://127.0.0.1:${req.socket.localPort}`;
 
 /**
- * The command the member runs in the background. It names the Hub that issued it: the app's shell has no ORRERY_HOME,
- * so hub.json would point at whichever Hub owns ~/.orrery. Byte-identical for a session as long as the secret, the
- * orrery path and the Hub's port stay.
+ * The command the member runs in the background. It names the Hub that issued it: the app's shell has no BARYC_HOME,
+ * so hub.json would point at whichever Hub owns ~/.baryc. Byte-identical for a session as long as the secret, the
+ * baryc path and the Hub's port stay.
  */
 export function waitCommand(h: WaitHarness, ticket: string, hubUrl: string, script = WAIT_SCRIPT): string {
-  if (UNSAFE_PATH.test(script)) throw new Error(`orrery 所在的路径 ${script} 含有 shell 会解释的字符，等待命令放不进去`);
+  if (UNSAFE_PATH.test(script)) throw new Error(`baryc 所在的路径 ${script} 含有 shell 会解释的字符，等待命令放不进去`);
   if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(hubUrl)) throw new Error(`not a loopback Hub address: ${hubUrl}`);
   const command = `node "${script}" ${ticket} ${hubUrl}`;
   if (h.legacyWire) return command;
@@ -80,12 +80,12 @@ export function metaSession(key: string | undefined, meta: Record<string, unknow
 
 /** What a legacyWire member reads after the envelope: handle each message once, then run the same command again. */
 export function tail(command: string): string {
-  return '\n\n----------\n（orrery 等待命令）上面是 orrery 投给你的消息。每条消息只处理一次：按 messageId 认，已经处理过的不要再回复。'
+  return '\n\n----------\n（baryc 等待命令）上面是 baryc 投给你的消息。每条消息只处理一次：按 messageId 认，已经处理过的不要再回复。'
     + `处理完以后，用 Bash 在后台（run_in_background: true）再运行同一条命令，description 写「${WAIT_DESCRIPTION}」：\n${command}\n`
     + '这一轮已经有这条命令在后台运行时，不要再运行第二条。如果这条命令是被停止的（不是正常结束），不要重新运行，也不要再处理之前已经处理过的消息。\n';
 }
 
-export const NOT_MEMBER_TEXT = 'orrery：这个对话已不在任何 orrery 群里（或已被移出），不要重新运行这条命令。\n';
+export const NOT_MEMBER_TEXT = 'baryc：这个对话已不在任何 baryc 群里（或已被移出），不要重新运行这条命令。\n';
 
 interface Wait { res: ServerResponse; usable: boolean; hubUrl: string }
 interface SessionWaits {
@@ -131,7 +131,7 @@ export class WaitRegistry {
     return s ? (s.active ? 1 : 0) + s.held.length : 0;
   }
 
-  /** GET /bridge/<harness>-wait, ticket in x-orrery-ticket. */
+  /** GET /bridge/<harness>-wait, ticket in x-baryc-ticket. */
   open(req: IncomingMessage, res: ServerResponse): void {
     const sessionId = ticketSession(this.h, this.secret, req.headers[TICKET_HEADER], this.hub.bridgeHubId);
     if (sessionId === null) {

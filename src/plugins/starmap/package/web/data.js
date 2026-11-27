@@ -216,7 +216,7 @@ export const SATELLITE_COLOR = Object.freeze({ problem: '--k-warn', attention: '
 
 // ---- 知道了: hidden satellites, per browser (docs/starmap.md default C) ----
 
-export const DISMISSED_KEY = 'orrery.starmapDismissed';
+export const DISMISSED_KEY = 'baryc.starmapDismissed';
 /** Most records kept; past it the oldest go (their notices are long gone from the latest messages anyway). */
 export const DISMISSED_CAP = 2000;
 

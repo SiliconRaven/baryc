@@ -48,13 +48,13 @@ async function bridge(url: string, secret: string, session: string | null, opts:
   const ac = new AbortController();
   const query = `harness=${opts.harness ?? 'claude'}${session === null ? '' : `&session=${encodeURIComponent(session)}`}`;
   const res = await fetch(`${url}/bridge/stream?${query}`, {
-    headers: { 'x-orrery-bridge': secret }, signal: ac.signal,
+    headers: { 'x-baryc-bridge': secret }, signal: ac.signal,
   });
   const events: FakeBridge['events'] = [];
   let ended = false;
   const ack = async (deliveryId: string, ok = true, error?: string) => {
     const r = await fetch(`${url}/bridge/ack`, {
-      method: 'POST', headers: { 'x-orrery-bridge': secret, 'content-type': 'application/json' }, body: JSON.stringify({ deliveryId, ok, error }),
+      method: 'POST', headers: { 'x-baryc-bridge': secret, 'content-type': 'application/json' }, body: JSON.stringify({ deliveryId, ok, error }),
     });
     return r.json();
   };
@@ -85,7 +85,7 @@ async function bridge(url: string, secret: string, session: string | null, opts:
   return { status: res.status, events, ended: () => ended, ack, close: () => ac.abort() };
 }
 
-/** An MCP client speaking as a native conversation: claude via x-orrery-session, codex via _meta.threadId. */
+/** An MCP client speaking as a native conversation: claude via x-baryc-session, codex via _meta.threadId. */
 async function nativeClient(url: string, headers: Record<string, string>, threadId?: string) {
   const client = new Client({ name: 'native-test', version: '0' });
   await client.connect(new StreamableHTTPClientTransport(new URL(url + '/mcp'), { requestInit: { headers } }));
@@ -98,8 +98,8 @@ async function nativeClient(url: string, headers: Record<string, string>, thread
 }
 
 const asClaude = (app: NativeHub, session: string) =>
-  nativeClient(app.url, { 'x-orrery-bridge': app.secret, 'x-orrery-session': session });
-const asCodex = (app: NativeHub, thread: string) => nativeClient(app.url, { 'x-orrery-bridge': app.secret }, thread);
+  nativeClient(app.url, { 'x-baryc-bridge': app.secret, 'x-baryc-session': session });
+const asCodex = (app: NativeHub, thread: string) => nativeClient(app.url, { 'x-baryc-bridge': app.secret }, thread);
 
 const memberStatus = async (app: TestHub, id: string) =>
   ((await app.api('GET', '/api/state')).members as Member[]).find((m) => m.id === id)!.status;
@@ -136,7 +136,7 @@ test('native 1: members of three harnesses mix in one cluster; @ and broadcast r
     assert.deepEqual(states, [[a.id, 'done'], [c.id, 'done'], [x.id, 'done']]);
     assert.equal(br.events.length, 1);
     assert.equal(parseEnvelope(br.events[0].text).messageId, all.id, 'a group message carries the envelope');
-    assert.match(br.events[0].text, /^\[orrery\] cluster=mix clusterId=\S+ from=user messageId=\S+ hop=0 to=@A @C @X\n@all hello everyone\n\n-{10}\n（你是群员 C。/);
+    assert.match(br.events[0].text, /^\[baryc\] cluster=mix clusterId=\S+ from=user messageId=\S+ hop=0 to=@A @C @X\n@all hello everyone\n\n-{10}\n（你是群员 C。/);
     assert.equal(app.codex.delivered.length, 1);
     assert.equal(parseEnvelope(app.codex.delivered[0].text).body, '@all hello everyone');
     const xText = app.store.listEvents(0, x.id, ['agent']).map((e: any) => e.payload.event.text);
@@ -281,14 +281,15 @@ test('native 4: wrong or missing secret is 401; a conversation that is no member
     const { cluster, a } = await mixedCluster(app);
     const wrong = 'f'.repeat(64);
     // /mcp
-    assert.equal(await mcpStatus(app.url, { 'x-orrery-bridge': wrong, 'x-orrery-session': 'c1' }), 401);
-    assert.equal(await mcpStatus(app.url, { 'x-orrery-bridge': wrong }), 401);
-    assert.equal(await mcpStatus(app.url, { 'x-orrery-bridge': app.secret.slice(1) }), 401);
-    assert.equal(await mcpStatus(app.url, { 'x-orrery-session': 'c1' }), 401, 'session without secret');
-    assert.equal(await mcpStatus(app.url, { 'x-orrery-bridge': app.secret, 'x-orrery-session': 'c1' }), 200);
+    assert.equal(await mcpStatus(app.url, { 'x-baryc-bridge': wrong, 'x-baryc-session': 'c1' }), 401);
+    assert.equal(await mcpStatus(app.url, { 'x-baryc-bridge': wrong }), 401);
+    assert.equal(await mcpStatus(app.url, { 'x-baryc-bridge': app.secret.slice(1) }), 401);
+    assert.equal(await mcpStatus(app.url, { 'x-baryc-session': 'c1' }), 401, 'session without secret');
+    assert.equal(await mcpStatus(app.url, { 'x-orrery-bridge': app.secret, 'x-orrery-session': 'c1' }), 401, 'legacy header is rejected');
+    assert.equal(await mcpStatus(app.url, { 'x-baryc-bridge': app.secret, 'x-baryc-session': 'c1' }), 200);
     // A Bearer header names nobody: alone it is 401, next to a good secret the bridge identity is what counts.
     assert.equal(await mcpStatus(app.url, { authorization: 'Bearer nope' }), 401);
-    assert.equal(await mcpStatus(app.url, { authorization: 'Bearer nope', 'x-orrery-bridge': app.secret, 'x-orrery-session': 'c1' }), 200);
+    assert.equal(await mcpStatus(app.url, { authorization: 'Bearer nope', 'x-baryc-bridge': app.secret, 'x-baryc-session': 'c1' }), 200);
     // /bridge/*
     assert.equal((await bridge(app.url, wrong, 'c1')).status, 401);
     assert.equal(await memberStatus(app, (await app.api('GET', '/api/state')).members[1].id), 'offline', 'a rejected stream is not online');
@@ -303,7 +304,7 @@ test('native 4: wrong or missing secret is 401; a conversation that is no member
         assert.deepEqual((await client.call('list_agents')).data, []);
         for (const [tool, args] of [['send_message', { body: '@A hi' }], ['read_messages', {}]] as const) {
           const r = await client.call(tool, args);
-          assert.deepEqual([r.isError, r.text], [true, '这个对话还不是任何 orrery 集群的成员']);
+          assert.deepEqual([r.isError, r.text], [true, '这个对话还不是任何 baryc 集群的成员']);
         }
       } finally {
         await client.close();
@@ -483,7 +484,7 @@ test('native create: allowed only when the adapter can create; model and effort 
       { harness: 'mock', mode: 'native', model: 'mock-big', effort: 'low', name: 'I', projectPath: '/work' },
     ])).json();
     assert.deepEqual([x.origin, x.model, x.effort, x.name], ['created', 'gpt-x', 'high', 'NX']);
-    assert.deepEqual(app.codex.created, [{ cwd: join(app.dir, 'n'), title: 'orrery: n', model: 'gpt-x', effort: 'high', memberName: 'NX' }]);
+    assert.deepEqual(app.codex.created, [{ cwd: join(app.dir, 'n'), title: 'baryc: n', model: 'gpt-x', effort: 'high', memberName: 'NX' }]);
     assert.deepEqual([i.origin, i.model, i.effort], ['created', 'mock-big', 'low']);
     assert.deepEqual([app.native.created[0].model, app.native.created[0].effort, app.native.created[0].memberName], ['mock-big', 'low', 'I']);
   } finally {
@@ -534,7 +535,7 @@ test('native 7: a shared stream puts every session of its harness online and tag
 
     // A malformed stream request is refused and puts nobody online.
     for (const q of ['session=d1', 'harness=deepseek&session=', 'harness=']) {
-      const res = await fetch(`${app.url}/bridge/stream?${q}`, { headers: { 'x-orrery-bridge': app.secret } });
+      const res = await fetch(`${app.url}/bridge/stream?${q}`, { headers: { 'x-baryc-bridge': app.secret } });
       await res.body?.cancel();
       assert.equal(res.status, 400, q);
     }
@@ -582,12 +583,12 @@ test('native 7: a shared stream puts every session of its harness online and tag
   }
 });
 
-test('native 8: x-orrery-harness picks the harness of x-orrery-session; without it the caller is claude; harnesses do not mix', async () => {
+test('native 8: x-baryc-harness picks the harness of x-baryc-session; without it the caller is claude; harnesses do not mix', async () => {
   const app = await startNativeHub();
   try {
     const { cluster, c, d1 } = await deepseekCluster(app);
     const as = (session: string, harness?: string) =>
-      nativeClient(app.url, { 'x-orrery-bridge': app.secret, 'x-orrery-session': session, ...(harness === undefined ? {} : { 'x-orrery-harness': harness }) });
+      nativeClient(app.url, { 'x-baryc-bridge': app.secret, 'x-baryc-session': session, ...(harness === undefined ? {} : { 'x-baryc-harness': harness }) });
     const from = async () => (await app.messages(cluster.id)).at(-1)!.from;
 
     for (const [session, harness, id] of [['d1', 'deepseek', d1.id], ['c1', undefined, c.id], ['c1', 'claude', c.id]] as const) {
@@ -604,14 +605,14 @@ test('native 8: x-orrery-harness picks the harness of x-orrery-session; without 
       const client = await as(session, harness);
       try {
         const r = await client.call('send_message', { body: 'nope' });
-        assert.deepEqual([r.isError, r.text], [true, '这个对话还不是任何 orrery 集群的成员']);
+        assert.deepEqual([r.isError, r.text], [true, '这个对话还不是任何 baryc 集群的成员']);
       } finally {
         await client.close();
       }
     }
     assert.equal((await app.messages(cluster.id)).length, 3);
-    assert.equal(await mcpStatus(app.url, { 'x-orrery-bridge': app.secret, 'x-orrery-session': 'd1', 'x-orrery-harness': '' }), 401);
-    assert.equal(await mcpStatus(app.url, { 'x-orrery-bridge': 'f'.repeat(64), 'x-orrery-session': 'd1', 'x-orrery-harness': 'deepseek' }), 401);
+    assert.equal(await mcpStatus(app.url, { 'x-baryc-bridge': app.secret, 'x-baryc-session': 'd1', 'x-baryc-harness': '' }), 401);
+    assert.equal(await mcpStatus(app.url, { 'x-baryc-bridge': 'f'.repeat(64), 'x-baryc-session': 'd1', 'x-baryc-harness': 'deepseek' }), 401);
   } finally {
     await app.close();
   }

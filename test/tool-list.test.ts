@@ -9,7 +9,7 @@ import { createMockNativeAdapter } from '../src/adapters/mock/native.ts';
 import { DESCRIPTIONS_ONLY, toolChanges, toolHintText, ToolListMemory, type ToolLists } from '../src/core/tool-list.ts';
 import { startTestHub, tempDir, waitFor, type TestHub } from './helpers.ts';
 
-const HINT = 'orrery 工具在 Hub 重启后有更新：';
+const HINT = 'baryc 工具在 Hub 重启后有更新：';
 const count = (text: string, part: string) => text.split(part).length - 1;
 
 const OLD = { send_message: ['body', 'to'], read_messages: ['limit'] };
@@ -36,7 +36,7 @@ test('toolChanges lists parameter changes, then added and removed tools; nothing
 test('toolHintText: conditional wording, at most six items, empty for none', () => {
   assert.equal(toolHintText([]), '');
   assert.equal(toolHintText(['send_message 新增参数 fyi', '新增工具 foo']),
-    `${HINT}send_message 新增参数 fyi；新增工具 foo。如果你的工具说明里没有这些，说明你的会话还在用旧的工具清单：新参数可以试着直接传，或请用户重连 orrery、重新打开对话。`);
+    `${HINT}send_message 新增参数 fyi；新增工具 foo。如果你的工具说明里没有这些，说明你的会话还在用旧的工具清单：新参数可以试着直接传，或请用户重连 baryc、重新打开对话。`);
   const many = toolHintText(['1', '2', '3', '4', '5', '6', '7', '8'].map((n) => `新增工具 t${n}`));
   assert.ok(many.includes('新增工具 t6，等 8 项。'), many);
   assert.ok(!many.includes('t7'), many);

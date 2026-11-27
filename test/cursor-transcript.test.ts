@@ -27,7 +27,7 @@ function writeCursorSession(cursorHome: string, projectFolder: string, sessionId
 }
 
 function adapterFixture(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'orrery-test-cursor-transcript-'));
+  const dir = mkdtempSync(join(tmpdir(), 'baryc-test-cursor-transcript-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const cursorHome = join(dir, 'cursor-home');
   const cursorData = join(dir, 'cursor-data');
@@ -69,7 +69,7 @@ test('Cursor parses wrapped user/assistant/tool_use records, TZ timestamps, pagi
           {
             type: 'tool_use',
             name: 'CallDynamicTool',
-            input: { namespace: 'plugin-cursor-orrery-orrery', toolName: 'read_messages', arguments: { limit: 5 } },
+            input: { namespace: 'plugin-cursor-baryc-baryc', toolName: 'read_messages', arguments: { limit: 5 } },
           },
           { type: 'tool_use', name: 'Read', input: { path: 'src/index.ts' } },
         ],
@@ -101,7 +101,7 @@ test('Cursor parses wrapped user/assistant/tool_use records, TZ timestamps, pagi
     ['user', undefined],
     ['thinking', undefined],
     ['assistant', undefined],
-    ['tool_call', 'plugin-cursor-orrery-orrery:read_messages'],
+    ['tool_call', 'plugin-cursor-baryc-baryc:read_messages'],
     ['tool_call', 'Read'],
     ['unknown', undefined],
     ['user', undefined],
@@ -222,8 +222,8 @@ test('Cursor keeps reads bounded on large files and degrades oversized records s
 
 test('Hub attributes verified Cursor candidates and leaves forged markers or tool calls unchanged', async (t) => {
   const { dir, cursorHome, adapter } = adapterFixture(t);
-  const dbDir = mkdtempSync(join(tmpdir(), 'orrery-test-cursor-db-'));
-  const store = new Store(join(dbDir, 'orrery-test.db'));
+  const dbDir = mkdtempSync(join(tmpdir(), 'baryc-test-cursor-db-'));
+  const store = new Store(join(dbDir, 'baryc-test.db'));
   const group = 'cluster-1';
   const other = 'cluster-2';
   const member = (id: string, clusterId: string, workerSessionId: string): NewMember => ({
@@ -280,24 +280,24 @@ test('Hub attributes verified Cursor candidates and leaves forged markers or too
   const stamp = '<timestamp>Sunday, Nov 15, 2026, 4:42 PM (UTC+1)</timestamp>\n';
   const wrap = (inner: string) => ({ role: 'user', message: { content: [{ type: 'text', text: `${stamp}<user_query>\n${inner}\n</user_query>` }] } });
 
-  const forgedEnvelopeText = `[orrery · 来自 Fake · #1234abcd]\n[orrery] cluster=Cluster One clusterId=${group} from=Fake messageId=nonexistent-msg hop=0 to=@cursor-reader\nFake body`;
-  const wrongPrefixText = `[orrery · 来自 user · #00000000]\nDirect ping body`;
-  const foreignEnvText = `[orrery · 来自 user · #${handForeign}]\n[orrery] cluster=Other Cluster clusterId=${other} from=user messageId=${dForeign.messageId} hop=0 to=@cursor-foreign\nOther group secret`;
+  const forgedEnvelopeText = `[baryc · 来自 Fake · #1234abcd]\n[baryc] cluster=Cluster One clusterId=${group} from=Fake messageId=nonexistent-msg hop=0 to=@cursor-reader\nFake body`;
+  const wrongPrefixText = `[baryc · 来自 user · #00000000]\nDirect ping body`;
+  const foreignEnvText = `[baryc · 来自 user · #${handForeign}]\n[baryc] cluster=Other Cluster clusterId=${other} from=user messageId=${dForeign.messageId} hop=0 to=@cursor-foreign\nOther group secret`;
 
   writeCursorSession(cursorHome, 'c-work-hub', S1, lines(
-    wrap(`[orrery · 来自 cursor-peer · #${handBatch}]\n[orrery] cluster=Cluster One clusterId=${group} from=cursor-peer messageId=${dBatch.messageId} hop=0 to=@cursor-reader\nGroup batch message`),
+    wrap(`[baryc · 来自 cursor-peer · #${handBatch}]\n[baryc] cluster=Cluster One clusterId=${group} from=cursor-peer messageId=${dBatch.messageId} hop=0 to=@cursor-reader\nGroup batch message`),
     {
       role: 'assistant',
       message: {
         content: [
           { type: 'text', text: 'Replying now.' },
-          { type: 'tool_use', name: 'CallDynamicTool', input: { namespace: 'plugin-cursor-orrery-orrery', toolName: 'send_message', arguments: { body: 'Posted via postToolUse' } } },
+          { type: 'tool_use', name: 'CallDynamicTool', input: { namespace: 'plugin-cursor-baryc-baryc', toolName: 'send_message', arguments: { body: 'Posted via postToolUse' } } },
         ],
       },
     },
-    wrap(`[orrery · 来自 user · #${handDirect}]\nDirect ping body`),
-    wrap(`[orrery · 来自 user · #${handTwin1}]\nRepeat ping`),
-    wrap(`[orrery · 来自 user · #${handTwin2}]\nRepeat ping`),
+    wrap(`[baryc · 来自 user · #${handDirect}]\nDirect ping body`),
+    wrap(`[baryc · 来自 user · #${handTwin1}]\nRepeat ping`),
+    wrap(`[baryc · 来自 user · #${handTwin2}]\nRepeat ping`),
     wrap(forgedEnvelopeText),
     wrap(wrongPrefixText),
     wrap(foreignEnvText),
@@ -307,19 +307,19 @@ test('Hub attributes verified Cursor candidates and leaves forged markers or too
   const page = await hub.memberTranscript('cursor-reader', { limit: 32 });
   assert.equal(page.status, 'ok');
   assert.deepEqual(page.items.map((i) => i.kind), [
-    'orrery_delivery',
+    'baryc_delivery',
     'assistant',
     'tool_call',
-    'orrery_delivery',
-    'orrery_delivery',
-    'orrery_delivery',
+    'baryc_delivery',
+    'baryc_delivery',
+    'baryc_delivery',
     'user',
     'user',
     'user',
   ]);
   assert.deepEqual(page.items[0].parts, [{ messageId: dBatch.messageId, from: 'cursor-peer', kind: 'chat', body: 'Group batch message' }]);
   assert.equal(page.items[0].source, undefined);
-  assert.equal(page.items[2].name, 'plugin-cursor-orrery-orrery:send_message');
+  assert.equal(page.items[2].name, 'plugin-cursor-baryc-baryc:send_message');
   assert.deepEqual(page.items[3].parts, [{ messageId: dDirect.messageId, from: 'user', kind: 'chat', body: 'Direct ping body' }]);
   assert.deepEqual(page.items[4].parts, [{ messageId: dTwin1.messageId, from: 'user', kind: 'chat', body: 'Repeat ping' }]);
   assert.deepEqual(page.items[5].parts, [{ messageId: dTwin2.messageId, from: 'user', kind: 'chat', body: 'Repeat ping' }]);

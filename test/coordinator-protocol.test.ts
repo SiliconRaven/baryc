@@ -63,7 +63,7 @@ test('versioned coordinator rules reach setup, workspace, MCP and current coordi
     for (const sessionId of ['a', 'b']) {
       const client = new Client({ name: 'coordinator-protocol-test', version: '1' });
       await client.connect(new StreamableHTTPClientTransport(new URL(app.url + '/mcp'), {
-        requestInit: { headers: { 'x-orrery-bridge': secret, 'x-orrery-session': sessionId } },
+        requestInit: { headers: { 'x-baryc-bridge': secret, 'x-baryc-session': sessionId } },
       }));
       clients.push(client);
       const result = await client.callTool({ name: 'list_tasks', arguments: { clusterId: cluster.id, include: ['rules'] } });

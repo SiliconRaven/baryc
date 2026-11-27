@@ -22,7 +22,7 @@ export const shipScript = (): string => host().hub.shipScript;
 interface Claims { clusterId: string; taskId: string; submissionId: string; commitSha: string; reviewer: string }
 const FIELDS = ['clusterId', 'taskId', 'submissionId', 'commitSha', 'reviewer'] as const;
 
-const tagOf = (secret: string, body: string) => createHmac('sha256', secret).update(`orrery-ship\n${body}`).digest('hex');
+const tagOf = (secret: string, body: string) => createHmac('sha256', secret).update(`baryc-ship\n${body}`).digest('hex');
 
 export function shipTicket(secret: string, claims: Claims): string {
   const body = Buffer.from(JSON.stringify(FIELDS.map((f) => claims[f]))).toString('base64url');
@@ -37,7 +37,7 @@ export function readShipTicket(secret: string, ticket: unknown): Claims | null {
 }
 
 export function shipCommand(ticket: string, hubUrl: string, script = shipScript()): string {
-  if (host().projects.UNSAFE_PATH.test(script)) throw new Error(`orrery 所在的路径 ${script} 含有 shell 会解释的字符，ship 命令放不进去`);
+  if (host().projects.UNSAFE_PATH.test(script)) throw new Error(`baryc 所在的路径 ${script} 含有 shell 会解释的字符，ship 命令放不进去`);
   if (!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(hubUrl)) throw new Error(`not a loopback Hub address: ${hubUrl}`);
   return `node "${script}" --ticket ${ticket} --hub ${hubUrl} --agent <name> --type <type> --summary "<English summary>" [--trailer "..."]`;
 }
@@ -85,9 +85,17 @@ export function verifyShip(hub: Hub, secret: string, ticket: unknown) {
 function shipBranch(cwd: string): string {
   const { gitSync } = host().projects;
   try {
-    return gitSync(cwd, 'config', '--get', 'orrery.shipBranch').trim() || 'main';
+    return gitSync(cwd, 'config', '--get', 'baryc.shipBranch').trim() || 'main';
   } catch (e) {
-    if ((e as { status?: number }).status === 1) return 'main';
+    if ((e as { status?: number }).status === 1) {
+      try {
+        const legacy = gitSync(cwd, 'config', '--get', 'orrery.shipBranch').trim();
+        throw new Error(`git config still sets legacy orrery.shipBranch (${legacy || 'empty'}) without baryc.shipBranch`);
+      } catch (legacyErr) {
+        if ((legacyErr as { status?: number }).status === 1) return 'main';
+        throw legacyErr;
+      }
+    }
     throw e;
   }
 }
@@ -125,7 +133,7 @@ export function batchMergedOnTarget(cwds: string[], mergeCommit: string, commits
 
 const BATCH_TICKET_RE = /^b1\.([A-Za-z0-9_-]{1,1024})\.([0-9a-f]{64})$/;
 interface BatchClaims { clusterId: string; batchId: string; digest: string }
-const batchTag = (secret: string, body: string) => createHmac('sha256', secret).update(`orrery-ship-batch\n${body}`).digest('hex');
+const batchTag = (secret: string, body: string) => createHmac('sha256', secret).update(`baryc-ship-batch\n${body}`).digest('hex');
 
 export function batchShipTicket(secret: string, claims: BatchClaims): string {
   const body = Buffer.from(JSON.stringify([claims.clusterId, claims.batchId, claims.digest])).toString('base64url');

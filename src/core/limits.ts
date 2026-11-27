@@ -13,8 +13,8 @@ export type LimitSetting = 'maxHops' | 'maxTurnsPerChain';
 export const LIMIT_SETTINGS = {
   // key: the `settings` table row; env: the start-up variable; sourceKey: where GET /api/settings and the `settings`
   // event put the source (`source` for the hop limit, which had the API to itself first).
-  maxHops: { key: 'max_hops', env: 'ORRERY_MAX_HOPS', sourceKey: 'source' },
-  maxTurnsPerChain: { key: 'max_turns_per_chain', env: 'ORRERY_MAX_TURNS_PER_CHAIN', sourceKey: 'maxTurnsPerChainSource' },
+  maxHops: { key: 'max_hops', env: 'BARYC_MAX_HOPS', sourceKey: 'source' },
+  maxTurnsPerChain: { key: 'max_turns_per_chain', env: 'BARYC_MAX_TURNS_PER_CHAIN', sourceKey: 'maxTurnsPerChainSource' },
 } as const satisfies Record<LimitSetting, { key: string; env: string; sourceKey: string }>;
 
 export const isLimitSetting = (v: unknown): v is LimitSetting => v === 'maxHops' || v === 'maxTurnsPerChain';

@@ -8,7 +8,7 @@
 //                                                  (usage: its tokens as TokenTotals, docs/usage.md)
 //                                                  (after an ack with follows); another harness or session is ignored
 //   POST /bridge/unread-hint  { harness, session }   { hint } when a bound conversation's unread count changed, else {}
-//   GET  /bridge/<h>-wait     (x-orrery-ticket, no secret)   SSE; a wait-route harness's wait command, see ./wait-core.ts
+//   GET  /bridge/<h>-wait     (x-baryc-ticket, no secret)   SSE; a wait-route harness's wait command, see ./wait-core.ts
 //   POST /bridge/<h>-ack      { ticket, deliveryId } (no secret)   the wait command printed that delivery
 //   GET  /bridge/<h>-park, POST /bridge/<h>-turn   a turn-hook harness's parked stop hook and turn reports, see ./hook-park.ts
 //   plugin routes (OfficialPlugin.bridgeRoutes, before the secret check: each authenticates itself), e.g. the tasks plugin's

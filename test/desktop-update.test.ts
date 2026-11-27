@@ -8,9 +8,9 @@ import { tempDir } from './helpers.ts';
 const { createDesktopUpdater } = await import(new URL('../desktop/lib/desktop-update.mjs', import.meta.url).href);
 const currentVersion = '0.10.0-beta.4';
 const target = '0.10.0-beta.5';
-const metadata = 'https://api.github.com/repos/SiliconRaven/orrery/releases?per_page=100';
-const artifact = (version: string) => `Orrery-${version}-Setup-x64.exe`;
-const assetUrl = (version: string, suffix = '') => `https://github.com/SiliconRaven/orrery/releases/download/v${version}/${artifact(version)}${suffix}`;
+const metadata = 'https://api.github.com/repos/SiliconRaven/baryc/releases?per_page=100';
+const artifact = (version: string) => `Baryc-${version}-Setup-x64.exe`;
+const assetUrl = (version: string, suffix = '') => `https://github.com/SiliconRaven/baryc/releases/download/v${version}/${artifact(version)}${suffix}`;
 const sample = Buffer.from('inert test installer payload');
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const checksum = (version: string) => `${sha256(sample)}  ${artifact(version)}\n`;
@@ -239,12 +239,12 @@ test('desktop updater cancels an in-flight download and removes only its unused 
   assert.deepEqual(launches, []);
   assert.equal(updater.snapshot().status, 'idle');
 });
-test('desktop packaging uses the orrery display name and preserves the existing upgrade identity', async () => {
+test('desktop packaging uses the baryc display name and beta packaging identity', async () => {
   const pkg = JSON.parse(await readFile(new URL('../desktop/package.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.productName, 'orrery');
-  assert.equal(pkg.build.productName, 'orrery');
-  assert.equal(pkg.build.nsis.shortcutName, 'orrery');
-  assert.equal(pkg.build.appId, 'dev.orrery.beta');
-  assert.equal(pkg.build.win.executableName, 'Orrery Beta');
+  assert.equal(pkg.productName, 'baryc');
+  assert.equal(pkg.build.productName, 'baryc');
+  assert.equal(pkg.build.nsis.shortcutName, 'baryc');
+  assert.equal(pkg.build.appId, 'dev.baryc.beta');
+  assert.equal(pkg.build.win.executableName, 'Baryc Beta');
   assert.equal(pkg.build.nsis.deleteAppDataOnUninstall, false);
 });

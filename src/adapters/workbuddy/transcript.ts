@@ -106,7 +106,7 @@ function extractTaskOutputWait(output: string, waitCmdRe: RegExp, timestamp?: st
   if (!cmd || !waitCmdRe.test(cmd)) return undefined;
   const body = stripStderrAndBlankTail(lines.slice(stdoutIdx + 1));
   if (!body) return undefined;
-  if (body.startsWith('[orrery] cluster=')) return { envelope: body.split('\n', 1)[0]! };
+  if (body.startsWith('[baryc] cluster=')) return { envelope: body.split('\n', 1)[0]! };
   return { direct: { body, ...(timestamp ? { at: timestamp } : {}) } };
 }
 
@@ -258,7 +258,7 @@ function parse(
       let candidate: NonNullable<TranscriptSource['candidate']> | undefined;
 
       if (!isError && callId && (rawName === 'DeferExecuteTool' || rawName?.startsWith('mcp__')) && outputText !== undefined) {
-        // Never set source.candidate on MCP/DeferExecuteTool results: a miss would suppress orrery_post checks.
+        // Never set source.candidate on MCP/DeferExecuteTool results: a miss would suppress baryc_post checks.
         postMessageId = postId(outputText);
       } else if (!isError && rawName === 'TaskOutput' && outputText) {
         candidate = extractTaskOutputWait(outputText, waitCmdRe, timestamp);
@@ -402,7 +402,7 @@ export async function readWorkbuddyTranscript(
         const stdout = extractShellStdout(shellOutputs.get(item.callId)!);
         if (stdout) {
           item.source ??= { toolCallId: item.callId };
-          item.source.candidate = stdout.startsWith('[orrery] cluster=')
+          item.source.candidate = stdout.startsWith('[baryc] cluster=')
             ? { envelope: stdout.split('\n', 1)[0]! }
             : { direct: { body: stdout, ...(item.timestamp ? { at: item.timestamp } : {}) } };
         }

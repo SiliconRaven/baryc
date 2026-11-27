@@ -17,20 +17,20 @@ const names = (dirs: string[]) => dirs.map((d) => d.split(/[\\/]/).pop()).sort()
 test('slot pool: a small fixed size, an overridable root that the temp sweep does not match', () => {
   assert.ok(POOL_SIZE >= 1 && POOL_SIZE <= 4);
   assert.equal(poolRoot({ [SLOTS_ENV]: 'X:\\ci-slots' }), 'X:\\ci-slots');
-  assert.match(poolRoot({}), /orrery-browser-slots$/);
-  assert.doesNotMatch(poolRoot({}), /orrery-test-/);
+  assert.match(poolRoot({}), /baryc-browser-slots$/);
+  assert.doesNotMatch(poolRoot({}), /baryc-test-/);
 });
 
 test('the test temp sweep (npm test start, clean:temp) leaves an old slot pool and its Local State alone', () => {
   const tmp = tempDir();
   const pool = join(tmp, basename(poolRoot({})));
-  const old = join(tmp, 'orrery-test-old');
+  const old = join(tmp, 'baryc-test-old');
   mkdirSync(join(pool, 'slot-0'), { recursive: true });
   writeFileSync(join(pool, 'slot-0', 'Local State'), '{}');
   mkdirSync(old);
   const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
   for (const dir of [pool, old]) utimesSync(dir, past, past);
-  assert.deepEqual(sweep(tmp, { now: Date.now(), env: {} }).removed, [old], 'the sweep ran and took only the orrery-test-* directory');
+  assert.deepEqual(sweep(tmp, { now: Date.now(), env: {} }).removed, [old], 'the sweep ran and took only the baryc-test-* directory');
   assert.ok(existsSync(join(pool, 'slot-0', 'Local State')));
   assert.ok(!poolRoot({}).startsWith(tmpdir() + sep + TEST_TEMP_PREFIX), 'not inside a tempDir() directory');
 });

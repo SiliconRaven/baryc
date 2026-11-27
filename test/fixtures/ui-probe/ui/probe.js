@@ -6,7 +6,7 @@ let serial = 0;
 const request = (data) => new Promise((resolve, reject) => {
   const id = `p${++serial}`;
   pending.set(id, { resolve, reject });
-  parent.postMessage({ type: 'orrery.request', id, data }, '*');
+  parent.postMessage({ type: 'baryc.request', id, data }, '*');
 });
 const report = (data) => request({ action: 'report', ...data }).catch(() => {});
 const outcome = (el) => new Promise((resolve) => {
@@ -54,15 +54,15 @@ async function probes(canary) {
 addEventListener('message', async (event) => {
   if (event.source !== parent) return;
   const message = event.data;
-  if (message?.type === 'orrery.response') {
+  if (message?.type === 'baryc.response') {
     const waiting = pending.get(message.id);
     pending.delete(message.id);
     if (message.ok) waiting?.resolve(message.result); else waiting?.reject(new Error(message.error?.code));
-  } else if (message?.type === 'orrery.init') {
+  } else if (message?.type === 'baryc.init') {
     void report({ kind: 'init', position: message.position, clusterId: message.clusterId, theme: message.theme, language: message.language });
-  } else if (message?.type === 'orrery.theme') {
+  } else if (message?.type === 'baryc.theme') {
     void report({ kind: 'theme', theme: message.theme });
-  } else if (message?.type === 'orrery.push') {
+  } else if (message?.type === 'baryc.push') {
     if (typeof message.data?.canary !== 'string') { void report({ kind: 'push', data: message.data }); return; }
     const results = await probes(message.data.canary);
     await report({ kind: 'probe', results });
@@ -70,4 +70,4 @@ addEventListener('message', async (event) => {
   }
 });
 
-parent.postMessage({ type: 'orrery.ready' }, '*');
+parent.postMessage({ type: 'baryc.ready' }, '*');

@@ -37,7 +37,7 @@ test('the registry and the disabled list are checked', () => {
   assert.throws(() => new PluginHost([plugin('Bad Id')]), /invalid plugin id/);
   assert.throws(() => new PluginHost([plugin('a', { webModule: '../app' })]), /invalid web module for plugin a/);
   assert.throws(() => new PluginHost([plugin('a')], ['typo']), /cannot disable unknown plugin typo; registered plugins: a/);
-  assert.deepEqual(disabledPluginsOf({ ORRERY_DISABLED_PLUGINS: ' a, ,b ' }), ['a', 'b']);
+  assert.deepEqual(disabledPluginsOf({ BARYC_DISABLED_PLUGINS: ' a, ,b ' }), ['a', 'b']);
   assert.deepEqual(disabledPluginsOf({}), []);
   assert.throws(() => new PluginHost([plugin('a', { actions: { 'x.go': () => ({}) } }), plugin('b', { actions: { 'x.go': () => ({}) } })]),
     /plugin b registers action x.go, which is already taken/);
@@ -206,7 +206,7 @@ test('bookmarks: a fresh database gets the table from the plugin, not from the c
 const toolsOf = async (app: TestHub) => {
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
   const response = await fetch(`${app.url}/mcp`, { method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
   return ((await response.json()) as { result: { tools: { name: string }[] } }).result.tools;
 };
@@ -217,7 +217,7 @@ test('tools: enabled, the two bookmark tools are exactly the ones from before th
     const two = (await toolsOf(app)).filter((tool) => tool.name === 'list_bookmarks' || tool.name === 'bookmark_message');
     assert.equal(two.length, 2);
     // shortcut: a golden hash of these two definitions, the rest of the list is free to change; update it only when the tools are meant to change.
-    assert.equal(fingerprintTools(two), 'sha256:4db3b48da91eff2f86ac754c9b6d01f1c8bdcca97eaf9932748991420b0fb797');
+    assert.equal(fingerprintTools(two), 'sha256:933928f169835198f7fab6b30bd89c8ec8ca78966d1e3153a028e5b724372c55');
     const listing = await app.api('GET', '/api/plugins');
     assert.deepEqual(listing.plugins, [{ id: 'tasks', version: '0.10.0-beta.4' }, { id: 'bookmarks', version: '0.10.0-beta.4' }, { id: 'coordinator', version: '0.10.0-beta.4' }]);
     assert.deepEqual(listing.frontend, []);
@@ -437,7 +437,7 @@ const TASK_TOOLS = ['list_tasks', 'list_labels', 'manage_labels', 'get_task', 'g
 const callTool = async (app: TestHub, name: string, args: Record<string, unknown>, session = 's1') => {
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
   const response = await fetch(`${app.url}/mcp`, { method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, 'x-orrery-harness': 'mock', 'x-orrery-session': session },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, 'x-baryc-harness': 'mock', 'x-baryc-session': session },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
   const { result } = (await response.json()) as { result: { isError?: boolean; content: { text: string }[] } };
   return { isError: result.isError === true, text: result.content[0].text };
@@ -463,8 +463,8 @@ test('tools: enabled, the task tools match the versioned definitions', async () 
     const tools = (await toolsOf(app)).filter((tool) => TASK_TOOLS.includes(tool.name));
     assert.equal(tools.length, TASK_TOOLS.length);
     // shortcut: a golden hash of these thirteen definitions; update it only when the tools are meant to change
-    // (updated task command descriptions/schemas for compact MCP write results, optional assignmentId/reassignment guard, and tiered expectedRevision).
-    assert.equal(fingerprintTools(tools), 'sha256:d633d9288ce14a1f69ee5f18d31987ae23dec00c980890b2c3e5ef737ae6baf1');
+    // (updated task command descriptions/schemas for compact MCP write results, optional assignmentId/reassignment guard, tiered expectedRevision, and Baryc rename).
+    assert.equal(fingerprintTools(tools), 'sha256:a97a2a77073f5bfec488ee89db6498a167f050bcaaf53e74f8350516718ab74f');
   } finally { await app.close(); }
 });
 

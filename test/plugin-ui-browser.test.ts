@@ -17,7 +17,7 @@ import { findBrowser, launchBrowser, type Browser, type Page } from './browser.t
 import { rawFetch, startTestHub, tempDir, TEST_TOKEN, waitFor, type TestHub } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 const SHOTS = join(REPO_ROOT, '.tmp', 'plugin-ui-shots');
 
 function setup(): string {
@@ -30,10 +30,10 @@ function setup(): string {
   const copy = (from: string, id: string) => {
     const folder = join(dir, 'plugins', id);
     cpSync(from, folder, { recursive: true });
-    const manifest = JSON.parse(readFileSync(join(folder, 'orrery-plugin.json'), 'utf8'));
+    const manifest = JSON.parse(readFileSync(join(folder, 'baryc-plugin.json'), 'utf8'));
     manifest.id = id;
     manifest.name = { 'ui-silent': '不就绪的界面', 'ui-nofiles': '没有界面文件' }[id] ?? manifest.name;
-    writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify(manifest));
+    writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify(manifest));
     return folder;
   };
   const probe = join(REPO_ROOT, 'test', 'fixtures', 'ui-probe');
@@ -42,7 +42,7 @@ function setup(): string {
   writeFileSync(join(copy(probe, 'ui-silent'), 'ui', 'index.html'), '<!doctype html><p>never ready</p>');
   rmSync(join(copy(probe, 'ui-nofiles'), 'ui'), { recursive: true });
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: ['ui-demo', 'ui-probe', 'ui-silent', 'ui-nofiles'].map((id) => ({
-    manifest: join(dir, 'plugins', id, 'orrery-plugin.json'), permissions: ['ui.show'], ui: ['titlebar', 'workbench'], clusterIds: ['c1'] })) }));
+    manifest: join(dir, 'plugins', id, 'baryc-plugin.json'), permissions: ['ui.show'], ui: ['titlebar', 'workbench'], clusterIds: ['c1'] })) }));
   return dir;
 }
 
@@ -59,7 +59,7 @@ async function inFrame<T>(page: Page, iframe: string, expression: string): Promi
 }
 
 test('browser: plugin UI frames are isolated, render at both positions in every theme and width, and follow the plugin', { skip, timeout: 240_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const hits: string[] = [];
   const canary = createServer((req, res) => { hits.push(`${req.method} ${req.url}`); res.writeHead(200, { 'access-control-allow-origin': '*' }).end('x'); });
   await new Promise<void>((ok) => canary.listen(0, '127.0.0.1', ok));
@@ -139,12 +139,12 @@ test('browser: plugin UI frames are isolated, render at both positions in every 
     step = 'only the page\'s own frames are heard: a message from another window is ignored';
     const heard = (await received(app)).length;
     await page.evaluate(`(() => {
-      const forged = { type: 'orrery.request', id: 'forged', data: { action: 'echo', forged: true } };
+      const forged = { type: 'baryc.request', id: 'forged', data: { action: 'echo', forged: true } };
       window.postMessage(forged, '*');
       const other = document.createElement('iframe');   // about:blank, not a plugin frame of this page
       document.body.append(other);
       other.contentWindow.parent.postMessage(forged, '*');
-      other.contentWindow.eval('parent.postMessage({ type: "orrery.ready" }, "*")');
+      other.contentWindow.eval('parent.postMessage({ type: "baryc.ready" }, "*")');
       other.remove();
     })()`);
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -182,8 +182,8 @@ test('browser: plugin UI frames are isolated, render at both positions in every 
       // Loaded afresh at this width (a phone's sidebar is a drawer), straight into the cluster.
       await page.navigate(`${app.url}/?width=${width}#c=c1`);
       await page.waitFor(`${chip('ui-demo')}?.textContent.includes('计数 1')`, 'the chips at this width');
-      for (const theme of ['light', 'dark', 'orrery']) {
-        await page.evaluate(`globalThis.orreryTheme.set('${theme}')`);
+      for (const theme of ['light', 'dark', 'baryc']) {
+        await page.evaluate(`globalThis.barycTheme.set('${theme}')`);
         await page.click(chip('ui-demo'), 'the example chip');
         await page.waitFor(iframe('ui-demo', 'titlebar'), 'the panel frame');
         await waitFor(() => inFrame<boolean>(page, iframe('ui-demo', 'titlebar'), `document.getElementById('count').textContent === '1'`), 'the panel ready', 15_000);
@@ -211,16 +211,16 @@ test('browser: plugin UI frames are isolated, render at both positions in every 
       }
     }
     await size(1440);
-    await page.evaluate(`globalThis.orreryTheme.set('system')`);
+    await page.evaluate(`globalThis.barycTheme.set('system')`);
 
     step = 'a theme change reaches an open frame';
     await page.click(chip('ui-probe'), 'the probe chip');
     await waitFor(async () => (await received(app)).filter((d: any) => d.kind === 'init').length >= 2, 'a new init');
-    await page.evaluate(`globalThis.orreryTheme.set('orrery')`);
-    const themed = await waitFor(async () => (await received(app)).find((d: any) => d.kind === 'theme' && d.theme.name === 'orrery'), 'the theme message');
+    await page.evaluate(`globalThis.barycTheme.set('baryc')`);
+    const themed = await waitFor(async () => (await received(app)).find((d: any) => d.kind === 'theme' && d.theme.name === 'baryc'), 'the theme message');
     assert.equal(themed.theme.colors.bg, 'rgb(7, 11, 22)');
     assert.equal(themed.theme.scheme, 'dark');
-    await page.evaluate(`globalThis.orreryTheme.set('system')`);
+    await page.evaluate(`globalThis.barycTheme.set('system')`);
 
     step = 'not running: placeholder, then a new frame once it is back';
     const before = await page.evaluate<string>(`${iframe('ui-probe', 'titlebar')}.src`);

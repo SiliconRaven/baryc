@@ -98,7 +98,7 @@ test('paging state: reset drops the cursors and reloads, a bounded number of tim
   assert.equal(T.nextWant(new Set()), null);
 });
 
-test('entries: orrery deliveries and posts become one card each, tools pair by call id, thinking keeps only its summary', () => {
+test('entries: baryc deliveries and posts become one card each, tools pair by call id, thinking keeps only its summary', () => {
   const entries = T.transcriptEntries([
     item('u1', 'user'),
     item('t1', 'thinking', { text: '  summary  ' }),
@@ -106,9 +106,9 @@ test('entries: orrery deliveries and posts become one card each, tools pair by c
     item('c1', 'tool_call', { callId: 'k1', name: 'Read' }),
     item('r1', 'tool_result', { callId: 'k1' }),
     item('r0', 'tool_result', { callId: 'gone' }),
-    item('c2', 'tool_call', { callId: 'k2', name: 'mcp__orrery__send_message' }),
-    item('p2', 'orrery_post', { callId: 'k2', messageId: 'm2' }),
-    item('d1', 'orrery_delivery', { parts: [{ messageId: 'm1', from: 'a', kind: 'chat', body: 'hello\nthere' }, { messageId: 'm3', from: 'system', kind: 'system', body: 'x' }] }),
+    item('c2', 'tool_call', { callId: 'k2', name: 'mcp__baryc__send_message' }),
+    item('p2', 'baryc_post', { callId: 'k2', messageId: 'm2' }),
+    item('d1', 'baryc_delivery', { parts: [{ messageId: 'm1', from: 'a', kind: 'chat', body: 'hello\nthere' }, { messageId: 'm3', from: 'system', kind: 'system', body: 'x' }] }),
     item('x1', 'unknown'),
     item('s1', 'system'),
   ]);
@@ -120,7 +120,7 @@ test('entries: orrery deliveries and posts become one card each, tools pair by c
   assert.equal(entries[4].call, null);
   assert.equal(entries[5].call.id, 'c2', 'the send call goes inside its post card');
   assert.deepEqual(T.deliveryCaption(entries[6].item), { from: 'a', text: 'hello there', more: 1 });
-  assert.deepEqual(T.deliveryCaption({ kind: 'orrery_delivery', parts: [], text: 'raw   envelope' }), { from: null, text: 'raw envelope', more: 0 });
+  assert.deepEqual(T.deliveryCaption({ kind: 'baryc_delivery', parts: [], text: 'raw   envelope' }), { from: null, text: 'raw envelope', more: 0 });
 
   let open = new Set<string>();
   assert.equal(T.allCardsOpen(entries, open), false);
@@ -342,8 +342,8 @@ test('manager: a member window pages its transcript, follows activity, reloads o
   Object.defineProperty(globalThis, 'document', { configurable: true, value: doc });
   try {
     const pages: unknown[] = [
-      ok([item('a1', 'user', { text: 'question' }), item('d1', 'orrery_delivery', { parts: [{ messageId: 'h1', from: 'system', kind: 'system', body: 'notice body' }] }),
-        item('c1', 'tool_call', { callId: 'k', name: 'send_message', text: '{"body":"x"}' }), item('p1', 'orrery_post', { callId: 'k', messageId: 'h2' })],
+      ok([item('a1', 'user', { text: 'question' }), item('d1', 'baryc_delivery', { parts: [{ messageId: 'h1', from: 'system', kind: 'system', body: 'notice body' }] }),
+        item('c1', 'tool_call', { callId: 'k', name: 'send_message', text: '{"body":"x"}' }), item('p1', 'baryc_post', { callId: 'k', messageId: 'h2' })],
       { before: 'B1', after: 'A1' }),
       ok([item('a2', 'assistant', { text: 'answer <b>raw</b>' })], { after: 'A2' }),
       { status: 'reset', items: [], hasMore: false, unknownCount: 0 },
@@ -649,8 +649,8 @@ test('private DM helpers: path, expanded delivery distinction, SSE updates, dedu
   assert.equal(T.privateMessagesPath('c', 'm', 'id 1'), '/api/clusters/c/messages?privateWith=m&limit=50&before=id%201');
 
   const entries = T.transcriptEntries([
-    item('d-group', 'orrery_delivery', { parts: [{ messageId: 'm1', from: 'user', body: 'hi group' }] }),
-    item('d-dm', 'orrery_delivery', { parts: [{ messageId: 'm2', from: 'user', body: 'hi dm', private: true }] }),
+    item('d-group', 'baryc_delivery', { parts: [{ messageId: 'm1', from: 'user', body: 'hi group' }] }),
+    item('d-dm', 'baryc_delivery', { parts: [{ messageId: 'm2', from: 'user', body: 'hi dm', private: true }] }),
   ]);
   assert.equal(T.isPrivateDeliveryEntry(entries[0]), false);
   assert.equal(T.isPrivateDeliveryEntry(entries[1]), true);
@@ -697,7 +697,7 @@ test('manager: member window private DM send, live status, resend, stale binding
       if (path.startsWith('/api/state')) return { clusters: [{ id: 'c', name: 'Cluster' }], members: [member] };
       if (method === 'GET' && path.includes('privateWith=m')) {
         return [
-          { id: 'synced-dm', clusterId: 'c', from: 'user', privateTo: 'm', privateBindingGen: 2, body: 'sent via orrery',
+          { id: 'synced-dm', clusterId: 'c', from: 'user', privateTo: 'm', privateBindingGen: 2, body: 'sent via baryc',
             deliveries: [{ id: 'd-sync', messageId: 'synced-dm', state: 'done' }] },
           { id: 'old-dm', clusterId: 'c', from: 'user', privateTo: 'm', privateBindingGen: 1, body: 'from old binding',
             deliveries: [{ id: 'd-old', messageId: 'old-dm', state: 'failed', reason: 'offline' }] },
@@ -708,7 +708,7 @@ test('manager: member window private DM send, live status, resend, stale binding
       if (method === 'GET' && path.includes('/transcript')) {
         return ok([
           item('u1', 'user', { text: 'typed natively' }),
-          item('dm-tr', 'orrery_delivery', { parts: [{ messageId: 'synced-dm', from: 'user', body: 'sent via orrery', private: true }] }),
+          item('dm-tr', 'baryc_delivery', { parts: [{ messageId: 'synced-dm', from: 'user', body: 'sent via baryc', private: true }] }),
         ]);
       }
       if (method === 'POST' && path === '/api/clusters/c/messages') {
@@ -735,10 +735,10 @@ test('manager: member window private DM send, live status, resend, stale binding
     const layer = root.children[0];
     const win = layer.children[0];
 
-    // Native user bubble vs expanded Orrery DM bubble both render cleanly; synced done DM is deduplicated from dmTray.
+    // Native user bubble vs expanded Baryc DM bubble both render cleanly; synced done DM is deduplicated from dmTray.
     assert.match(win.textContent, /你 · 在 Claude 里输入/);
-    assert.match(win.textContent, /经 Orrery 私聊/);
-    assert.match(win.textContent, /sent via orrery/);
+    assert.match(win.textContent, /经 Baryc 私聊/);
+    assert.match(win.textContent, /sent via baryc/);
     assert.equal(win.find((n) => n.attrs.get('data-dm-id') === 'synced-dm').length, 0, 'done DM already in transcript must not duplicate in dmTray');
     // Old binding DM is labeled 旧对话 with no resend button; current failed DM has Retry button.
     assert.match(win.textContent, /旧对话/);

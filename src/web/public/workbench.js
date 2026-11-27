@@ -309,7 +309,7 @@ export function storedCollapsedTaskGroups(value) {
 }
 
 /** localStorage key of the collapsed task groups for one cluster. */
-export const taskGroupsStorageKey = (clusterId) => `orrery.workbench.collapsedTaskGroups.${clusterId}`;
+export const taskGroupsStorageKey = (clusterId) => `baryc.workbench.collapsedTaskGroups.${clusterId}`;
 
 /** What the chat shows from the workspace (task titles, role names): the chat redraws only when this changes. */
 export const workspaceLookupKey = (workspace) => JSON.stringify([
@@ -481,7 +481,7 @@ export function quickViewTasks(tasks, quick) {
 }
 
 /** localStorage key of the task list's filters and sort for one cluster. */
-export const taskViewStorageKey = (clusterId) => `orrery.workbench.taskView.${clusterId}`;
+export const taskViewStorageKey = (clusterId) => `baryc.workbench.taskView.${clusterId}`;
 
 /**
  * A stored filter and sort choice → { filters, sort, quick }. Garbage reads as the defaults; an unknown sort, status or quick view falls
@@ -706,7 +706,7 @@ export function createWorkbench(options) {
     onclick: (event) => { event.stopPropagation(); filterByLabel(label); },
     onkeydown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); filterByLabel(label); } },
   }, label);
-  /** Third-party plugins' marks on a task (plugin-ui.js), after orrery's own labels: at most two, the rest behind "+N". */
+  /** Third-party plugins' marks on a task (plugin-ui.js), after baryc's own labels: at most two, the rest behind "+N". */
   const taskMarks = (task) => pluginUi?.marksSlot(task.clusterId ?? view.clusterId, 'task', task.id, 2) ?? null;
   /** Card labels: the first three plus a "+N" chip whose title lists the rest; then the plugins' marks. */
   const labelRow = (task) => {
@@ -1480,7 +1480,7 @@ export function createWorkbench(options) {
 
   function publicFilters() {
     const filters = view.publicFilters;
-    const sender = h('select', {}, h('option', { value: '' }, t("全部发送者")), h('option', { value: 'user' }, t("你")), h('option', { value: 'system' }, t("Orrery 系统")),
+    const sender = h('select', {}, h('option', { value: '' }, t("全部发送者")), h('option', { value: 'user' }, t("你")), h('option', { value: 'system' }, t("Baryc 系统")),
       getHistoryMembers(view.clusterId).map((item) => h('option', { value: item.id }, `${item.name}${item.removedAt ? t("（已移出）") : ''}`)));
     const q = h('input', { value: filters.q ?? '' });
     const since = h('input', { value: filters.since ?? '', placeholder: t("ISO 时间，可留空") });

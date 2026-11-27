@@ -36,12 +36,12 @@ function prepare(dir: string, plugins: Plugin[]) {
   const entries = plugins.map(({ id, grant }) => {
     const folder = join(dir, 'plugins', id);
     cpSync(FIXTURE, folder, { recursive: true });
-    const m = JSON.parse(readFileSync(join(folder, 'orrery-plugin.json'), 'utf8'));
+    const m = JSON.parse(readFileSync(join(folder, 'baryc-plugin.json'), 'utf8'));
     m.id = id;
     m.name = `插件 ${id}`;
     m.ui.positions = ['titlebar', 'workbench', 'marks'];
-    writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify(m));
-    return { manifest: join(folder, 'orrery-plugin.json'), permissions: ['ui.show'], ui: ['titlebar', 'workbench', 'marks'], clusterIds: ['c1', 'c2'], ...grant };
+    writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify(m));
+    return { manifest: join(folder, 'baryc-plugin.json'), permissions: ['ui.show'], ui: ['titlebar', 'workbench', 'marks'], clusterIds: ['c1', 'c2'], ...grant };
   });
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: entries }));
 }

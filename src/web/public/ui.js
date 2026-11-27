@@ -23,13 +23,13 @@ export function toolVersionView(report, memberId, harness, now = Date.now()) {
   };
   const client = describe(obs?.client), bridge = describe(obs?.bridge);
   const advice = harness === 'claude' ? t("在 Claude 中重连 MCP；若对话仍使用旧工具，重开对话。")
-    : harness === 'deepseek' ? t("在 DeepSeek 中重载 orrery 插件；若对话仍使用旧工具，重开对话。")
-      : harness === 'antigravity' ? t("在 Antigravity 的 MCP Servers 设置里刷新 orrery；必要时重启应用。")
-        : harness === 'zcode' ? t("在应用中重载 orrery 插件并重连 MCP；必要时重开对话。")
-          : harness === 'workbuddy' ? t("在 WorkBuddy 的 MCP 设置里重连 orrery 服务器；必要时新开对话。")
-            : harness === 'qoder' ? t("在 Qoder 里重载 orrery 插件；若对话仍使用旧工具，重开对话。")
-              : harness === 'cursor' ? t("在 Cursor 里重新加载窗口，确认 orrery MCP 服务器开着；若对话仍使用旧工具，重开对话。")
-              : t("在应用中重连 orrery MCP；若仍使用旧工具，重开对话。");
+    : harness === 'deepseek' ? t("在 DeepSeek 中重载 baryc 插件；若对话仍使用旧工具，重开对话。")
+      : harness === 'antigravity' ? t("在 Antigravity 的 MCP Servers 设置里刷新 baryc；必要时重启应用。")
+        : harness === 'zcode' ? t("在应用中重载 baryc 插件并重连 MCP；必要时重开对话。")
+          : harness === 'workbuddy' ? t("在 WorkBuddy 的 MCP 设置里重连 baryc 服务器；必要时新开对话。")
+            : harness === 'qoder' ? t("在 Qoder 里重载 baryc 插件；若对话仍使用旧工具，重开对话。")
+              : harness === 'cursor' ? t("在 Cursor 里重新加载窗口，确认 baryc MCP 服务器开着；若对话仍使用旧工具，重开对话。")
+              : t("在应用中重连 baryc MCP；若仍使用旧工具，重开对话。");
   return { hub: current ? current.slice(7, 19) : t("未知"), client, bridge,
     lastCall: obs?.lastCallAt ?? null, advice: client.state === 'different' || bridge.state === 'different' ? advice : null };
 }
@@ -342,7 +342,7 @@ export const isSystemMessage = (message) => message?.from === 'system' && messag
  * alone are shown ('user', 'system' or a member id), since member ids belong to one cluster. New kinds of filter add
  * fields here, and `chatShowsMessage` reads them. A stored value of the older { hide, warningsOnly } shape reads as is.
  */
-export const CHAT_FILTER_KEY = 'orrery.chatFilter';
+export const CHAT_FILTER_KEY = 'baryc.chatFilter';
 export const CHAT_FILTER_DEFAULT = Object.freeze({ hide: [], warningsOnly: false, senders: Object.freeze({}) });
 
 export function chatFilterFromStored(raw) {
@@ -493,7 +493,7 @@ const PLAIN_TEXT_KINDS = new Set(['plugin_tool_call', 'plugin_refused', 'plugin_
 export const plainTextRecord = (message) => isSystemMessage(message) && PLAIN_TEXT_KINDS.has(message.systemKind);
 
 export function messageAuthorName(message, members) {
-  if (isSystemMessage(message)) return t("Orrery 系统");
+  if (isSystemMessage(message)) return t("Baryc 系统");
   if (typeof message.from === 'string' && message.from.startsWith('plugin:')) return t("插件 {value1}", { value1: message.from.slice(7) });
   if (message.from === 'user') return t("你");
   const member = members.get(message.from);
@@ -765,7 +765,7 @@ export function oneAtATime(open) {
  * false. Focus starts on cancel (or on the only button), so Enter does not confirm by accident, and goes back to the
  * element that had it when the dialog closes. Text is set as text nodes, never parsed as HTML. A full-trust plugin's
  * dialog (plugin-slots.js) carries its id in `tag` (data-plugin-slot, so detaching closes it) and resolves false at
- * once without opening when `skip()` says the plugin was detached while the dialog waited its turn. orrery's own words
+ * once without opening when `skip()` says the plugin was detached while the dialog waited its turn. baryc's own words
  * given as lt() (the default buttons, and the callers' titles and messages) follow a language switch while it is open;
  * plain strings (a plugin's, a server error) stay as they are.
  */
@@ -885,22 +885,22 @@ export function offlineHint(member, status, harnessAvailable = true) {
   }
   const dropped = t("这个对话现在离线，发给它的消息不会投递，上线后也不补发；消息留在群聊记录里，它之后可以用 read_messages 自己读。");
   if (member.harness === 'antigravity') {
-    return t("{dropped}如果 Antigravity 开着却一直离线：检查是否按 README「原生模式：Antigravity」放好了 orrery sidecar，并在 Antigravity 里启用了它。", { dropped: dropped });
+    return t("{dropped}如果 Antigravity 开着却一直离线：检查是否按 README「原生模式：Antigravity」放好了 baryc sidecar，并在 Antigravity 里启用了它。", { dropped: dropped });
   }
   if (member.harness === 'zcode') {
-    return t("{dropped}ZCode 开着时，在这个对话里说一句「重新挂上 orrery」（或用 orrery skill）：它运行 orrery 的等待命令后显示在线。ZCode 重启后、或上一轮没有重新挂上时都要这样做一次。", { dropped: dropped });
+    return t("{dropped}ZCode 开着时，在这个对话里说一句「重新挂上 baryc」（或用 baryc skill）：它运行 baryc 的等待命令后显示在线。ZCode 重启后、或上一轮没有重新挂上时都要这样做一次。", { dropped: dropped });
   }
   if (member.harness === 'workbuddy') {
-    return t("{dropped}WorkBuddy 开着时，在这个对话里说一句「挂上 orrery」（或用 orrery skill）：它运行 orrery 的等待命令后显示在线。对话进程被回收后要再说一次。", { dropped: dropped });
+    return t("{dropped}WorkBuddy 开着时，在这个对话里说一句「挂上 baryc」（或用 baryc skill）：它运行 baryc 的等待命令后显示在线。对话进程被回收后要再说一次。", { dropped: dropped });
   }
   if (member.harness === 'qoder') {
-    return t("{dropped}Qoder 开着时，在这个对话里说一句「重新挂上 orrery」（或用 orrery skill）：它运行 orrery 的等待命令后显示在线。Qoder 重启后、或上一轮没有重新挂上时都要这样做一次。", { dropped: dropped });
+    return t("{dropped}Qoder 开着时，在这个对话里说一句「重新挂上 baryc」（或用 baryc skill）：它运行 baryc 的等待命令后显示在线。Qoder 重启后、或上一轮没有重新挂上时都要这样做一次。", { dropped: dropped });
   }
   if (member.harness === 'cursor') {
-    return t("{dropped}Cursor 对话只在每轮结束后挂着等待时在线：Cursor 开着时，在 Cursor 里对这个对话说一句话，这一轮结束后它重新上线。一直离线的话，检查是否按 README「原生模式：Cursor」装好了 orrery 插件。", { dropped: dropped });
+    return t("{dropped}Cursor 对话只在每轮结束后挂着等待时在线：Cursor 开着时，在 Cursor 里对这个对话说一句话，这一轮结束后它重新上线。一直离线的话，检查是否按 README「原生模式：Cursor」装好了 baryc 插件。", { dropped: dropped });
   }
   if (member.harness !== 'claude') return dropped;
-  return t("{dropped}如果它在 Claude Desktop 或终端里开着却一直离线：检查是否按 README「原生模式：Claude」加了 orrery 桥（claude mcp add …）；", { dropped: dropped })
+  return t("{dropped}如果它在 Claude Desktop 或终端里开着却一直离线：检查是否按 README「原生模式：Claude」加了 baryc 桥（claude mcp add …）；", { dropped: dropped })
     + t("加完要重开这个会话，因为桥只在会话启动时加载。");
 }
 
@@ -1198,7 +1198,7 @@ export function hiddenConfirmText(member, held, hide) {
     return t("取消 {name} 的隐身？取消后它重新出现在其他成员的成员列表里，从这一刻起照常收消息；隐身期间的消息不会补发，也不算它的未读。", { name: member.name });
   }
   const lines = [t("把 {name} 设为隐身？", { name: member.name }),
-    t("隐身期间它收不到任何消息（@、@all、任务通知都不投递，也不算未读），除你和协调员外其他成员看不到它；它调用 orrery 工具只会得到“已被设为隐身”的说明，什么也不执行。已经排队还没开始的投递会取消，正在进行的一轮不会被打断。取消隐身后从那一刻起恢复正常。")];
+    t("隐身期间它收不到任何消息（@、@all、任务通知都不投递，也不算未读），除你和协调员外其他成员看不到它；它调用 baryc 工具只会得到“已被设为隐身”的说明，什么也不执行。已经排队还没开始的投递会取消，正在进行的一轮不会被打断。取消隐身后从那一刻起恢复正常。")];
   if (held.executing.length || held.reviewing.length) {
     lines.push('', t("它手上的任务保持不变（不会自动改派，需要时请你或协调员改派）："));
     if (held.executing.length) lines.push(t("执行："), ...held.executing.map(taskLine));
@@ -1233,7 +1233,7 @@ export const MEMBER_STACK = 5;
 export const stackedMembers = (members) => members.slice(0, MEMBER_STACK);
 
 /** localStorage key of whether the right-hand member panel is open (on its member list). Missing or unreadable: closed. */
-export const PANEL_OPEN_KEY = 'orrery.panelOpen';
+export const PANEL_OPEN_KEY = 'baryc.panelOpen';
 
 /** Only "1" is open; anything else (missing, "0", garbage) means the default: closed. */
 export const expandedFromStored = (value) => value === '1';
@@ -1315,7 +1315,7 @@ export function clusterNameInput(value) {
 }
 
 /** localStorage key of the collapsed groups: a JSON array of group names ('' = ungrouped). */
-export const COLLAPSED_GROUPS_KEY = 'orrery.collapsedGroups';
+export const COLLAPSED_GROUPS_KEY = 'baryc.collapsedGroups';
 
 /** The stored collapsed groups as a Set; missing or garbage means none collapsed. */
 export function collapsedFromStored(value) {
@@ -1337,8 +1337,8 @@ export const collapsedSignature = (collapsed) => JSON.stringify([...collapsed].s
 
 /** Each pane's width limits and default in CSS pixels, and where its width is remembered. */
 export const PANES = {
-  side: { key: 'orrery.width.side', min: 180, max: 480, def: 248 },
-  panel: { key: 'orrery.width.panel', min: 280, max: 720, def: 360 },
+  side: { key: 'baryc.width.side', min: 180, max: 480, def: 248 },
+  panel: { key: 'baryc.width.panel', min: 280, max: 720, def: 360 },
 };
 /** The chat column keeps at least this much when a pane is widened. */
 export const CHAT_MIN = 320;
@@ -1500,7 +1500,7 @@ export function rebindWarnings(member, session, { busy = false } = {}) {
   const others = (session.memberships ?? []).filter((m) => m.clusterId !== member.clusterId);
   return [
     others.length ? t("这个对话已在其他群：{value1}。换过去后它同时在这些群里。", { value1: others.map((m) => t("{clusterName}（群内名：{memberName}）", { clusterName: m.clusterName, memberName: m.memberName })).join(t("、")) }) : null,
-    session.online === false ? t("这个对话现在离线：排队给这个成员的消息会记为离线、不会重发，换对话的通知也一样；消息留在未读里，它上线后自己读。orrery 不会替你打开应用。") : null,
+    session.online === false ? t("这个对话现在离线：排队给这个成员的消息会记为离线、不会重发，换对话的通知也一样；消息留在未读里，它上线后自己读。baryc 不会替你打开应用。") : null,
     path(member.cwd) !== path(session.cwd) ? t("工作目录和原对话不同：原来是 {cwd}，换过去是 {value2}。原目录里的改动不会跟过去。", { cwd: member.cwd, value2: session.cwd }) : null,
     busy ? t("这个成员现在有投递在途：结果会记为未知，那些消息保持未读。") : null,
   ].filter(Boolean);
@@ -1605,8 +1605,8 @@ export const UNLIMITED_WARNING = {
 
 // name: shown in the sidebar; env: the start-up variable; sourceKey: where GET /api/settings puts the source.
 const LIMITS = {
-  maxHops: { get name() { return t("跳数上限"); }, env: 'ORRERY_MAX_HOPS', sourceKey: 'source' },
-  maxTurnsPerChain: { get name() { return t("每条链轮次上限"); }, env: 'ORRERY_MAX_TURNS_PER_CHAIN', sourceKey: 'maxTurnsPerChainSource' },
+  maxHops: { get name() { return t("跳数上限"); }, env: 'BARYC_MAX_HOPS', sourceKey: 'source' },
+  maxTurnsPerChain: { get name() { return t("每条链轮次上限"); }, env: 'BARYC_MAX_TURNS_PER_CHAIN', sourceKey: 'maxTurnsPerChainSource' },
 };
 
 const sourceText = (env, source) =>
@@ -1968,10 +1968,10 @@ export function quotaAsOf(quota, fmt = fmtTime) {
   return t("截至 {observedAt}{value2}", { observedAt: fmt(quota.snapshot.observedAt), value2: quota.error ? t("（最近一次读取失败：{error}）", { error: quota.error }) : '' });
 }
 
-/** The cluster total next to the chat title: "token：经 orrery 1.2M · 对话合计 3.4M", or '' when nothing is known. */
+/** The cluster total next to the chat title: "token：经 baryc 1.2M · 对话合计 3.4M", or '' when nothing is known. */
 export function clusterUsageText(usage) {
   if (!usage?.members?.length) return '';
-  const via = usage.members.some((m) => m.viaOrrery) ? t("经 orrery {viaOrrery}", { viaOrrery: fmtTokens(tokenSum(usage.cluster.viaOrrery)) }) : '';
+  const via = usage.members.some((m) => m.viaBaryc) ? t("经 baryc {viaBaryc}", { viaBaryc: fmtTokens(tokenSum(usage.cluster.viaBaryc)) }) : '';
   const conv = usage.members.some((m) => m.conversation) ? t("对话合计 {conversation}", { conversation: fmtTokens(tokenSum(usage.cluster.conversation)) }) : '';
   return via || conv ? t("token：{value1}", { value1: [via, conv].filter(Boolean).join(' · ') }) : '';
 }
@@ -1990,11 +1990,11 @@ function quotaRows(quota, now) {
 
 const refreshButton = (onRefresh) => h('button', { type: 'button', class: 'small', onclick: onRefresh }, t("刷新额度"));
 
-/** A member row's short token line: "经 orrery 47K（1 轮）· 对话 10M", or '' when nothing is known. */
+/** A member row's short token line: "经 baryc 47K（1 轮）· 对话 10M", or '' when nothing is known. */
 export function memberTokensText(row) {
   if (!row) return '';
   const parts = [];
-  if (row.viaOrrery) parts.push(t("经 orrery {totals}（{turns} 轮）", { totals: fmtTokens(tokenSum(row.viaOrrery.totals)), turns: row.viaOrrery.turns }));
+  if (row.viaBaryc) parts.push(t("经 baryc {totals}（{turns} 轮）", { totals: fmtTokens(tokenSum(row.viaBaryc.totals)), turns: row.viaBaryc.turns }));
   if (row.conversation) parts.push(t("对话 {conversation}", { conversation: fmtTokens(tokenSum(row.conversation)) }));
   return parts.join(' · ');
 }
@@ -2142,10 +2142,10 @@ export function usageView(member, usage, { onRefresh = null, now = Date.now() } 
   box.append(h('div', { class: 'usage-head' }, h('span', {}, t("{harness} 额度", { harness: member.harness })),
     onRefresh && quota?.supported ? refreshButton(onRefresh) : null));
   box.append(...quotaRows(quota, now));
-  const via = row?.viaOrrery ? t("{totals}（{turns} 轮）", { totals: tokenText(row.viaOrrery.totals), turns: row.viaOrrery.turns }) : t("暂无记录");
+  const via = row?.viaBaryc ? t("{totals}（{turns} 轮）", { totals: tokenText(row.viaBaryc.totals), turns: row.viaBaryc.turns }) : t("暂无记录");
   const conv = row?.conversation ? tokenText(row.conversation) : row?.conversationSupported ? t("读不到") : t("暂不支持");
   box.append(h('dl', { class: 'info usage-tokens' },
-    h('dt', {}, t("经 orrery")), h('dd', {}, via),
+    h('dt', {}, t("经 baryc")), h('dd', {}, via),
     h('dt', {}, t("整个对话")), h('dd', {}, conv)));
   return box;
 }
@@ -2160,7 +2160,7 @@ export function usageView(member, usage, { onRefresh = null, now = Date.now() } 
  * would be lost by a reload, so the user decides.
  */
 export function hubRestartAction(loadedPid, health, unsaved = {}) {
-  if (!Number.isInteger(loadedPid) || health?.app !== 'orrery' || !Number.isInteger(health.pid) || health.pid === loadedPid) return 'none';
+  if (!Number.isInteger(loadedPid) || health?.app !== 'baryc' || !Number.isInteger(health.pid) || health.pid === loadedPid) return 'none';
   return reloadWouldLose(unsaved) ? 'banner' : 'reload';
 }
 

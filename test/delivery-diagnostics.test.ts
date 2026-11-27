@@ -443,13 +443,13 @@ test('resend: a member cannot call it: no API token, no MCP tool', async () => {
     const post = (headers: Record<string, string>) => rawFetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: '{}' });
     assert.equal((await post({})).status, 401);
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
-    assert.equal((await post({ 'x-orrery-bridge': secret })).status, 401, 'the bridge secret is not the API token');
-    assert.equal((await post({ 'x-orrery-bridge': secret, 'x-orrery-harness': a.harness, 'x-orrery-session': a.workerSessionId })).status, 401,
+    assert.equal((await post({ 'x-baryc-bridge': secret })).status, 401, 'the bridge secret is not the API token');
+    assert.equal((await post({ 'x-baryc-bridge': secret, 'x-baryc-harness': a.harness, 'x-baryc-session': a.workerSessionId })).status, 401,
       'nor is a member\'s own bridge identity');
     assert.equal(delivery(message).handoffMessageId, null);
 
     const listed = await rawFetch(`${app.url}/mcp`, { method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret },
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
     const names = ((await listed.json()) as { result: { tools: { name: string }[] } }).result.tools.map((t) => t.name);
     assert.ok(names.includes('get_deliveries'), 'the list is the real one');

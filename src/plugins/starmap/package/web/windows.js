@@ -809,14 +809,14 @@ export function createWindows({ root, ctx, askClose = confirmDialog, getTheme = 
       dmTray.hidden = visible.length === 0;
       if (!visible.length) { dmTray.replaceChildren(); return; }
       dmTray.replaceChildren(
-        h('div', { class: 'smw-dm-tray-head' }, icon('orbit', 'ico-xs'), h('span', {}, t('经 Orrery 私聊'))),
+        h('div', { class: 'smw-dm-tray-head' }, icon('orbit', 'ico-xs'), h('span', {}, t('经 Baryc 私聊'))),
         ...visible.map((msg) => {
           const { status, outcome, delivery, stale, canResend } = dmStatusOf(msg, currentGen);
           const badgeKind = stale ? 'stale' : outcome === 'unknown' ? 'failed' : status;
           const busy = delivery?.id && resending.has(delivery.id);
           return h('div', { class: `smw-u smw-u-dm smw-dm-item smw-dm-${badgeKind}`, 'data-dm-id': msg.id },
             h('div', { class: 'smw-dm-meta' },
-              h('span', { class: 'smw-dm-pill' }, icon('orbit', 'ico-xs'), t('经 Orrery 私聊')),
+              h('span', { class: 'smw-dm-pill' }, icon('orbit', 'ico-xs'), t('经 Baryc 私聊')),
               h('span', { class: `smw-dm-badge smw-dm-badge-${badgeKind}` }, dmStatusLabel(status, stale, outcome)),
               msg.createdAt ? h('time', { datetime: msg.createdAt }, fmtTime(msg.createdAt)) : null),
             h('div', { class: 'smw-bub smw-bub-dm' }, textBody(msg.body)),
@@ -1026,11 +1026,11 @@ export function createWindows({ root, ctx, askClose = confirmDialog, getTheme = 
     function deliveryNode(entry) {
       const item = entry.item;
       const parts = Array.isArray(item.parts) ? item.parts : [];
-      // 1-on-1 private Orrery DM: render expanded as a distinct user-aligned DM bubble, never collapsed into group delivery.
+      // 1-on-1 private Baryc DM: render expanded as a distinct user-aligned DM bubble, never collapsed into group delivery.
       if (isPrivateDeliveryEntry(entry)) {
         return h('div', { class: 'smw-u smw-u-dm', 'data-dm-entry': entry.key },
           h('div', { class: 'smw-dm-meta' },
-            h('span', { class: 'smw-dm-pill' }, icon('orbit', 'ico-xs'), t('经 Orrery 私聊')),
+            h('span', { class: 'smw-dm-pill' }, icon('orbit', 'ico-xs'), t('经 Baryc 私聊')),
             item.timestamp ? h('time', { datetime: item.timestamp }, fmtTime(item.timestamp)) : null),
           ...parts.map((part) => h('div', { class: 'smw-bub smw-bub-dm' }, textBody(part.body, { truncated: part.truncated }))));
       }
@@ -1038,7 +1038,7 @@ export function createWindows({ root, ctx, askClose = confirmDialog, getTheme = 
       const system = parts.length > 0 && parts.every((p) => p.from === 'system');
       const caption = [
         h('span', { class: system ? 'smw-sat' : 'smw-og', 'aria-hidden': 'true' }),
-        h('span', { class: 'smw-from' }, from === null ? t('orrery 投递') : partName(parts[0])),
+        h('span', { class: 'smw-from' }, from === null ? t('baryc 投递') : partName(parts[0])),
         h('span', { class: 'smw-via' }, t('经 Hub')),
         h('span', { class: 'smw-sm' }, text),
         more ? h('span', { class: 'smw-tag' }, t('另 {count} 条', { count: more })) : null,

@@ -17,7 +17,7 @@ const FIXTURE = join(REPO_ROOT, 'test', 'fixtures', 'command-demo');
 const manifest = (commands: unknown[]) => ({ id: 'demo', version: '1.0.0', apiVersion: 1, entry: 'main.mjs', permissions: [], commands });
 
 test('manifest: commands may declare a description, typed params and clusterScoped; old {id,title} stays exactly that', () => {
-  const fixture = parseExternalManifest(JSON.parse(readFileSync(join(FIXTURE, 'orrery-plugin.json'), 'utf8')));
+  const fixture = parseExternalManifest(JSON.parse(readFileSync(join(FIXTURE, 'baryc-plugin.json'), 'utf8')));
   const greet = fixture.commands.find((c) => c.id === 'greet')!;
   assert.equal(greet.description, '立即回答一句话。');
   assert.deepEqual(greet.params!.map((p) => [p.name, p.type, p.required]), [['name', 'text', true], ['times', 'number', false],
@@ -63,7 +63,7 @@ test('manifest: commands may declare a description, typed params and clusterScop
 });
 
 test('arguments: only declared names, each by its type and bounds; durations as seconds or 15m/900s/1h; members of the cluster', () => {
-  const command = parseExternalManifest(JSON.parse(readFileSync(join(FIXTURE, 'orrery-plugin.json'), 'utf8'))).commands.find((c) => c.id === 'greet')!;
+  const command = parseExternalManifest(JSON.parse(readFileSync(join(FIXTURE, 'baryc-plugin.json'), 'utf8'))).commands.find((c) => c.id === 'greet')!;
   const members = new Set(['m1', 'm2']);
   const ok = (raw: unknown) => validateArguments(command, raw, members);
   const refused = (raw: unknown) => {
@@ -167,7 +167,7 @@ function setup(plugins: Plugin[]): string {
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: plugins.map((plugin) => {
     const directory = join(dir, 'plugins', plugin.id);
     cpSync(FIXTURE, directory, { recursive: true });
-    const file = join(directory, 'orrery-plugin.json');
+    const file = join(directory, 'baryc-plugin.json');
     writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), id: plugin.id }));
     if (plugin.optIn === false) writeFileSync(join(directory, 'options.json'), JSON.stringify({ optIn: false }));
     return { manifest: file, permissions: ['clusters.read'], clusterIds: plugin.clusterIds };
@@ -242,7 +242,7 @@ test('who may run: only the user token; members, the bridge secret and plugins a
     const { members: [member] } = await t.app.cluster('members', ['m']);
     const before = footprint(t.app);
     const body = { pluginId: 'command-demo', command: 'greet', arguments: { name: 'A' } };
-    for (const headers of [{}, { 'x-orrery-bridge': secret }, bearer(secret), memberHeaders(t.app, member.id)] as Record<string, string>[]) {
+    for (const headers of [{}, { 'x-baryc-bridge': secret }, bearer(secret), memberHeaders(t.app, member.id)] as Record<string, string>[]) {
       assert.equal((await call(t.app, 'POST', '/api/clusters/one/plugin-commands/run', body, headers)).status, 401, JSON.stringify(Object.keys(headers)));
       assert.equal((await call(t.app, 'GET', '/api/clusters/one/plugin-commands', undefined, headers)).status, 401);
       assert.equal((await call(t.app, 'POST', '/api/clusters/one/plugin-runs/x/cancel', {}, headers)).status, 401);
@@ -301,7 +301,7 @@ test('a quick command: validated arguments and the context reach the plugin; ref
 
 test('oversized aggregate command arguments are refused before creating a run or invoking the plugin', async () => {
   const dir = setup([{ id: 'command-demo', clusterIds: ['one'] }]);
-  const file = join(dir, 'plugins', 'command-demo', 'orrery-plugin.json');
+  const file = join(dir, 'plugins', 'command-demo', 'baryc-plugin.json');
   const configured = JSON.parse(readFileSync(file, 'utf8'));
   configured.commands.find((command: { id: string }) => command.id === 'count').params =
     Array.from({ length: 16 }, (_, index) => ({ name: `field${index}`, type: 'text', label: `Field ${index}` }));
@@ -435,7 +435,7 @@ test('the message-counter example runs from a cluster: the cluster comes from th
   const dir = setup([]);
   const plugin = join(dir, 'plugins', 'message-counter');
   cpSync(join(REPO_ROOT, 'examples', 'hub-plugins', 'message-counter'), plugin, { recursive: true });
-  writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(plugin, 'orrery-plugin.json'),
+  writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(plugin, 'baryc-plugin.json'),
     permissions: ['clusters.read', 'messages.read'], clusterIds: ['one'] }] }));
   const app = await startTestHub({ dir });
   try {

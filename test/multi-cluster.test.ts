@@ -9,7 +9,7 @@ async function call(app: TestHub, name: string, args: Record<string, unknown>, s
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-      'x-orrery-bridge': JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8')).secret, 'x-orrery-harness': 'mock', 'x-orrery-session': session },
+      'x-baryc-bridge': JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8')).secret, 'x-baryc-harness': 'mock', 'x-baryc-session': session },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
   });
   const result = (await res.json()).result;

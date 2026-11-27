@@ -2,7 +2,7 @@
   "format": 1,
   "id": "coordinator",
   "version": "0.10.0-beta.4",
-  "keyId": "orrery-official-1",
+  "keyId": "baryc-official-1",
   "hub": { "api": 1, "minVersion": "0.10.0-beta.4" },
   "requires": [{ "id": "tasks", "minVersion": "0.10.0-beta.4", "beforeVersion": "2.0.0" }],
   "migrationVersion": 0,

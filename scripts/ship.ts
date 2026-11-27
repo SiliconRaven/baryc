@@ -73,13 +73,22 @@ const dirty = (cwd: string) => git(cwd, 'status', '--porcelain', '--untracked-fi
 const BRANCH_NAME = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const validBranch = (cwd: string, name: string) => BRANCH_NAME.test(name) && tryGit(cwd, 'check-ref-format', `refs/heads/${name}`).ok;
 
-/** The branch ship lands on: `git config orrery.shipBranch`, shared by the repository's worktrees; main when it is not set. */
+/** The branch ship lands on: `git config baryc.shipBranch`, shared by the repository's worktrees; main when neither it nor the legacy key is set. */
 export function targetBranch(cwd: string): string {
-  const r = tryGit(cwd, 'config', '--get', 'orrery.shipBranch');
-  if (r.status === 1) return 'main';   // not set; any other failure must not fall back to landing on main
+  const r = tryGit(cwd, 'config', '--get', 'baryc.shipBranch');
+  if (r.status === 1) {
+    const legacy = tryGit(cwd, 'config', '--get', 'orrery.shipBranch');
+    if (legacy.status !== 1) {
+      throw new ShipRefused(
+        'git config still sets legacy orrery.shipBranch without baryc.shipBranch; '
+        + 'run "git config baryc.shipBranch <branch>" and unset orrery.shipBranch before running ship',
+      );
+    }
+    return 'main';   // neither key is set; any other failure must not fall back to landing on main
+  }
   const name = r.out.trim();
   if (!r.ok || !validBranch(cwd, name)) {
-    throw new ShipRefused(`git config orrery.shipBranch does not name a branch: ${r.ok ? JSON.stringify(name) : r.err.slice(-300)}`);
+    throw new ShipRefused(`git config baryc.shipBranch does not name a branch: ${r.ok ? JSON.stringify(name) : r.err.slice(-300)}`);
   }
   return name;
 }
@@ -179,7 +188,7 @@ export function redactSecrets(text: string): string {
   return text
     .replace(/([#?&](?:token|key|secret|api[_-]?key|access_token)=)[^\s&'"`]+/gi, '$1<redacted>')
     .replace(/(Authorization:\s*Bearer\s+|Bearer\s+)[^\s'"`,;]+/gi, '$1<redacted>')
-    .replace(/((?:x-orrery-(?:bridge|token|key|secret)|bridge[_-]?secret|api[-_]?token|ORRERY_[A-Z0-9_]*(?:TOKEN|SECRET|KEY))\s*[:=]\s*["']?)[^\s"';,]+/gi, '$1<redacted>')
+    .replace(/((?:x-(?:baryc|orrery)-(?:bridge|token|key|secret)|bridge[_-]?secret|api[-_]?token|(?:BARYC|ORRERY)_[A-Z0-9_]*(?:TOKEN|SECRET|KEY))"?\s*[:=]\s*["']?)[^\s"';,}]+/gi, '$1<redacted>')
     .replace(/\b(?:s1|b1)\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '<redacted-ticket>');
 }
 
@@ -315,7 +324,7 @@ function removeStagingDir(dir: string | null, log: (line: string) => void, remov
 function snapshotAttemptOne(temp: string, log: (line: string) => void, removeDir = defaultRemoveDir): { stageDir: string | null; prevLogs: Map<string, string> } {
   const found = collectArtifacts(join(temp, '.tmp'));
   if (!found.logs.length && !found.shots.length) return { stageDir: null, prevLogs: found.allLogDigests };
-  const stageDir = mkdtempSync(join(tmpdir(), 'orrery-ship-r1-'));
+  const stageDir = mkdtempSync(join(tmpdir(), 'baryc-ship-r1-'));
   try {
     if (found.logs.length) {
       const logOut = join(stageDir, '.tmp', 'test-logs');
@@ -494,7 +503,7 @@ async function mergeChecked(s: MergeSpec): Promise<Landed> {
   const { target, tree, base, log } = s;
   const ref = `refs/heads/${target}`;
   const at = tree ?? s.cwd;
-  const temp = mkdtempSync(join(tmpdir(), 'orrery-ship-'));
+  const temp = mkdtempSync(join(tmpdir(), 'baryc-ship-'));
   let attempt1Dir: string | null = null;
   try {
     git(at, 'worktree', 'add', '--detach', temp, base);

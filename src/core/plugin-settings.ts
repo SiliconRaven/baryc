@@ -65,7 +65,7 @@ export class PluginSettings {
   setEnabled(id: string, enabled: boolean): void {
     const names = (ids: string[]) => ids.map((x) => this.label(x)).join('、');
     if (enabled) {
-      if (this.envDisabled.has(id)) throw new Error(`${this.label(id)}由环境变量 ORRERY_DISABLED_PLUGINS 禁用，不能在页面上开启。`);
+      if (this.envDisabled.has(id)) throw new Error(`${this.label(id)}由环境变量 BARYC_DISABLED_PLUGINS 禁用，不能在页面上开启。`);
       const missing = (this.all.find((p) => p.id === id)?.requires ?? []).filter((dep) => this.off(dep));
       if (missing.length) throw new Error(`不能启用${this.label(id)}：它依赖的${names(missing)}没有启用，请先启用。`);
     } else {

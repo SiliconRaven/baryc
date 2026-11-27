@@ -164,9 +164,15 @@ export async function detectProductCodeChanges(
 
     let shipBranch = 'main';
     try {
-      shipBranch = (await gitFn(cwd, 'config', '--get', 'orrery.shipBranch')).trim() || 'main';
+      shipBranch = (await gitFn(cwd, 'config', '--get', 'baryc.shipBranch')).trim() || 'main';
     } catch (error) {
       if (!notFound(error)) throw error;
+      try {
+        await gitFn(cwd, 'config', '--get', 'orrery.shipBranch');
+        throw new Error('git config still sets legacy orrery.shipBranch without baryc.shipBranch');
+      } catch (legacyError) {
+        if (!notFound(legacyError)) throw legacyError;
+      }
     }
     let shipRefExists = true;
     try { await gitFn(cwd, 'rev-parse', '--verify', '--quiet', `refs/heads/${shipBranch}`); }

@@ -35,7 +35,7 @@ test('7: the sender is the conversation the bridge names; a bad secret or a bear
     assert.equal(await mcpStatus(app.url, {}), 401);
     assert.equal(await mcpStatus(app.url, bearer('wrong')), 401);
     assert.equal(await mcpStatus(app.url, bearer(secret)), 401, 'a bearer token names nobody, even the secret');
-    assert.equal(await mcpStatus(app.url, { ...headersB, 'x-orrery-bridge': 'wrong' }), 401, 'a wrong secret');
+    assert.equal(await mcpStatus(app.url, { ...headersB, 'x-baryc-bridge': 'wrong' }), 401, 'a wrong secret');
     await assert.rejects(connect(app.url, { authorization: 'Bearer not-a-token' }));
 
     const clientB = await connect(app.url, headersB);

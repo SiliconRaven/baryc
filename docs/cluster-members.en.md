@@ -23,5 +23,5 @@ Builds a read-only summary strictly from Hub records (no model calls, no unread-
 ## Card Presence & Activity Caveats
 
 - **Native `busy` / `idle` indicators**: Reflect **Hub delivery channel state only**—never proof of whether the host app's model is actually idle on the user's machine.
-- **Activity observation (`GET /api/activity`)**: Only harnesses providing an observation source (currently DeepSeek Harness `dsh-orrery` only) emit tool/turn telemetry; all others report `unknown` ([Activity Observation](activity.en.md)).
+- **Activity observation (`GET /api/activity`)**: Only harnesses providing an observation source (currently DeepSeek Harness `dsh-baryc` only) emit tool/turn telemetry; all others report `unknown` ([Activity Observation](activity.en.md)).
 - **Usage display**: Shows per-turn tokens, session totals, and subscription quotas strictly where supported read-only ([Usage & Quotas](usage.en.md)).

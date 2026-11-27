@@ -1,5 +1,5 @@
 // The per-hour turn limit by identity: an enabled coordinator of the cluster being scheduled gets its own cap
-// (default 120, ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR), every other member the ordinary 30. The count itself stays
+// (default 120, BARYC_MAX_COORDINATOR_TURNS_PER_HOUR), every other member the ordinary 30. The count itself stays
 // per conversation, as before (docs/native-mode.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -107,14 +107,14 @@ test('a handover or a disable takes the new identity at the next scheduling', as
   } finally { await app.close(); }
 });
 
-test('ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR overrides the coordinator cap', async () => {
-  const env = { ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR: '2' };
-  const limit = intEnv(env, 'ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR');
+test('BARYC_MAX_COORDINATOR_TURNS_PER_HOUR overrides the coordinator cap', async () => {
+  const env = { BARYC_MAX_COORDINATOR_TURNS_PER_HOUR: '2' };
+  const limit = intEnv(env, 'BARYC_MAX_COORDINATOR_TURNS_PER_HOUR');
   assert.equal(limit, 2);
-  assert.equal(intEnv({}, 'ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR'), undefined, 'unset counts as unset');
+  assert.equal(intEnv({}, 'BARYC_MAX_COORDINATOR_TURNS_PER_HOUR'), undefined, 'unset counts as unset');
   for (const bad of ['abc', '-1', '1.5']) {
-    assert.throws(() => intEnv({ ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR: bad }, 'ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR'),
-      /ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR must be a non-negative integer/);
+    assert.throws(() => intEnv({ BARYC_MAX_COORDINATOR_TURNS_PER_HOUR: bad }, 'BARYC_MAX_COORDINATOR_TURNS_PER_HOUR'),
+      /BARYC_MAX_COORDINATOR_TURNS_PER_HOUR must be a non-negative integer/);
   }
 
   // This is the value main.ts passes in Limits.maxCoordinatorTurnsPerHour.

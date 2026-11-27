@@ -41,7 +41,7 @@ test('trash ui: each purge answer becomes one plain result line', () => {
 });
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 
 test('trash ui in the page: tick two, type the phrase, one is deleted and one refused because it still runs', { skip, timeout: 120_000 }, async () => {
   const hub = await startTestHub();

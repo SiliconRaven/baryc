@@ -261,7 +261,7 @@ test('offline: an app-checked member (confirmOnline) that goes off or on line ge
   }
 });
 
-test('offline: the default Hub registers no mock (ORRERY_MOCK=1 adds it); old mock members show offline and get nothing', async () => {
+test('offline: the default Hub registers no mock (BARYC_MOCK=1 adds it); old mock members show offline and get nothing', async () => {
   assert.deepEqual(Object.keys(registries(false)).sort(), ['antigravity', 'claude', 'codex', 'cursor', 'deepseek', 'kimi', 'qoder', 'workbuddy', 'zcode']);
   assert.deepEqual(Object.keys(registries(true)).sort(), ['antigravity', 'claude', 'codex', 'cursor', 'deepseek', 'kimi', 'mock', 'qoder', 'workbuddy', 'zcode']);
 

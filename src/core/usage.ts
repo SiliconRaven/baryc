@@ -1,6 +1,6 @@
 // Subscription quota and token counts per member and cluster (docs/usage.md). The Hub owns one UsageTracker:
 // it polls the native adapters' quota (cheap sources only) while they have members, keeps the last snapshot per
-// harness (also in the database, so a restart still shows it), records the tokens of turns orrery started, and builds
+// harness (also in the database, so a restart still shows it), records the tokens of turns baryc started, and builds
 // the report GET /api/usage serves. Conversation totals are read on demand from the harnesses' own files (adapters).
 import type { Store } from './store.ts';
 import type { Member, NativeAdapter, QuotaSnapshot, QuotaWindow, SessionInfo, TokenTotals } from './types.ts';
@@ -15,7 +15,7 @@ export interface QuotaView {
 export interface MemberUsage {
   memberId: string;
   harness: string;
-  viaOrrery: { totals: TokenTotals; turns: number } | null;   // turns orrery started whose tokens were reported
+  viaBaryc: { totals: TokenTotals; turns: number } | null;   // turns baryc started whose tokens were reported
   conversationSupported: boolean;
   conversation: TokenTotals | null;   // the whole conversation, from the harness's own files
   latestTurnTokens: number | null;
@@ -47,7 +47,7 @@ export interface UsageReport {
   clusterId: string | null;
   quotas: QuotaView[];
   members: MemberUsage[];
-  cluster: { viaOrrery: TokenTotals; conversation: TokenTotals };
+  cluster: { viaBaryc: TokenTotals; conversation: TokenTotals };
 }
 
 export const noTokens = (): TokenTotals => ({ input: 0, cachedInput: 0, cacheWrite: 0, output: 0, reasoning: 0 });
@@ -252,17 +252,17 @@ export class UsageTracker {
         conversation = await read;
       }
       const session = await this.sessionOf(m, adapter);
-      return { memberId: m.id, harness: m.harness, viaOrrery: recorded.get(m.id) ?? null, conversationSupported: Boolean(adapter?.conversationTokens), conversation, latestTurnTokens: latest.get(m.id) ?? null, session };
+      return { memberId: m.id, harness: m.harness, viaBaryc: recorded.get(m.id) ?? null, conversationSupported: Boolean(adapter?.conversationTokens), conversation, latestTurnTokens: latest.get(m.id) ?? null, session };
     }));
     const harnesses = [...new Set(members.map((m) => m.harness))];
     const quotas = harnesses.map((harness): QuotaView => {
       const error = this.errors.get(harness);
       return { harness, supported: Boolean(this.own(harness)?.quota), snapshot: this.quotas.get(harness) ?? null, ...(error ? { error } : {}) };
     });
-    const cluster = { viaOrrery: noTokens(), conversation: noTokens() };
+    const cluster = { viaBaryc: noTokens(), conversation: noTokens() };
     const counted = new Set<string>();
     for (const [i, r] of rows.entries()) {
-      if (r.viaOrrery) add(cluster.viaOrrery, r.viaOrrery.totals);
+      if (r.viaBaryc) add(cluster.viaBaryc, r.viaBaryc.totals);
       const key = JSON.stringify([members[i].harness, members[i].workerSessionId]);
       if (r.conversation && !counted.has(key)) {
         add(cluster.conversation, r.conversation);

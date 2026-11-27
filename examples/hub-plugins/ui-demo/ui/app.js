@@ -1,6 +1,6 @@
 // Runs in a sandboxed frame: no cookies, storage, network or access to the page around it. Everything goes through
-// postMessage to the host page: orrery.ready once loaded, orrery.request for the plugin process; the host sends
-// orrery.init, orrery.theme, orrery.response and orrery.push.
+// postMessage to the host page: baryc.ready once loaded, baryc.request for the plugin process; the host sends
+// baryc.init, baryc.theme, baryc.response and baryc.push.
 const $ = (id) => document.getElementById(id);
 const pending = new Map();
 let serial = 0;
@@ -10,7 +10,7 @@ function request(data) {
   const id = `r${++serial}`;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    parent.postMessage({ type: 'orrery.request', id, data }, '*');
+    parent.postMessage({ type: 'baryc.request', id, data }, '*');
   });
 }
 
@@ -35,15 +35,15 @@ addEventListener('message', (event) => {
   // Only the host page talks to this frame.
   if (event.source !== parent) return;
   const message = event.data;
-  if (message?.type === 'orrery.init') {
+  if (message?.type === 'baryc.init') {
     currentPosition = message.position ?? '';
     $('where').textContent = POSITIONS[currentPosition] ?? currentPosition;
     applyTheme(message.theme);
     request({ action: 'get' }).then((result) => { show(result.count); $('add').disabled = false; })
       .catch((error) => { $('note').textContent = error.message; });
-  } else if (message?.type === 'orrery.theme') applyTheme(message.theme);
-  else if (message?.type === 'orrery.push') show(message.data.count);
-  else if (message?.type === 'orrery.response') {
+  } else if (message?.type === 'baryc.theme') applyTheme(message.theme);
+  else if (message?.type === 'baryc.push') show(message.data.count);
+  else if (message?.type === 'baryc.response') {
     const waiting = pending.get(message.id);
     if (!waiting) return;
     pending.delete(message.id);
@@ -56,4 +56,4 @@ $('add').addEventListener('click', () => {
     .catch((error) => { $('note').textContent = error.message; });
 });
 
-parent.postMessage({ type: 'orrery.ready' }, '*');
+parent.postMessage({ type: 'baryc.ready' }, '*');

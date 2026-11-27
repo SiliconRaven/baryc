@@ -13,13 +13,13 @@ function stamp(date: Date): string {
 
 /**
  * The suffix of the backups the Hub makes on its own before a schema upgrade (docs/architecture.md「升级前备份」):
- * `orrery-YYYYMMDD-HHmmss-pre-upgrade.db`, with `-N` after the time when one of the same second exists. Only these are
+ * `baryc-YYYYMMDD-HHmmss-pre-upgrade.db`, with `-N` after the time when one of the same second exists. Only these are
  * rotated; a manual backup (`npm run backup`) has no suffix.
  */
 export const AUTO_BACKUP_LABEL = 'pre-upgrade';
 /** How many automatic backups are kept; older ones are deleted after a start whose upgrade finished. */
 export const AUTO_BACKUPS_KEPT = 5;
-const AUTO_BACKUP_RE = /^orrery-(\d{8}-\d{6})(?:-(\d+))?-pre-upgrade\.db$/;   // AUTO_BACKUP_LABEL
+const AUTO_BACKUP_RE = /^baryc-(\d{8}-\d{6})(?:-(\d+))?-pre-upgrade\.db$/;   // AUTO_BACKUP_LABEL
 /** The automatic backups in `directory`, oldest first (by the time in the name, then the tiebreaker). */
 function automaticBackups(directory: string): string[] {
   let names: string[];
@@ -36,12 +36,12 @@ function automaticBackups(directory: string): string[] {
 export function backupDatabase(dbPath: string, home: string, targetDir: string | undefined, now = new Date(), label?: string): string {
   const directory = resolve(targetDir ?? join(home, 'backups'));
   mkdirSync(directory, { recursive: true });
-  const name = (n: number) => join(directory, `orrery-${stamp(now)}${n > 1 ? `-${n}` : ''}${label ? `-${label}` : ''}.db`);
+  const name = (n: number) => join(directory, `baryc-${stamp(now)}${n > 1 ? `-${n}` : ''}${label ? `-${label}` : ''}.db`);
   // With a label: one above the highest of this second already there, so a later backup always sorts after an earlier
   // one even when rotation has deleted some of the same second.
   let next = 1;
   if (label) {
-    const head = `orrery-${stamp(now)}`;
+    const head = `baryc-${stamp(now)}`;
     const tail = `-${label}.db`;
     for (const taken of readdirSync(directory)) {
       if (!taken.startsWith(head) || !taken.endsWith(tail)) continue;

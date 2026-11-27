@@ -11,10 +11,10 @@ import { REPO_ROOT } from '../src/main.ts';
 import { insertMessageWithEvent, relayRegistry, resignedHeaders, startTestHub, tempDir, writeRegistry } from './helpers.ts';
 
 const hook = join(REPO_ROOT, 'plugins', 'unread-hint', 'hook.mjs');
-/** Runs the hook with `registry` as its ORRERY_REGISTRY. */
+/** Runs the hook with `registry` as its BARYC_REGISTRY. */
 async function run(harness: string, input: unknown, registry: string, extraEnv: Record<string, string> = {}) {
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-    const child = spawn(process.execPath, [hook, harness], { env: { ...process.env, ORRERY_REGISTRY: registry, ...extraEnv }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    const child = spawn(process.execPath, [hook, harness], { env: { ...process.env, BARYC_REGISTRY: registry, ...extraEnv }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     let stdout = '', stderr = '';
     child.stdout.setEncoding('utf8').on('data', (s) => { stdout += s; });
     child.stderr.setEncoding('utf8').on('data', (s) => { stderr += s; });
@@ -86,7 +86,7 @@ test('four output shapes and all unavailable-Hub cases are silent', async () => 
     if (mode === 'partial') { res.writeHead(200).write('{'); return; }
     if (mode === 'error') return void res.writeHead(503).end('{}');
     if (mode === 'bad-json') return void res.writeHead(200).end('{');
-    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ hint: 'orrery：你有 1 条未读' }));
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ hint: 'baryc：你有 1 条未读' }));
   });
   try {
     const home = join(tempDir(), 'registry');
@@ -98,9 +98,9 @@ test('four output shapes and all unavailable-Hub cases are silent', async () => 
       assert.equal(result.code, 0);
       assert.equal(result.stderr, '');
       const output = JSON.parse(result.stdout);
-      const expected = harness === 'antigravity' ? { injectSteps: [{ ephemeralMessage: 'orrery：你有 1 条未读' }] }
-        : harness === 'zcode' ? { additionalContext: 'orrery：你有 1 条未读' }
-          : { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: 'orrery：你有 1 条未读' } };
+      const expected = harness === 'antigravity' ? { injectSteps: [{ ephemeralMessage: 'baryc：你有 1 条未读' }] }
+        : harness === 'zcode' ? { additionalContext: 'baryc：你有 1 条未读' }
+          : { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: 'baryc：你有 1 条未读' } };
       assert.deepEqual(output, expected);
     }
     for (const unavailable of ['error', 'bad-json', 'timeout', 'partial']) {
@@ -121,12 +121,12 @@ test('four output shapes and all unavailable-Hub cases are silent', async () => 
     const unreadable = tempDir();
     mkdirSync(join(unreadable, 'active.json'));
     silent(await run('codex', { session_id: 's' }, unreadable));
-    // A hub.json in ORRERY_HOME is never read without the explicit legacy setting.
+    // A hub.json in BARYC_HOME is never read without the explicit legacy setting.
     const oldHome = tempDir();
     mkdirSync(oldHome, { recursive: true });
     writeFileSync(join(oldHome, 'hub.json'), JSON.stringify({ url: server.url, secret: 'fake-secret', pid: process.pid }));
     mode = 'hint';
-    silent(await run('codex', { session_id: 's' }, missing, { ORRERY_HOME: oldHome }));
+    silent(await run('codex', { session_id: 's' }, missing, { BARYC_HOME: oldHome }));
   } finally { await server.close(); }
 });
 
@@ -134,22 +134,22 @@ test('registry and explicit legacy (localhost) discovery bypass an environment p
   let intercepted = 0;
   const seen: Record<string, unknown>[] = [];
   const proxy = await listen((_req, res) => { intercepted++; res.writeHead(502).end(); });
-  const hub = await listen((req, res) => { seen.push(req.headers); res.writeHead(200).end(JSON.stringify({ hint: 'orrery：你有 1 条未读' })); });
+  const hub = await listen((req, res) => { seen.push(req.headers); res.writeHead(200).end(JSON.stringify({ hint: 'baryc：你有 1 条未读' })); });
   const proxied = { HTTP_PROXY: proxy.url, NODE_USE_ENV_PROXY: '1', NO_PROXY: '' };
   try {
     const registry = join(tempDir(), 'registry');
     const reg = writeRegistry(registry, hub.url);
     const signed = await run('zcode', { session_id: 's' }, registry, proxied);
-    assert.deepEqual(signed, { code: 0, stdout: JSON.stringify({ additionalContext: 'orrery：你有 1 条未读' }), stderr: '' });
-    assert.equal(seen[0]['x-orrery-bridge'], undefined);
-    assert.match(String(seen[0]['x-orrery-sig']), /^v1 /);
+    assert.deepEqual(signed, { code: 0, stdout: JSON.stringify({ additionalContext: 'baryc：你有 1 条未读' }), stderr: '' });
+    assert.equal(seen[0]['x-baryc-bridge'], undefined);
+    assert.match(String(seen[0]['x-baryc-sig']), /^v1 /);
     assert.ok(!JSON.stringify(seen).includes(reg.key));
 
     const oldHome = tempDir();
     writeFileSync(join(oldHome, 'hub.json'), JSON.stringify({ url: hub.url.replace('127.0.0.1', 'localhost'), secret: 'fake-secret', pid: process.pid }));
-    const legacy = await run('zcode', { session_id: 's' }, tempDir(), { ...proxied, ORRERY_LEGACY_HUB: oldHome });
-    assert.deepEqual(legacy, { code: 0, stdout: JSON.stringify({ additionalContext: 'orrery：你有 1 条未读' }), stderr: '' });
-    assert.equal(seen[1]['x-orrery-bridge'], 'fake-secret');
+    const legacy = await run('zcode', { session_id: 's' }, tempDir(), { ...proxied, BARYC_LEGACY_HUB: oldHome });
+    assert.deepEqual(legacy, { code: 0, stdout: JSON.stringify({ additionalContext: 'baryc：你有 1 条未读' }), stderr: '' });
+    assert.equal(seen[1]['x-baryc-bridge'], 'fake-secret');
     assert.equal(intercepted, 0);
   } finally { await proxy.close(); await hub.close(); }
 });

@@ -4,7 +4,7 @@ import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { hubSecret, startTestHub, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? found.reason : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? found.reason : false;
 
 test('bridge settings reveal the key only on click, wrap it on a narrow page and clear it on close', { skip, timeout: 180_000 }, async () => {
   assert.ok(found.path);

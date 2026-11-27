@@ -1,5 +1,5 @@
 // Native Codex adapter (docs/native-mode.md, "原生 Codex"): a member is a thread the user sees in the ChatGPT/Codex
-// desktop app. orrery never loads that thread and never starts a turn on it. It puts the message into the thread's
+// desktop app. baryc never loads that thread and never starts a turn on it. It puts the message into the thread's
 // queue (thread/queue/add), asks the app to wake the thread (codex://threads/wake/<id>) every time it queued one,
 // and watches the outcome read-only (thread/turns/list). The desktop app's own backend runs the turn. The wake also
 // helps when the app already has the thread loaded: its backend then runs the queue at once instead of on its own
@@ -75,7 +75,7 @@ export interface CodexNativeOptions {
 
 /** The fixed input of the init turn that makes a new thread keep its chosen model and effort. */
 export function initPrompt(clusterName: string, memberName: string): string {
-  return `你是 orrery 集群「${clusterName}」的群员「${memberName}」。只回复 ok。`;
+  return `你是 baryc 集群「${clusterName}」的群员「${memberName}」。只回复 ok。`;
 }
 
 /**
@@ -97,11 +97,11 @@ const TURNS_PAGE = 20;
 // shortcut: a delivery is looked for among the newest TURNS_PAGE turns; follow nextCursor if users ever outpace a poll.
 
 /**
- * The desktop app's own backend binary (newest %LOCALAPPDATA%\OpenAI\Codex\bin\<hash>\codex.exe), so orrery speaks the
- * same version as the process that runs the thread; else `codex` on PATH. $ORRERY_CODEX_NATIVE_BIN overrides both.
+ * The desktop app's own backend binary (newest %LOCALAPPDATA%\OpenAI\Codex\bin\<hash>\codex.exe), so baryc speaks the
+ * same version as the process that runs the thread; else `codex` on PATH. $BARYC_CODEX_NATIVE_BIN overrides both.
  */
 export function codexBinary(env: NodeJS.ProcessEnv = process.env): string {
-  if (env.ORRERY_CODEX_NATIVE_BIN) return env.ORRERY_CODEX_NATIVE_BIN;
+  if (env.BARYC_CODEX_NATIVE_BIN) return env.BARYC_CODEX_NATIVE_BIN;
   const base = join(env.LOCALAPPDATA ?? '', 'OpenAI', 'Codex', 'bin');
   try {
     const found = readdirSync(base).map((d) => join(base, d, 'codex.exe')).filter((p) => existsSync(p));
@@ -154,7 +154,7 @@ function openWakeLink(url: string): void {
  * Is the ChatGPT/Codex desktop app running? `tasklist /APPS` lists only the processes of packaged (Store) apps, each
  * with its package name; the app's own processes belong to the `OpenAI.Codex_…` package. Only the app's own executable
  * (ChatGPT.exe) counts: a helper of the package (RuntimeBroker.exe) can outlive the quit app by tens of seconds. Its
- * backend codex.exe and the short-lived app-servers orrery starts (the same binary) are not packaged processes, so they
+ * backend codex.exe and the short-lived app-servers baryc starts (the same binary) are not packaged processes, so they
  * never count.
  * shortcut: Windows only; elsewhere the app counts as running (and the wake link is never opened there anyway).
  * Null when tasklist failed or timed out: on a busy machine it can take many seconds, and that says nothing about the app.
@@ -295,7 +295,7 @@ export function createCodexNativeAdapter(opts: CodexNativeOptions = {}): NativeA
   const usage = createCodexUsage(codexHome);
   const usageRetryMs = opts.usageRetryMs ?? 1_000;
   const usageTries = opts.usageTries ?? 3;
-  // The wake link launches the desktop app when it is not running, and orrery must never launch it. So a member counts
+  // The wake link launches the desktop app when it is not running, and baryc must never launch it. So a member counts
   // as online only while the app runs; "not known yet" counts as not running. isOnline answers from a cache that its
   // own calls refresh once it is older than appCheckMs, counted from when the answer arrived, and never while a check
   // runs. 10 s is the Hub's own status check interval (recheckMs, which calls confirmOnline): the cache is renewed that
@@ -395,10 +395,10 @@ export function createCodexNativeAdapter(opts: CodexNativeOptions = {}): NativeA
       live.add(kill);
       const rpc = new RpcPeer(proc.stdin, proc.stdout, {
         onNotification: (method, params) => hooks.onNotification?.(method, params),
-        // Nothing orrery does here asks for approval; anything the server asks is refused.
+        // Nothing baryc does here asks for approval; anything the server asks is refused.
         onRequest: async (method, params) => {
           if (hooks.onRequest) return hooks.onRequest(method, params);
-          throw new Error(`orrery does not handle ${method}`);
+          throw new Error(`baryc does not handle ${method}`);
         },
         onClose: (reason) => hooks.onClose?.(reason),
       });
@@ -410,7 +410,7 @@ export function createCodexNativeAdapter(opts: CodexNativeOptions = {}): NativeA
       // An already-aborted signal never fires 'abort' again: without this check such an operation would wait forever.
       if (life.aborted) onEnd();
       try {
-        await rpc.request('initialize', { clientInfo: { name: 'orrery', title: 'orrery', version: '0.1.0' }, capabilities: { experimentalApi: true, requestAttestation: false } });
+        await rpc.request('initialize', { clientInfo: { name: 'baryc', title: 'baryc', version: '0.1.0' }, capabilities: { experimentalApi: true, requestAttestation: false } });
         rpc.notify('initialized');
         return await work(rpc);
       } finally {
@@ -538,7 +538,7 @@ export function createCodexNativeAdapter(opts: CodexNativeOptions = {}): NativeA
         const threadId = res.thread.id;
         await rpc.request('thread/name/set', { threadId, name: title });
         if (init) {
-          const input = initPrompt(title.replace(/^orrery: /, ''), memberName ?? 'codex');
+          const input = initPrompt(title.replace(/^baryc: /, ''), memberName ?? 'codex');
           const started = await rpc.request<{ turn: { id: string } }>('turn/start', {
             threadId,
             input: [{ type: 'text', text: input, text_elements: [] }],

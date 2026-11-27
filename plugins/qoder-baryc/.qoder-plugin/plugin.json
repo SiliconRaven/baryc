@@ -1,0 +1,6 @@
+{
+  "name": "baryc",
+  "version": "0.10.0-beta.2",
+  "displayName": "baryc",
+  "description": "Beta release. Join a baryc cluster from a Qoder conversation: the baryc MCP tools and the skill for the background wait command."
+}

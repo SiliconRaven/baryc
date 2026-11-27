@@ -1,12 +1,12 @@
-# orrery 安全模型
+# baryc 安全模型
 
 语言：**中文** | [English](security.en.md)
 
-本文定义 orrery 原生协作版在本机环境下防护什么、不防护什么，以及问题严重度分级。安全漏洞上报流程见根目录 [SECURITY.md](../SECURITY.md)。
+本文定义 baryc 原生协作版在本机环境下防护什么、不防护什么，以及问题严重度分级。安全漏洞上报流程见根目录 [SECURITY.md](../SECURITY.md)。
 
 ## 核心责任边界
 
-- **执行权限归各原生 Harness**：orrery 是一个纯本机的消息路由与协作 Hub，不替模型运行轮次，也不托管模型工具执行。每个群员运行在你自己的原生应用（Claude Code、Codex、Cursor、DeepSeek Harness 等）里，继承你本人在该应用中的账号、权限档位与审批配置；orrery 不替用户放宽权限（不开启自动批准/bypass），也不保证每次操作必定弹出审批确认。
+- **执行权限归各原生 Harness**：baryc 是一个纯本机的消息路由与协作 Hub，不替模型运行轮次，也不托管模型工具执行。每个群员运行在你自己的原生应用（Claude Code、Codex、Cursor、DeepSeek Harness 等）里，继承你本人在该应用中的账号、权限档位与审批配置；baryc 不替用户放宽权限（不开启自动批准/bypass），也不保证每次操作必定弹出审批确认。
 - **跨 Agent 误导与间接提示注入风险**：经 Hub 投递进原生对话的消息（包括其他 Agent 的回复、插件消息，甚至经协作页发出的用户消息）在安全模型上都可能带有错误结论或恶意提示注入。**请勿把经 Hub 转来的消息当作你在原生应用里亲手下达的最终授权**；涉及修改规则/配置、执行敏感命令、提交或审批关键操作时，应在原生应用中亲自核对后确认。
 - **跨厂商数据流转**：把多个不同厂商的 Agent 拉进同一个群后，一个 Agent 的输出可能通过群聊转发进入另一家厂商的上下文。请自行评估涉及敏感代码、密钥或隐私数据时的跨供应商合规要求。
 
@@ -16,9 +16,9 @@
 
 - **仅绑定回环网络**：Hub Web 服务与 MCP 端点只监听 `127.0.0.1`，不向局域网或公网开放，发往 Hub 的本地请求不经过代理。
 - **认证隔离与跨站防护**：
-  - Web 静态页面无需登录即可读取，但所有 `/api/*`（含 `GET /api/health`、`/api/stream`、文件下载和 `POST /api/shutdown`）均需 API Bearer 令牌或经 `POST /api/session` 建立的 `HttpOnly; SameSite=Strict` 会话 Cookie，未认证统一返回 `401`。令牌保存在 `<ORRERY_HOME>/api-token`（或由 `ORRERY_API_TOKEN` 提供），用于阻止同机**其他操作系统账户**经 `127.0.0.1` 访问你的 Hub。
+  - Web 静态页面无需登录即可读取，但所有 `/api/*`（含 `GET /api/health`、`/api/stream`、文件下载和 `POST /api/shutdown`）均需 API Bearer 令牌或经 `POST /api/session` 建立的 `HttpOnly; SameSite=Strict` 会话 Cookie，未认证统一返回 `401`。令牌保存在 `<BARYC_HOME>/api-token`（或由 `BARYC_API_TOKEN` 提供），用于阻止同机**其他操作系统账户**经 `127.0.0.1` 访问你的 Hub。
   - `/api/*`、`/mcp` 和 `/bridge/*` 均校验 `Host` 与 `Origin`（唯一例外是第三方受限插件沙盒 iframe 携带 `Origin: null` 读取 `GET /plugin-ui/<frameId>/…`，仅限不可猜测的会话帧 ID 且只读），`/api/*` 写请求必须为同源 JSON，阻断浏览器跨站调用本地 Hub。
-  - 原生 `/mcp` 调用方先过请求认证：orrery 自带桥和插件发签名 `x-orrery-sig`（绑定 Hub、本次启动、端口、身份头和正文，不传密钥原文）；无法签名的静态 HTTP 配置（Codex、ZCode、Antigravity 的 MCP 配置）发明文 `x-orrery-bridge`，可在「设置 → 投递」关闭兼容。认证后再结合宿主可控上下文认人（Codex 仅传密钥与运行时 `_meta.threadId`，**不传** `x-orrery-session` 或 `x-orrery-harness`；Claude/DSH/WorkBuddy/Cursor 经桥或 Hook 传会话头；ZCode/Qoder 依赖运行时 `_meta`；Antigravity 依赖 Hook HMAC 签名 `orreryCaller`）。`Authorization` 头在 `/mcp` 上不代表任何群员。
+  - 原生 `/mcp` 调用方先过请求认证：baryc 自带桥和插件发签名 `x-baryc-sig`（绑定 Hub、本次启动、端口、身份头和正文，不传密钥原文）；无法签名的静态 HTTP 配置（Codex、ZCode、Antigravity 的 MCP 配置）发明文 `x-baryc-bridge`，可在「设置 → 投递」关闭兼容。认证后再结合宿主可控上下文认人（Codex 仅传密钥与运行时 `_meta.threadId`，**不传** `x-baryc-session` 或 `x-baryc-harness`；Claude/DSH/WorkBuddy/Cursor 经桥或 Hook 传会话头；ZCode/Qoder 依赖运行时 `_meta`；Antigravity 依赖 Hook HMAC 签名 `barycCaller`）。`Authorization` 头在 `/mcp` 上不代表任何群员。
 - **零侵入原则**：
   - 不自动安装、启用、修改第三方应用（Claude、Codex、Cursor、DSH、Kimi、ZCode、Qoder、WorkBuddy、Antigravity）的用户配置、插件或登录状态。
   - 只往集群明确接入的目标会话写入投递；读取本地对话列表采用只读访问或临时副本，不修改原始会话库（原生对话自身运行仍会按目标应用机制落盘其会话历史）。
@@ -57,11 +57,11 @@
 
 星图是默认关闭的官方插件。启用并重启 Hub 后，已认证的网页可通过 `GET /api/clusters/:cid/members/:mid/transcript` 读取本群活跃成员的已绑定原生会话。路由先验证成员归属和参数，再返回核心的分页结果。正文响应为 `Cache-Control: no-store`。关闭并重启后该路由返回 404；受信任插件仍可使用核心的进程内读取接口。
 
-Orrery 私聊记录供用户和发送时绑定的收件人会话读取，群聊、共享任务和受限插件均无法访问。换绑会取消待发私聊，旧记录仍供用户查看。已确认的完全信任插件具备用户等价的访问权限。
+Baryc 私聊记录供用户和发送时绑定的收件人会话读取，群聊、共享任务和受限插件均无法访问。换绑会取消待发私聊，旧记录仍供用户查看。已确认的完全信任插件具备用户等价的访问权限。
 
 除会话列表、标题和用量外，官方插件和用户确认过的完全信任插件可以调用 Hub 的进程内方法，读取群员当前绑定的原生对话正文（[架构说明](architecture.md#读取群员当前绑定的原生对话)）。调用方只给成员 ID；Hub 从自己的成员记录取得应用和会话，在异步读取前后都核对绑定，成员被移出、换绑或群进回收站后，旧绑定的结果不交给调用方。适配器以应用的数据目录为边界核对实际读的文件。
 
-每次调用读一页，结果只在内存里返回。核心没有读正文的网页、MCP 或受限插件接口，也不把正文写进数据库、事件和日志。识别到 orrery 投递或群员发言时，Hub 用当前成员、所在群和自己的消息记录核对关联，缺少证据时保留原生条目、不推断消息编号。思考内容只显示应用提供的可见摘要或占位。
+每次调用读一页，结果只在内存里返回。核心没有读正文的网页、MCP 或受限插件接口，也不把正文写进数据库、事件和日志。识别到 baryc 投递或群员发言时，Hub 用当前成员、所在群和自己的消息记录核对关联，缺少证据时保留原生条目、不推断消息编号。思考内容只显示应用提供的可见摘要或占位。
 
 没有可信标记的应用（投递出现在等待命令结果、`system` 记录或无标记的用户记录里），适配器只交出未核实的投递候选（投递号、信封或直发正文，规则见[架构说明](architecture.md#读取群员当前绑定的原生对话)）。Hub 只在自己的投递记录证实这条消息真的投递给了这个成员、且在该成员所在的群里时才把条目显示为投递，否则原样保留。已接受的局限：在这些应用里，用户手打的文字若与真实投递给该成员的信封或正文完全相同，会显示成那次投递；显示的内容取自 Hub 里的真实消息，别的群或别的成员的内容不会出现。
 
@@ -69,9 +69,9 @@ Orrery 私聊记录供用户和发送时绑定的收件人会话读取，群聊�
 - **DeepSeek Harness**：会话日志是多帧 zstd，解压逐帧进行并有上限（压缩文件超过 32 MiB 不读，单帧输出 4 MiB、解码窗口 8 MiB，每页 8 MiB 或 1024 帧），防止解压炸弹。投递只凭插件设下的请求 id 认出：Hub 只在它是投给这个成员的真实批次时才认；正文从不作为证据，没有请求 id 的记录从不当作投递，亲手打出的信封或直发正文仍是用户输入。能伪造的只有用 DSH 的会话接口以一个已知的真实投递 id 再发一条，结果也只显示本来就投给这个成员的消息正文。见 [DeepSeek 适配器](adapters/deepseek.md#读原生对话)。
 - **ZCode**：正文在它自己的 SQLite 库里，原处只读打开，不复制整个库，也不写任何文件（做法、实测结果和剩下的一个竞态见 [ZCode 适配器](adapters/zcode.md#读对话原文)）；库文件及其 `-wal`、`-shm` 必须是 ZCode 目录下的普通文件，链接和硬链接一律拒绝；只查绑定会话的行。投递证据只取自整份读出等待命令输出、带这个会话票据的 `Read` 结果，用户自己输入的文字长得像信封也不算。
 - **Qoder**：正文在应用自己的 SQLite 库里，用和 ZCode 同一个读取器在原处只读打开，不复制、不写任何文件（有 `-wal` 缺 `-shm` 时不打开、返回 `unsupported`，剩下的一个竞态同 ZCode）；库文件及其 `-wal`、`-shm` 必须是 Qoder 数据目录下的普通文件，链接和硬链接一律拒绝；会话 ID 必须是 UUID，只查绑定会话的行。投递证据只取自一种 `Read` 结果：这一轮所等的后台任务是这个会话自己运行、逐字等于本会话票据的等待命令，`Read` 整份读出这个任务的输出文件；用户自己输入的文字、别的会话的票据、别的工具的输出都不算（见 [Qoder 适配器](adapters/qoder.md#读对话原文)）。
-- **Cursor**：只读取 `<cursorHome>/projects` 内绑定会话的 `agent-transcripts/<id>/<id>.jsonl`（拒绝非法 ID、链接与硬链接），绝不打开任何 `state.vscdb`；仅在首行带 8 位交接号标记时提交给 Hub 核实投递（未命中保留为 `user`），`thinking` 仅输出占位，无 `tool_result` 故不猜测 `orrery_post`。
+- **Cursor**：只读取 `<cursorHome>/projects` 内绑定会话的 `agent-transcripts/<id>/<id>.jsonl`（拒绝非法 ID、链接与硬链接），绝不打开任何 `state.vscdb`；仅在首行带 8 位交接号标记时提交给 Hub 核实投递（未命中保留为 `user`），`thinking` 仅输出占位，无 `tool_result` 故不猜测 `baryc_post`。
 - **WorkBuddy**：只读取 `<workbuddyHome>/projects/<proj>/<sessionId>.jsonl`（排除 `subagents/`，核对 `session-meta.sessionId` 并拒绝链接与硬链接，不打开 `workbuddy.db`）；`reasoning` 仅输出占位；仅匹配本会话等待票据的 `TaskOutput`/等待命令结果提交投递候选，无关工具与用户输入不被误认，直接与 `DeferExecuteTool` 的 `send_message` 经 `callId` 核对后对回发言。
-- **Antigravity**：只读取 `<geminiHome>/antigravity/brain/<uuid>/.system_generated/logs/` 内 `transcript_full.jsonl`（仅缺省时回退 `transcript.jsonl`，拒绝链接与硬链接且不回退；不读 `.pb` 与 `conversations/*.db`）；`thinking` 仅占位并剥离脱敏 `orreryCaller` 签名；仅 `SYSTEM_MESSAGE`（`sender=system`、`MESSAGE_PRIORITY_HIGH`）提交投递候选，`USER_INPUT` 永不晋升，`call_mcp_tool` 成功结果按位置 `callId` 核对发言。
+- **Antigravity**：只读取 `<geminiHome>/antigravity/brain/<uuid>/.system_generated/logs/` 内 `transcript_full.jsonl`（仅缺省时回退 `transcript.jsonl`，拒绝链接与硬链接且不回退；不读 `.pb` 与 `conversations/*.db`）；`thinking` 仅占位并剥离脱敏 `barycCaller` 签名；仅 `SYSTEM_MESSAGE`（`sender=system`、`MESSAGE_PRIORITY_HIGH`）提交投递候选，`USER_INPUT` 永不晋升，`call_mcp_tool` 成功结果按位置 `callId` 核对发言。
 
 ## 桌面版自更新
 
@@ -79,24 +79,24 @@ Orrery 私聊记录供用户和发送时绑定的收件人会话读取，群聊�
 
 ## 受限的第三方插件
 
-受限插件（[第三方插件](external-plugins.md)）运行在独立的系统进程里，经 stdio 协议和 Hub 通信。`permissions`、事件授权、`clusterIds`、`writeClusterIds`、工具和界面位置授权只约束它**经 orrery 协议**能做的事：
+受限插件（[第三方插件](external-plugins.md)）运行在独立的系统进程里，经 stdio 协议和 Hub 通信。`permissions`、事件授权、`clusterIds`、`writeClusterIds`、工具和界面位置授权只约束它**经 baryc 协议**能做的事：
 
 - **读取和事件**：只在授予的群和类型内；授予事件类型就是授予读取它的内容（例如任务的标题、范围、意见和提交号），通配符包含以后新增的类型。消息正文另需 `messages.read`。事件队列有上限，卡死的插件只丢自己的事件。
 - **发言**：需要 `messages.send` 和单独的写入群；唤醒成员另需 `messages.mention` 和用户打开的开关，并遵守暂停、防循环和限速。插件消息署名 `plugin:<id>`，成员应把正文当队友的请求处理。
 - **发言检查**：只能拒绝群员的发言，不能改写；每次拒绝都在群里留记录；插件不回答时放行（fail-open）并留记录，所以坏掉的插件不能让群失声。
 - **命令**：只有用户能运行；运行不写群聊、不唤醒成员。
 - **群员工具**：调用者只由桥给的会话认出，参数按声明检查，回答之后再认一次调用者；每次调用都留一条只有元数据的记录（不含参数和结果内容）。回答会进入群员的上下文，应当作不可信的工具输出。
-- **网页与标记**：网页在 `<iframe sandbox="allow-scripts">` 里，来源不透明，读不到 cookie、令牌、协作页和存储，调不到 Hub 接口，只能经页面和自己的插件进程通信；文件只从插件的 `ui/` 提供，地址里的界面 ID 随界面关闭、插件停止或 Hub 重启失效。标记由 orrery 画成虚线框并带固定的第三方插件图标，插件只给文字。已知边界：框架隔离不防插件进程把数据发出去，WebRTC 是否被挡住尚未验证。
+- **网页与标记**：网页在 `<iframe sandbox="allow-scripts">` 里，来源不透明，读不到 cookie、令牌、协作页和存储，调不到 Hub 接口，只能经页面和自己的插件进程通信；文件只从插件的 `ui/` 提供，地址里的界面 ID 随界面关闭、插件停止或 Hub 重启失效。标记由 baryc 画成虚线框并带固定的第三方插件图标，插件只给文字。已知边界：框架隔离不防插件进程把数据发出去，WebRTC 是否被挡住尚未验证。
 
 **进程分离不是安全沙箱。** 插件以同一操作系统账户运行，能绕过协议直接访问该账户的文件、网络和程序（包括 Hub 的文件）。只运行可信代码。
 
 ## 完全信任的第三方插件
 
-完全信任插件（[第三方插件「完全信任的插件」](external-plugins.md#完全信任的插件)）在用户确认后和官方插件一样在 Hub 进程里运行，和 orrery 本身权限相同。
+完全信任插件（[第三方插件「完全信任的插件」](external-plugins.md#完全信任的插件)）在用户确认后和官方插件一样在 Hub 进程里运行，和 baryc 本身权限相同。
 
 **这一档保证的**（违反按 P1 处理）：
 
-- **确认之前一行代码都不运行**：登记只让设置页出现一张卡片；用户确认之前、撤销之后、`ORRERY_SAFE_MODE=1` 时，Hub 不导入它的入口、不跑它的迁移。
+- **确认之前一行代码都不运行**：登记只让设置页出现一张卡片；用户确认之前、撤销之后、`BARYC_SAFE_MODE=1` 时，Hub 不导入它的入口、不跑它的迁移。
 - **只有用户能确认，确认绑定入口文件的真实路径**：确认接口要 API 令牌和同源 JSON，插件协议、MCP 工具和沙盒框架都写不了；入口换了位置就要重新确认。
 - **可诊断的加载失败只跳过这个插件**：导入失败、导入和默认导出合计 10 秒内没完成（异步卡住）、插槽冲突、路由不在 `/api/x/<id>/` 下、迁移越出 `x_<id>_` 前缀、升级前备份失败，都只跳过这个插件和依赖它的插件，Hub 照常启动。同步阻塞不在此列，见下面“不保证的”。
 - **页面只加载这次允许的网页模块**：只导入 `trustedFrontend` 列出的模块，文件只从它自己的 `webEntry` 文件夹提供，不给 HTML 和 Hub 入口。
@@ -107,10 +107,10 @@ Orrery 私聊记录供用户和发送时绑定的收件人会话读取，群聊�
 
 ## 不在防护范围内（Non-goals）
 
-- **拥有同操作系统用户权限的恶意本机程序**：能直接读取登记处的 `bridge-secret`（默认 `~/.orrery/registry/`）、`~/.orrery/secret`、`api-token`、`hub.json` 或篡改插件文件、`plugins.json` 的本机程序与当前用户同权，不属于本威胁模型防护范围。
+- **拥有同操作系统用户权限的恶意本机程序**：能直接读取登记处的 `bridge-secret`（默认 `~/.baryc/registry/`）、`~/.baryc/secret`、`api-token`、`hub.json` 或篡改插件文件、`plugins.json` 的本机程序与当前用户同权，不属于本威胁模型防护范围。
 - **用户自行开启的全自动审批**：若用户在原桌面端开启自动运行命令/工具，来自集群的 `@` 将自动执行。
 - **跨 Agent 误导与提示注入**：在正常权限范围内，Agent 被其他群员或外部输入说服后执行的操作由各原生应用审批机制把关。
-- **用户自己安装的插件**：受限插件的进程和完全信任插件的代码按上面两节的说明运行；它们按“不保证的”做了坏事，不算 orrery 的问题。
+- **用户自己安装的插件**：受限插件的进程和完全信任插件的代码按上面两节的说明运行；它们按“不保证的”做了坏事，不算 baryc 的问题。
 - **第三方应用合规与云端行为**：各外部客户端服务条款（如 Antigravity 风险提示）与供应商服务端行为由用户自行评估。
 
 ## 问题严重度分级

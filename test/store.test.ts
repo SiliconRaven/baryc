@@ -137,7 +137,7 @@ function readDump(path: string) {
 }
 
 /** v30's notice to a cluster whose isolated members it moved out, and the reasons it gives their unfinished deliveries. */
-const V30_NOTICE = /^隔离模式已从 orrery 删除：/;
+const V30_NOTICE = /^隔离模式已从 baryc 删除：/;
 const V30_CANCELLED = '隔离模式已删除，成员已移出集群，投递已取消';
 const V30_UNKNOWN = '隔离模式已删除，成员已移出集群，投递结果未知；原执行可能仍在继续';
 
@@ -224,8 +224,8 @@ function checkLatest(store: Store): void {
     [['d0', 'failed', null], ['d1', 'failed', 'unknown']]);
   const notices = db.prepare("SELECT cluster_id, from_id, kind, system_kind, mentions_json, body FROM messages WHERE system_kind = 'mode_removed' ORDER BY cluster_id").all();
   assert.deepEqual(notices.map((m) => [m.cluster_id, m.from_id, m.kind, m.mentions_json]), [['c1', 'system', 'system', '[]'], ['c2', 'system', 'system', '[]']]);
-  assert.match(String(notices[0].body), /^隔离模式已从 orrery 删除：隔离群员 B、A 已移出本群/);
-  assert.match(String(notices[1].body), /^隔离模式已从 orrery 删除：隔离群员 A 已移出本群/);
+  assert.match(String(notices[0].body), /^隔离模式已从 baryc 删除：隔离群员 B、A 已移出本群/);
+  assert.match(String(notices[1].body), /^隔离模式已从 baryc 删除：隔离群员 A 已移出本群/);
   assert.deepEqual(db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'members_session_mode%'").all(), []);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
   assert.equal((db.prepare('PRAGMA integrity_check').get() as any).integrity_check, 'ok');
@@ -928,7 +928,7 @@ test('withDeliveries: one query per table returns what the per-message lookups r
     const files: string[] = [];
     for (const name of ['one.txt', 'two.txt']) {
       const res = await fetch(`${app.url}/api/files?cluster=${cluster.id}`, {
-        method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-orrery-filename': name }, body: `file ${name}`,
+        method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-baryc-filename': name }, body: `file ${name}`,
       });
       files.push((await res.json()).id);
     }
@@ -1162,7 +1162,7 @@ test('v29 to v30: isolated members are moved out with the reason; history, other
     const notices = store.listMessages('live', 100).filter((m) => m.systemKind === 'mode_removed');
     assert.equal(notices.length, 1);
     assert.deepEqual([notices[0].from, notices[0].kind, notices[0].mentions], ['system', 'system', []]);
-    assert.match(notices[0].body, /^隔离模式已从 orrery 删除：隔离群员 IsoA、IsoB 已移出本群，不再收到消息（数据库升级 v30）。/);
+    assert.match(notices[0].body, /^隔离模式已从 baryc 删除：隔离群员 IsoA、IsoB 已移出本群，不再收到消息（数据库升级 v30）。/);
     const trashed = store.listMessages('trash', 100, undefined).filter((m) => m.systemKind === 'mode_removed');
     assert.equal(trashed.length, 1, 'a cluster in the recycle bin gets its notice too (seen on restore)');
     assert.match(trashed[0].body, /隔离群员 IsoT 已移出本群/);

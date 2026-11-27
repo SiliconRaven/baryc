@@ -34,9 +34,9 @@ export default function ({ hostApi, z }) {
   return (${body});
 }
 `);
-  writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify({ id, version: '1.0.0', name: `示例 ${id}`, hostApi: 1, hubEntry: 'hub/index.mjs',
+  writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify({ id, version: '1.0.0', name: `示例 ${id}`, hostApi: 1, hubEntry: 'hub/index.mjs',
     ...manifest }));
-  return { folder, manifest: join(folder, 'orrery-plugin.json'), entry: realpathSync.native(join(folder, 'hub', 'index.mjs')),
+  return { folder, manifest: join(folder, 'baryc-plugin.json'), entry: realpathSync.native(join(folder, 'hub', 'index.mjs')),
     marker: () => (existsSync(marker) ? readFileSync(marker, 'utf8').trim().split('\n') : []) };
 }
 
@@ -413,10 +413,10 @@ export default () => {
   return { migrations: JSON.parse(readFileSync(new URL('../steps.json', import.meta.url), 'utf8')) };
 };
 `);
-  writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify({ id, version: '1.0.0', hostApi: 1, hubEntry: 'hub/index.mjs' }));
+  writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify({ id, version: '1.0.0', hostApi: 1, hubEntry: 'hub/index.mjs' }));
   const prefix = `x_${id.replaceAll('-', '_')}_`;
   return {
-    manifest: join(folder, 'orrery-plugin.json'), entry: realpathSync.native(join(folder, 'hub', 'index.mjs')),
+    manifest: join(folder, 'baryc-plugin.json'), entry: realpathSync.native(join(folder, 'hub', 'index.mjs')),
     failing: () => writeFileSync(join(folder, 'steps.json'), JSON.stringify([`CREATE TABLE ${prefix}one (x)`, 'CREATE TABLE nonsense'])),
     fixed: () => writeFileSync(join(folder, 'steps.json'), JSON.stringify([`CREATE TABLE ${prefix}one (x)`, `CREATE TABLE ${prefix}two (x)`])),
     broken: (on: boolean) => { if (on) writeFileSync(join(folder, 'broken.flag'), ''); else rmSync(join(folder, 'broken.flag'), { force: true }); },
@@ -618,8 +618,8 @@ test('the web folder and the Hub entry are compared by their spelling on disk', 
   mkdirSync(join(folder, 'web'), { recursive: true });
   writeFileSync(join(folder, 'web', 'hub.js'), 'export default () => ({});');
   writeFileSync(join(folder, 'web', 'index.js'), 'export function register() { return {}; }');
-  writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify({ id: 'case', version: '1.0.0', hostApi: 1, hubEntry: 'web/hub.js', webEntry: 'WEB/index.js' }));
-  register(home, [join(folder, 'orrery-plugin.json')]);
+  writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify({ id: 'case', version: '1.0.0', hostApi: 1, hubEntry: 'web/hub.js', webEntry: 'WEB/index.js' }));
+  register(home, [join(folder, 'baryc-plugin.json')]);
   confirm(home, [{ id: 'case', entry: realpathSync.native(join(folder, 'web', 'hub.js')) }]);
   const app = await startTestHub({ dir });
   try {
@@ -736,7 +736,7 @@ test('the example plugin: its table, its routes, its member tool and its purge h
   const home = join(dir, 'home');
   const folder = join(dir, 'trusted-demo');
   cpSync(join(REPO_ROOT, 'examples', 'hub-plugins', 'trusted-demo'), folder, { recursive: true });
-  register(home, [join(folder, 'orrery-plugin.json')]);
+  register(home, [join(folder, 'baryc-plugin.json')]);
   confirm(home, [{ id: 'trusted-demo', entry: realpathSync.native(join(folder, 'hub', 'index.mjs')) }]);
   const app = await startTestHub({ dir });
   try {
@@ -746,7 +746,7 @@ test('the example plugin: its table, its routes, its member tool and its purge h
     assert.deepEqual((await app.api('POST', path, { body: '用户的便签' })).notes.map((n: { body: string }) => n.body), ['用户的便签']);
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     const mcp = async (method: string, params: Record<string, unknown> = {}) => ((await (await fetch(`${app.url}/mcp`, { method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, 'x-orrery-harness': 'mock', 'x-orrery-session': 's1' },
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, 'x-baryc-harness': 'mock', 'x-baryc-session': 's1' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })).json()) as { result: any }).result;
     assert.ok((await mcp('tools/list')).tools.some((t: { name: string }) => t.name === 'trusted_demo_note'));
     const called = await mcp('tools/call', { name: 'trusted_demo_note', arguments: { operationId: 'n1', body: '成员的便签' } });
@@ -817,8 +817,8 @@ test('page helpers: the purge notice, the card state and the confirm text', asyn
   assert.equal(state({ state: 'safe-mode', confirmed: true }), '安全模式：这次没有加载');
   assert.equal(state({ state: 'path-changed', confirmed: false }), '入口路径变了，需要重新确认');
   const text = cards.trustConfirmText({ name: 'Demo', trust: { entry: 'C:/p/hub.mjs' } });
-  assert.match(text.message, /和 orrery 本身拥有相同的权限/);
-  assert.match(text.message, /网页模块（如果有）和 orrery 的页面在同一页里运行/);
+  assert.match(text.message, /和 baryc 本身拥有相同的权限/);
+  assert.match(text.message, /网页模块（如果有）和 baryc 的页面在同一页里运行/);
   assert.match(text.message, /入口文件：C:\/p\/hub\.mjs/);
   assert.equal(text.danger, true);
 
@@ -835,11 +835,11 @@ test('page helpers: the purge notice, the card state and the confirm text', asyn
   assert.deepEqual(change(['a'], ['a', 'failed'], ['a', 'failed']), { stale: [], fresh: [] });
   assert.deepEqual(change(['a'], ['a'], ['a', 'failed']), { stale: [], fresh: [] });
   // Which Hub start the page compares with: the one its plugin list came from, also when the Hub restarted during the load.
-  assert.equal(slots.hubStartChanged('start-a', { app: 'orrery', pid: 7, instance: 'start-a' }), false, 'the same start');
-  assert.equal(slots.hubStartChanged('start-a', { app: 'orrery', pid: 7, instance: 'start-b' }), true, 'a restart, even with the same pid');
-  assert.equal(slots.hubStartChanged(null, { app: 'orrery', pid: 7, instance: 'start-b' }), false, 'nothing loaded to compare with');
+  assert.equal(slots.hubStartChanged('start-a', { app: 'baryc', pid: 7, instance: 'start-a' }), false, 'the same start');
+  assert.equal(slots.hubStartChanged('start-a', { app: 'baryc', pid: 7, instance: 'start-b' }), true, 'a restart, even with the same pid');
+  assert.equal(slots.hubStartChanged(null, { app: 'baryc', pid: 7, instance: 'start-b' }), false, 'nothing loaded to compare with');
   assert.equal(slots.hubStartChanged('start-a', { app: 'other', instance: 'start-b' }), false);
-  assert.equal(slots.hubStartChanged('start-a', { app: 'orrery', pid: 8 }), false, 'a Hub without starts to tell apart');
+  assert.equal(slots.hubStartChanged('start-a', { app: 'baryc', pid: 8 }), false, 'a Hub without starts to tell apart');
   assert.equal(slots.trustNoticeText([], []), '');
   const one = slots.trustNoticeText(['便签'], []);
   assert.match(one, /不再加载完全信任插件“便签”/);

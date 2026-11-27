@@ -1,7 +1,7 @@
 // Electron checks for the desktop shell (docs/desktop.md tests D and E). Run in desktop/: `npm run test:electron`.
 // The shell runs for real (shell.mjs, its windows, IPC, navigation rules), against a fake Hub page served here and
 // with a recording fake of the Win32 layer, so no real app window is touched. Part E also starts a real test Hub
-// through `--ensure` (temporary ORRERY_HOME / ORRERY_DB, a free port other than 4317) and two real shell processes.
+// through `--ensure` (temporary BARYC_HOME / BARYC_DB, a free port other than 4317) and two real shell processes.
 // Real app URL schemes (claude:, codex:, dsh:) are deliberately not navigated here: if a guard failed, the running
 // app would receive the link. An unregistered scheme takes the same path; test/desktop.test.ts covers the named ones.
 import { BrowserWindow, Menu, app, ipcMain, screen, shell } from 'electron';
@@ -19,7 +19,7 @@ import { checkTempDir } from './temp-dir.mjs';
 const DESKTOP = join(import.meta.dirname, '..');
 const tabsUrl = desktopPageUrl(TABS_PAGE, 'zh');
 const stripUrl = desktopPageUrl(STRIP_PAGE, 'zh');
-const dir = checkTempDir('orrery-desktop-electron-');   // deleted after this process exits (temp-dir.mjs)
+const dir = checkTempDir('baryc-desktop-electron-');   // deleted after this process exits (temp-dir.mjs)
 app.setPath('userData', join(dir, 'shell'));
 let failed = 0;
 // An exception in the main process (an IPC handler using a destroyed window, say) is a failure, not a dialog box.
@@ -48,20 +48,20 @@ app.on('window-all-closed', () => { /* keep running: the last check closes the s
 
 const PAGE = `<!doctype html><meta charset="utf-8"><title>fake hub</title>
 <a id="ext" href="https://example.com/" target="_blank">external</a>
-<a id="scheme" href="orrery-test-unregistered://x">scheme</a>
+<a id="scheme" href="baryc-test-unregistered://x">scheme</a>
 <script>
-  window.__probe = { orrery: typeof window.orrery, require: typeof require, process: typeof process, ipc: typeof window.ipcRenderer };
+  window.__probe = { baryc: typeof window.baryc, require: typeof require, process: typeof process, ipc: typeof window.ipcRenderer };
   window.__sse = [];
   new EventSource('/events').onmessage = (e) => window.__sse.push(e.data);
 </script>`;
 const EVIL_TABS = `<!doctype html><meta charset="utf-8"><title>not the tab bar</title><script>
-  window.__tried = typeof window.orrery;
-  if (window.orrery) { window.orrery.close('t1'); window.orrery.select('orrery'); window.orrery.add(10); window.orrery.retry(); window.orrery.layoutMenu(); }
+  window.__tried = typeof window.baryc;
+  if (window.baryc) { window.baryc.close('t1'); window.baryc.select('baryc'); window.baryc.add(10); window.baryc.retry(); window.baryc.layoutMenu(); }
   window.__done = true;
 </script>`;
 // The same page in the "+" panel's window, with the panel's preload: a pick and a close, both refused.
 const EVIL_STRIP = `<!doctype html><meta charset="utf-8"><title>not the panel</title><script>
-  if (window.orrery) { window.orrery.pick('deepseek'); window.orrery.close(); }
+  if (window.baryc) { window.baryc.pick('deepseek'); window.baryc.close(); }
   window.__done = true;
 </script>`;
 
@@ -79,7 +79,7 @@ function fakeHub(port = 0, other = '') {
       return;
     }
     if (url.pathname === '/redirect-out') { res.writeHead(302, { location: `${other}/` }); res.end(); return; }
-    if (url.pathname === '/redirect-scheme') { res.writeHead(302, { location: 'orrery-test-unregistered://y' }); res.end(); return; }
+    if (url.pathname === '/redirect-scheme') { res.writeHead(302, { location: 'baryc-test-unregistered://y' }); res.end(); return; }
     if (url.pathname === '/redirect-file') { res.writeHead(302, { location: 'file:///C:/Windows/win.ini' }); res.end(); return; }
     if (url.pathname.startsWith('/api/shutdown')) { res.writeHead(state.shutdownStatus, { 'content-type': 'application/json' }); res.end('{}'); return; }
     if (url.pathname === '/evil-tabs') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(EVIL_TABS); return; }
@@ -100,7 +100,7 @@ function fakeHub(port = 0, other = '') {
 
 const freePort = async () => { const s = await fakeHub(); await s.close(); return s.port === 4317 ? freePort() : s.port; };
 const js = (wc, code) => wc.executeJavaScript(code).catch((e) => `error: ${e.message}`);
-// Part E's real Hubs all get this API token (ORRERY_API_TOKEN); the fake Hub ignores it.
+// Part E's real Hubs all get this API token (BARYC_API_TOKEN); the fake Hub ignores it.
 const API_TOKEN = 'electron-check-token-0123456789abcdefghij';
 const auth = { authorization: `Bearer ${API_TOKEN}` };
 const health = async (port) => { try { return await (await fetch(`http://127.0.0.1:${port}/api/health`, { headers: auth })).json(); } catch { return null; } };
@@ -108,7 +108,7 @@ const shutdownHub = (port) => fetch(`http://127.0.0.1:${port}/api/shutdown`, { m
 
 /** The tab row is the window's title row: measured in the real window. */
 async function titleRow(h) {
-  console.log('\n[D] one top row: orrery mark, tabs, +, system caption buttons');
+  console.log('\n[D] one top row: baryc mark, tabs, +, system caption buttons');
   await until(async () => !h.tabs.isLoading() && (await js(h.tabs, "document.querySelectorAll('.tab').length")) > 0, 10_000);
   const info = await js(h.tabs, `(() => {
     const region = (el) => getComputedStyle(el).getPropertyValue('-webkit-app-region') || getComputedStyle(el).getPropertyValue('app-region');
@@ -125,7 +125,7 @@ async function titleRow(h) {
   check(info.top === 0 && info.bottom === BAR, `the row is ${BAR} DIP high at the very top`, JSON.stringify(info));
   check(info.bar === 'drag' && info.tab === 'no-drag' && info.add === 'no-drag', 'empty space drags the window; tabs and + are clickable');
   check(info.first.text === '' && info.first.img === 'data:image/png;base64,' && info.first.label === '协作页',
-    'the collaboration tab comes first: the orrery icon, no visible text, its name as the accessible name', JSON.stringify(info.first));
+    'the collaboration tab comes first: the baryc icon, no visible text, its name as the accessible name', JSON.stringify(info.first));
   check(info.overlay && info.right < info.width && Math.abs(info.right - (info.area.x + info.area.width)) <= 1,
     'the system caption buttons are on (window controls overlay) and the row ends where they begin', JSON.stringify(info.area));
   const outer = h.win.getBounds();
@@ -149,7 +149,7 @@ async function isolation(h, hub, other) {
   const ready = await until(async () => (await js(h.collab, 'window.__sse.length')) > 0, 10_000);
   check(ready && h.collab.getURL().startsWith(hub.origin), 'the Hub page loads and its SSE stream works', h.collab.getURL());
   const probe = await js(h.collab, 'window.__probe');
-  check(Object.values(probe).every((v) => v === 'undefined'), 'no window.orrery, require, process or ipcRenderer in the page', JSON.stringify(probe));
+  check(Object.values(probe).every((v) => v === 'undefined'), 'no window.baryc, require, process or ipcRenderer in the page', JSON.stringify(probe));
   await js(h.collab, "location.href = '/second'");
   check(await until(() => h.collab.getURL() === `${hub.origin}/second`), 'a same-origin navigation is allowed');
 
@@ -157,15 +157,15 @@ async function isolation(h, hub, other) {
   await until(() => !h.tabs.isLoading());
   const fake = h.ffiCalls;
   const before = { ...h.ipc };
-  await js(h.tabs, "window.orrery.select('orrery'); true");
+  await js(h.tabs, "window.baryc.select('baryc'); true");
   check(await until(() => h.ipc.accepted === before.accepted + 1), 'the tab bar page is accepted');
   h.dispatch({ type: 'add', candidate: h.candidates()[0] });
   check(h.state.tabs[0]?.binding, 'a (fake) window was picked into t1');
-  h.dispatch({ type: 'select', id: 'orrery' });
+  h.dispatch({ type: 'select', id: 'baryc' });
   const writes = fake.length;
   const tabsBefore = JSON.stringify(h.state.tabs);
-  await js(h.tabs, `window.orrery.select({ hwnd: 4096 }); window.orrery.select('t99'); window.orrery.close(4096); window.orrery.select('run:calc.exe');
-    window.orrery.close('orrery'); true`);
+  await js(h.tabs, `window.baryc.select({ hwnd: 4096 }); window.baryc.select('t99'); window.baryc.close(4096); window.baryc.select('run:calc.exe');
+    window.baryc.close('baryc'); true`);
   await sleep(400);
   check(fake.length === writes && JSON.stringify(h.state.tabs) === tabsBefore, 'forged handles, unknown ids and command names change nothing');
   const rejected = h.ipc.rejected;
@@ -179,7 +179,7 @@ async function isolation(h, hub, other) {
   check(h.ipc.rejected === rejected + 8 && h.state.tabs[0].binding && fake.length === writes,
     'a tab bar navigated to another page is refused, even with the preload present', `rejected ${h.ipc.rejected - rejected - 3}`);
   await h.tabs.loadURL(tabsUrl);
-  await js(h.tabs, "window.orrery.select('orrery'); true");
+  await js(h.tabs, "window.baryc.select('baryc'); true");
   check(await until(() => h.ipc.accepted > before.accepted + 1), 'back on the fixed page, the tab bar is accepted again');
   const r2 = h.ipc.rejected;
   await h.strips.loadURL(`${hub.origin}/evil-strip`);
@@ -194,7 +194,7 @@ async function isolation(h, hub, other) {
   const backHome = async () => {
     if (h.collab.getURL() !== home || (await js(h.collab, 'typeof window.__sse')) !== 'object') await h.collab.loadURL(home);
   };
-  const targets = ['https://example.com/', `${other.origin}/`, 'orrery-test-unregistered://x', 'file:///C:/Windows/win.ini', 'data:text/html,hi',
+  const targets = ['https://example.com/', `${other.origin}/`, 'baryc-test-unregistered://x', 'file:///C:/Windows/win.ini', 'data:text/html,hi',
     '/redirect-out', '/redirect-scheme', '/redirect-file'];
   for (const t of targets) {
     await backHome();
@@ -204,7 +204,7 @@ async function isolation(h, hub, other) {
     check(new URL(h.collab.getURL()).origin === hub.origin, `stays on the Hub origin: ${t}`, h.collab.getURL());
   }
   await backHome();
-  const opens = await js(h.collab, `[window.open('https://example.com/'), window.open('/'), window.open('orrery-test-unregistered://z'), window.open('')].map(String)`);
+  const opens = await js(h.collab, `[window.open('https://example.com/'), window.open('/'), window.open('baryc-test-unregistered://z'), window.open('')].map(String)`);
   check(JSON.stringify(opens) === JSON.stringify(['null', 'null', 'null', 'null']), 'window.open always gets no window', JSON.stringify(opens));
   await js(h.collab, "document.getElementById('ext').click(); document.getElementById('scheme').click(); true");
   await js(h.collab, `const f = document.createElement('iframe'); f.src = ${JSON.stringify(`${other.origin}/`)}; document.body.append(f); true`);
@@ -221,7 +221,7 @@ async function isolation(h, hub, other) {
 /** F5 / Ctrl+R (real key input events) reload the collaboration page only; the tab bar is never reloaded. */
 async function reloadKeys(h, hub) {
   console.log('\n[D] F5 and Ctrl+R reload the collaboration page (main process), never the tab bar');
-  h.dispatch({ type: 'select', id: 'orrery' });
+  h.dispatch({ type: 'select', id: 'baryc' });
   const url = desktopPageUrl(h.collab.getURL(), 'zh');
   let tabLoads = 0;
   h.tabs.on('did-finish-load', () => { tabLoads++; });
@@ -248,7 +248,7 @@ async function reloadKeys(h, hub) {
   await sleep(800);
   check(hub.state.pageLoads === n, 'with an app tab selected, the keys in the tab bar reload nothing', `${hub.state.pageLoads - n} load(s)`);
   check(tabLoads === 0, 'the tab bar page itself was never reloaded', `${tabLoads}`);
-  h.dispatch({ type: 'select', id: 'orrery' });
+  h.dispatch({ type: 'select', id: 'baryc' });
 }
 
 /**
@@ -257,9 +257,9 @@ async function reloadKeys(h, hub) {
  */
 async function clickAcrossRedraw(h) {
   console.log('\n[D] a click on a tab still selects it when the state is sent again between mouse-down and mouse-up');
-  h.dispatch({ type: 'select', id: 'orrery' });
+  h.dispatch({ type: 'select', id: 'baryc' });
   await js(h.tabs, `window.__states = 0; window.__downs = 0;
-    window.orrery.onState(() => { window.__states++; });
+    window.baryc.onState(() => { window.__states++; });
     document.addEventListener('mousedown', () => { window.__downs++; }, true); true`);
   await until(async () => (await js(h.tabs, 'window.__states')) > 0);
   const at = await js(h.tabs, `(() => {
@@ -297,7 +297,7 @@ async function plusStrip(h, ffi) {
   ffi.add(fakeWindow({ hwnd: 0xd, pid: 4200, exePath: 'C:\\Apps\\DeepSeek Harness\\DeepSeek Harness.exe', title: 'DeepSeek' }));
   await until(() => !h.strips.isLoading());
   const prefs = h.strips.getLastWebPreferences();
-  const probe = await js(h.strips, '({ require: typeof require, process: typeof process, api: Object.keys(window.orrery ?? {}).join() })');
+  const probe = await js(h.strips, '({ require: typeof require, process: typeof process, api: Object.keys(window.baryc ?? {}).join() })');
   check(prefs.sandbox === true && prefs.contextIsolation === true && prefs.nodeIntegration === false && prefs.webSecurity !== false
     && probe.require === 'undefined' && probe.process === 'undefined' && probe.api === 'onState,pick,close' && h.strips.getURL() === stripUrl,
   'the panel: its fixed local page, sandboxed, context isolation, no node; its preload exposes onState, pick and close only', JSON.stringify(probe));
@@ -311,7 +311,7 @@ async function plusStrip(h, ffi) {
   const sub = { sender: h.strips, senderFrame: { parent: h.strips.mainFrame, processId: h.strips.mainFrame.processId, routingId: -1, url: stripUrl } };
   const reject = [
     ['strip:pick', collabFrame, 'deepseek'], ['strip:close', collabFrame], ['tabs:add', collabFrame, 10],
-    ['strip:pick', bar, 'deepseek'], ['strip:close', bar], ['tabs:add', panel, 10], ['tabs:select', panel, 'orrery'], ['strip:pick', sub, 'deepseek'],
+    ['strip:pick', bar, 'deepseek'], ['strip:close', bar], ['tabs:add', panel, 10], ['tabs:select', panel, 'baryc'], ['strip:pick', sub, 'deepseek'],
     ['strip:pick', panel, 'calc'], ['strip:pick', panel, 'C:\\Windows\\System32\\calc.exe'], ['strip:pick', panel, 1], ['strip:pick', panel, { id: 'deepseek' }],
     ['strip:pick', panel], ['strip:pick', panel, 'deepseek', 'extra'], ['strip:close', panel, 'x'],
     ['tabs:add', bar], ['tabs:add', bar, 'claude'], ['tabs:add', bar, NaN], ['tabs:add', bar, { x: 10 }], ['tabs:add', bar, { x: 10, press: 0 }],
@@ -543,7 +543,7 @@ async function splitView(h) {
   check(h.ipc.rejected === before.rejected + reject.length && h.ipc.accepted === before.accepted && JSON.stringify(h.state) === stateBefore,
     'refused: the collaboration page, a subframe, a pane out of range or not an integer, divider values not finite, extra keys or arguments',
     `rejected ${h.ipc.rejected - before.rejected} of ${reject.length}`);
-  await js(h.tabs, 'window.orrery.activate(3); window.orrery.ratios({ x: Infinity, y: 0 }); true');
+  await js(h.tabs, 'window.baryc.activate(3); window.baryc.ratios({ x: Infinity, y: 0 }); true');
   check(await until(() => h.ipc.rejected === before.rejected + reject.length + 2), 'from the tab bar too: pane 3 in a single layout, an infinite position');
 
   // The layout menu: built in the main process; the popup is replaced by a recorder here, so nothing opens on screen.
@@ -551,7 +551,7 @@ async function splitView(h) {
   const realPopup = Menu.prototype.popup;
   Menu.prototype.popup = function popup(options) { popped.push(this); options?.callback?.(); };
   try {
-    await js(h.tabs, 'window.orrery.layoutMenu(); true');
+    await js(h.tabs, 'window.baryc.layoutMenu(); true');
     check(await until(() => popped.length === 1), 'the layout button opens the layout menu (main process)');
     const items = popped[0]?.items.map((i) => `${i.label}${i.checked ? '*' : ''}`).join(', ');
     check(items === '单栏*, 左右两栏, 四宫格', 'single, two columns, 2 × 2 grid; the current one checked', items);
@@ -564,12 +564,12 @@ async function splitView(h) {
 
   // The collaboration page sits in its pane; a click into it makes that pane active (seen in the main process).
   h.dispatch({ type: 'activate', pane: 0 });
-  h.dispatch({ type: 'select', id: 'orrery' });   // into the left pane, in place of t1
+  h.dispatch({ type: 'select', id: 'baryc' });   // into the left pane, in place of t1
   h.dispatch({ type: 'activate', pane: 1 });
   const view = h.win.contentView.children.find((v) => v.webContents === h.collab);
   const [cw] = h.win.getContentSize();
   const b = view?.getBounds();
-  check(h.state.panes[0] === 'orrery' && b && b.x === 0 && b.y === BAR && Math.abs(b.width - Math.round((cw - 6) / 2)) <= 1,
+  check(h.state.panes[0] === 'baryc' && b && b.x === 0 && b.y === BAR && Math.abs(b.width - Math.round((cw - 6) / 2)) <= 1,
     'the collaboration page fills the left pane only', JSON.stringify(b));
   h.collab.sendInputEvent({ type: 'mouseDown', x: 40, y: 40, button: 'left', clickCount: 1 });
   h.collab.sendInputEvent({ type: 'mouseUp', x: 40, y: 40, button: 'left', clickCount: 1 });
@@ -592,7 +592,7 @@ async function splitView(h) {
   move(target1, geo.y + 60);
   check(await until(() => Math.abs(h.state.ratios.x - ratioAt(target1)) < 0.002, 2000), 'the divider follows the drag', `x ${h.state.ratios.x.toFixed(3)} vs ${ratioAt(target1).toFixed(3)}`);
   // Mid-drag the main process sends the state again: unchanged (activation) and changed (another active pane, a notice).
-  const sent = await js(h.tabs, 'window.__states = 0; window.orrery.onState(() => { window.__states++; }); true');
+  const sent = await js(h.tabs, 'window.__states = 0; window.baryc.onState(() => { window.__states++; }); true');
   h.dispatch({ type: 'focus' });
   h.dispatch({ type: 'activate', pane: 1 });
   h.dispatch({ type: 'activate', pane: 0 });
@@ -679,7 +679,7 @@ async function secondInstance(h) {
 }
 
 async function webQuit(h, hub) {
-  console.log('\n[E] "退出 orrery" in the page (POST /api/shutdown → 202) puts windows back, then closes the shell');
+  console.log('\n[E] "退出 baryc" in the page (POST /api/shutdown → 202) puts windows back, then closes the shell');
   const placements = () => h.ffiCalls.filter((c) => c.fn === 'SetWindowPlacement').length;
   // A destroyed panel (whatever destroyed it) is never used: + does nothing and nothing throws.
   h.panel.destroy();
@@ -700,8 +700,8 @@ async function ensureAndSecondShell() {
   console.log('\n[E] --ensure: a real test Hub (temporary home and database, a free port) is started once and reused');
   const port = await freePort();
   const home = join(dir, 'home');
-  const env = { ...process.env, ORRERY_HOME: home, ORRERY_DB: join(dir, 'hub.db'), ORRERY_REGISTRY: join(dir, 'registry'),
-    ORRERY_PORT: String(port), ORRERY_API_TOKEN: API_TOKEN };
+  const env = { ...process.env, BARYC_HOME: home, BARYC_DB: join(dir, 'hub.db'), BARYC_REGISTRY: join(dir, 'registry'),
+    BARYC_PORT: String(port), BARYC_API_TOKEN: API_TOKEN };
   const a = await runEnsure({ env });
   const first = await health(port);
   const b = await runEnsure({ env });
@@ -715,7 +715,7 @@ async function ensureAndSecondShell() {
   console.log('\n[E] a second shell only brings the first to the front: no Hub, no FFI');
   const userData = join(dir, 'single');
   const portA = await freePort();
-  const envA = { ...env, ORRERY_HOME: join(dir, 'home-a'), ORRERY_DB: join(dir, 'a.db'), ORRERY_PORT: String(portA) };
+  const envA = { ...env, BARYC_HOME: join(dir, 'home-a'), BARYC_DB: join(dir, 'a.db'), BARYC_PORT: String(portA) };
   const shellA = spawn(process.execPath, [DESKTOP, `--user-data-dir=${userData}`], { env: envA, stdio: 'ignore' });
   let aExited = false;
   shellA.once('exit', () => { aExited = true; });
@@ -723,12 +723,12 @@ async function ensureAndSecondShell() {
   let portB = await freePort();
   while (portB === portA) portB = await freePort();
   const homeB = join(dir, 'home-b');
-  const shellB = spawn(process.execPath, [DESKTOP, `--user-data-dir=${userData}`], { env: { ...envA, ORRERY_HOME: homeB, ORRERY_PORT: String(portB) }, stdio: 'ignore' });
+  const shellB = spawn(process.execPath, [DESKTOP, `--user-data-dir=${userData}`], { env: { ...envA, BARYC_HOME: homeB, BARYC_PORT: String(portB) }, stdio: 'ignore' });
   let bCode = null;
   shellB.once('exit', (code) => { bCode = code ?? -1; });
   check(await until(() => bCode !== null, 15_000), 'the second shell exits by itself', `exit ${bCode}`);
   await sleep(500);
-  check(!existsSync(homeB) || readdirSync(homeB).length === 0, 'it never ran the launcher (its ORRERY_HOME stays empty)');
+  check(!existsSync(homeB) || readdirSync(homeB).length === 0, 'it never ran the launcher (its BARYC_HOME stays empty)');
   check(!(await health(portB)), 'and no Hub listens on its port');
   check(!aExited, 'the first shell is still running');
   shellA.kill();
@@ -738,7 +738,7 @@ async function ensureAndSecondShell() {
 }
 
 app.whenReady().then(async () => {   // not a top-level await: 'ready' waits for this module to finish evaluating
-  console.log(`orrery desktop Electron checks, Electron ${process.versions.electron}`);
+  console.log(`baryc desktop Electron checks, Electron ${process.versions.electron}`);
   const other = await fakeHub();
   let hub = await fakeHub(0, other.origin);
   const ffi = createFakeFfi([fakeWindow({ hwnd: 0xa })]);

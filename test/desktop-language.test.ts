@@ -64,7 +64,7 @@ test('desktop language: only a valid uiLang of the bound Hub page\'s main frame 
     `${hub}/?uiLang=fr`, `${hub}/?uiLang=`, `${hub}/#uiLang=en`]) {
     assert.equal(at(url), null, url);
   }
-  assert.equal(pageLanguageScript('en'), "window.dispatchEvent(new CustomEvent('orrery:desktop-language', { detail: 'en' })); true");
+  assert.equal(pageLanguageScript('en'), "window.dispatchEvent(new CustomEvent('baryc:desktop-language', { detail: 'en' })); true");
   for (const bad of ['fr', "en'); alert(1); ('", undefined]) assert.throws(() => pageLanguageScript(bad as any), /zh or en/);
 });
 
@@ -116,7 +116,7 @@ test('desktop language: the next manual refresh applies the current preference a
 test('desktop language: main-frame identity rejects foreign pages; the page\'s own uiLang may be either language', () => {
   const body = /const fromPage = \(event, wc, url\) => \{([\s\S]*?)\n  \};/.exec(shell)![1];
   const fromPage = new Function('desktopPageUrl', `return (event, wc, url) => {${body}}`)(desktopPageUrl);
-  const url = 'file:///orrery/desktop/ui/settings.html';
+  const url = 'file:///baryc/desktop/ui/settings.html';
   const mainFrame = { processId: 12, routingId: 34 };
   const wc = { isDestroyed: () => false, mainFrame };
   const frame = { ...mainFrame, parent: null, url: desktopPageUrl(url, 'en') };
@@ -124,7 +124,7 @@ test('desktop language: main-frame identity rejects foreign pages; the page\'s o
   assert.equal(fromPage({ sender: wc, senderFrame: { ...frame, url: desktopPageUrl(url, 'zh') } }, wc, url), true,
     'a call sent just before the page switched its own address is still that page');
   for (const senderFrame of [{ ...frame, parent: {} }, { ...frame, routingId: 99 }, { ...frame, url }, { ...frame, url: `${url}?uiLang=fr` },
-    { ...frame, url: 'file:///orrery/desktop/ui/strip.html?uiLang=en' }, { ...frame, url: 'http://127.0.0.1:45123/?uiLang=en' }]) {
+    { ...frame, url: 'file:///baryc/desktop/ui/strip.html?uiLang=en' }, { ...frame, url: 'http://127.0.0.1:45123/?uiLang=en' }]) {
     assert.equal(fromPage({ sender: wc, senderFrame }, wc, url), false, senderFrame.url);
   }
   assert.equal(fromPage({ sender: {}, senderFrame: frame }, wc, url), false);

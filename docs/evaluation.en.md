@@ -4,7 +4,7 @@ Language: [中文](evaluation.md) | **English**
 
 Run `npm run --silent bench:collaboration` (or `node scripts/bench-collaboration.ts`) with Node 24 (`--silent` keeps npm banner text out of JSON stdout).
 
-The script runs three fixed mock scenarios using separate temp directories, SQLite databases, and random loopback ports (never `4317`), reusing `test/helpers.ts` mock workers and manual turn barriers (`ORRERY_KEEP_TEST_TEMP=1` retains temp artifacts):
+The script runs three fixed mock scenarios using separate temp directories, SQLite databases, and random loopback ports (never `4317`), reusing `test/helpers.ts` mock workers and manual turn barriers (`BARYC_KEEP_TEST_TEMP=1` retains temp artifacts):
 
 | Scenario | Fixed Steps & Assertions |
 |---|---|

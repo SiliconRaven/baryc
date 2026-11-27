@@ -18,7 +18,7 @@ Background-wait adapters (ZCode, Qoder, WorkBuddy) additionally enforce **10 wai
 ## Precedence, Env Validation & Warnings
 
 - **Precedence**: **Saved UI settings (`settings` table) > Startup env vars > Defaults**.
-- **Startup env parsing (`intEnv`)**: `ORRERY_MAX_HOPS` and `ORRERY_MAX_TURNS_PER_CHAIN` **accept non-negative integers only (`0` is valid)**; passing `"unlimited"` or non-integers throws and aborts Hub startup. Unlimited mode can only be enabled at runtime through the UI dialog or `PATCH /api/settings` with `confirmUnlimited`.
+- **Startup env parsing (`intEnv`)**: `BARYC_MAX_HOPS` and `BARYC_MAX_TURNS_PER_CHAIN` **accept non-negative integers only (`0` is valid)**; passing `"unlimited"` or non-integers throws and aborts Hub startup. Unlimited mode can only be enabled at runtime through the UI dialog or `PATCH /api/settings` with `confirmUnlimited`.
 - `GET /api/settings` reads effective limits; `PATCH /api/settings` persists updates and broadcasts a `settings` event over `/api/stream`.
 - Setting either cap to unlimited displays the following explicit warnings (preserved verbatim in UI tests):
 

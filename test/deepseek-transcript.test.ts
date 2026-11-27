@@ -23,7 +23,7 @@ const user = (kind: string, text: string, more: Record<string, unknown> = {}) =>
 const frame = (...records: unknown[]) => zstdCompressSync(Buffer.from(records.map((r) => JSON.stringify(r) + '\n').join('')),
   { params: { [constants.ZSTD_c_checksumFlag]: 1 } });
 const envelope = (messageId: string) =>
-  `[orrery] cluster=Fixture group clusterId=group from=Sender messageId=${messageId} hop=0 to=all\nsynthetic delivered body`;
+  `[baryc] cluster=Fixture group clusterId=group from=Sender messageId=${messageId} hop=0 to=all\nsynthetic delivered body`;
 
 /** A synthetic conversation using the record shapes seen in DSH 0.2.1-rc.2 logs. */
 function conversation(batchId: string, foreignBatchId: string) {
@@ -35,9 +35,9 @@ function conversation(batchId: string, foreignBatchId: string) {
       { type: 'reasoning', text: 'synthetic reasoning' }, { type: 'text', text: 'synthetic answer' },
       { type: 'tool-call', id: 'call-1', name: 'run_code', arguments: '{"code":"fixture"}' }] }, stream: [] })),
     frame(rec('tool/call', { turn: 1, step: 1, callId: 'call-1', name: 'run_code', arguments: '{"code":"fixture"}' }),
-      rec('tool/ptc-dispatch-start', { name: 'mcp__custom-orrery__send_message', subCallId: 'sub-1', parentCallId: 'call-1',
+      rec('tool/ptc-dispatch-start', { name: 'mcp__custom-baryc__send_message', subCallId: 'sub-1', parentCallId: 'call-1',
         rootCallId: 'call-1', arguments: { body: 'synthetic post' } })),
-    frame(rec('tool/ptc-dispatch', { name: 'mcp__custom-orrery__send_message', subCallId: 'sub-1', parentCallId: 'call-1',
+    frame(rec('tool/ptc-dispatch', { name: 'mcp__custom-baryc__send_message', subCallId: 'sub-1', parentCallId: 'call-1',
       rootCallId: 'call-1', isError: false, content: [{ type: 'text', text: '{"messageId":"own-post","deliveredTo":[]}' }] })),
     frame(rec('tool/result', { turn: 1, step: 1, message: { id: 'r1', role: 'tool', toolCallId: 'call-1', isError: false,
       source: { kind: 'tool', callId: 'call-1' }, content: [{ type: 'text', text: 'synthetic run output' }] } }, { sourceEventSeqs: [4] }),
@@ -55,7 +55,7 @@ function conversation(batchId: string, foreignBatchId: string) {
 }
 
 async function fixture(t: TestContext) {
-  const dir = await mkdtemp(join(tmpdir(), 'orrery-dsh-transcript-'));
+  const dir = await mkdtemp(join(tmpdir(), 'baryc-dsh-transcript-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const dshHome = join(dir, 'dsh');
   const sessionDir = join(dshHome, 'sessions', PROJECT, SESSION);
@@ -78,8 +78,8 @@ test('a bound DSH session reads as a normalised conversation and pages across ap
   // Reasoning is a placeholder only: its text is never returned.
   assert.deepEqual([page.items[1]!.text, page.items[2]!.text], [undefined, 'synthetic answer']);
   assert.ok(!JSON.stringify(page).includes('synthetic reasoning'));
-  assert.deepEqual(page.items[4]!.source, { toolCallId: 'sub-1', toolServer: 'custom-orrery', toolName: 'send_message' });
-  assert.deepEqual(page.items[5]!.source, { toolCallId: 'sub-1', toolServer: 'custom-orrery', toolName: 'send_message', postMessageId: 'own-post' });
+  assert.deepEqual(page.items[4]!.source, { toolCallId: 'sub-1', toolServer: 'custom-baryc', toolName: 'send_message' });
+  assert.deepEqual(page.items[5]!.source, { toolCallId: 'sub-1', toolServer: 'custom-baryc', toolName: 'send_message', postMessageId: 'own-post' });
   assert.equal(page.items[6]!.text, 'synthetic run output');
   assert.deepEqual(page.items[7]!.source, { toolCallId: 'call-2', toolName: 'send_message' });
   // The request id is the only evidence offered; a record without one offers nothing, whatever its text.
@@ -170,15 +170,15 @@ test('the Hub links DSH deliveries only by its real delivery ids to this member 
   t.mock.restoreAll();
 
   assert.equal(page.status, 'ok');
-  const users = page.items.filter((i) => i.kind === 'user' || i.kind === 'orrery_delivery');
-  assert.deepEqual(users.map((i) => i.kind), ['orrery_delivery', 'user', 'user', 'user', 'user', 'user']);
+  const users = page.items.filter((i) => i.kind === 'user' || i.kind === 'baryc_delivery');
+  assert.deepEqual(users.map((i) => i.kind), ['baryc_delivery', 'user', 'user', 'user', 'user', 'user']);
   assert.deepEqual(users[0]!.parts?.map((p) => [p.messageId, p.from, p.body]), [['m1', 'sender', 'body of m1']]);
   // A typed copy of a real envelope stays user text: with DSH's own request id, with another member's delivery id,
   // or with no request id at all. So does the exact body of a real direct message to this member.
   assert.ok(users.slice(1, 4).every((i) => i.text === envelope('m1') && !i.parts));
   assert.equal(users[4]!.text, 'body of d1');
   assert.equal(users[5]!.text, 'typed by hand');
-  assert.deepEqual(page.items.filter((i) => i.kind === 'orrery_post').map((i) => i.messageId), ['own-post']);
+  assert.deepEqual(page.items.filter((i) => i.kind === 'baryc_post').map((i) => i.messageId), ['own-post']);
   assert.equal(page.items.filter((i) => i.kind === 'tool_result').length, 2, 'the subagent send_message result is not a post');
   assert.ok(page.items.every((i) => !i.source));
 

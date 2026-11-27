@@ -180,7 +180,7 @@ test('official updates activate the signed ZIP at restart and recover the previo
 
 const browser = findBrowser();
 test('the real settings page reviews a signed ZIP and loads its webpage after Hub restart',
-  { skip: !browser.path && process.env.ORRERY_REQUIRE_BROWSER !== '1' }, async () => {
+  { skip: !browser.path && process.env.BARYC_REQUIRE_BROWSER !== '1' }, async () => {
   assert.ok(browser.path);
   const { add, start, dir } = setup();
   add('2.0.0');

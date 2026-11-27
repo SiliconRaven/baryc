@@ -94,7 +94,7 @@ export function mountKeepingScroll(host, makeBox, content) {
 }
 
 /** localStorage key of the 全部对话 view: 'list' (default) or 'matrix'. */
-export const CONVERSATIONS_VIEW_KEY = 'orrery.conversationsView';
+export const CONVERSATIONS_VIEW_KEY = 'baryc.conversationsView';
 /** The stored view; anything else is the list. */
 export const viewFromStored = (value) => value === 'matrix' ? 'matrix' : 'list';
 /** Short words for a cell's status, so it never rests on colour alone. */

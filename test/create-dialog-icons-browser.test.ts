@@ -2,18 +2,18 @@
 // draw the sprite icons (ui.js icon), while each app's own logo is still drawn where it was. harnessForm once had a local
 // `icon` for the logo that hid the shared helper, so the back button showed the app's logo. A test Hub with mock members,
 // the real page in a headless installed browser (test/browser.ts). Skipped when no supported browser is installed,
-// unless ORRERY_REQUIRE_BROWSER=1.
+// unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { startTestHub, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const required = process.env.ORRERY_REQUIRE_BROWSER === '1';
+const required = process.env.BARYC_REQUIRE_BROWSER === '1';
 const skip = found.path === null && !required ? `no supported browser: ${found.reason}` : false;
 
 test('create dialog at 375 px: app icons, validation and the selected project', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const hub = await startTestHub();
   let browser: Browser | null = null;
   try {

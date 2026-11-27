@@ -1,12 +1,12 @@
 // ZCode owns this format (docs/adapters/zcode.md, "读对话原文"): <zcode home>/cli/db/db.sqlite, table message (one row
 // per user or assistant message, JSON in `data`) and table part (its parts in order: text, reasoning, tool, ...). Read
-// in place through the shared read-only reader. The Hub links orrery evidence after the read:
+// in place through the shared read-only reader. The Hub links baryc evidence after the read:
 // - a delivery: the wait command prints it into its output file and the member reads that file with Read. Only a Read
 //   result that is exactly that output (wait.mjs's first line, then the envelope, then the rearm tail naming this
 //   session's ticket) carries the envelope (or a direct message's body) as a candidate. Text the user types is a user
 //   message, never a tool result, so it is never a candidate;
 // - a post: a successful MCP send_message, its server and tool name as ZCode recorded them, and the messageId it returned.
-// Every returned text has orrery tickets masked (../shared/wait-ticket.ts); the evidence above is taken from the raw row.
+// Every returned text has baryc tickets masked (../shared/wait-ticket.ts); the evidence above is taken from the raw row.
 import { join } from 'node:path';
 import { emptyTranscriptPage, type TranscriptPage, type TranscriptRequest, type TranscriptSource } from '../../core/types.ts';
 import { bounded, readSqliteTranscript, type SqliteRow } from '../shared/sqlite-transcript.ts';
@@ -15,9 +15,9 @@ import { maskDrafts } from '../shared/wait-ticket.ts';
 
 const DB = join('cli', 'db', 'db.sqlite');
 const SESSION_RE = /^[A-Za-z0-9._-]{1,128}$/;
-/** The first line plugins/zcode-orrery/wait.mjs prints (STARTED, a test keeps them equal). */
-export const WAIT_STARTED = 'orrery：正在等群消息。如果这条命令被停止（不是正常结束），不要重新运行，也不要再处理之前已经处理过的消息。';
-const ENVELOPE = '[orrery] cluster=';
+/** The first line plugins/zcode-baryc/wait.mjs prints (STARTED, a test keeps them equal). */
+export const WAIT_STARTED = 'baryc：正在等群消息。如果这条命令被停止（不是正常结束），不要重新运行，也不要再处理之前已经处理过的消息。';
+const ENVELOPE = '[baryc] cluster=';
 
 type Json = Record<string, unknown>;
 const object = (value: unknown): Json | undefined =>
@@ -44,7 +44,7 @@ export function waitOutput(output: string, sessionId: string): Candidate | undef
     lines.push(numbered[2]!);
   }
   if (lines[0] !== WAIT_STARTED) return undefined;
-  const tail = lines.findIndex((line, i) => line === '----------' && lines[i + 1]?.startsWith('（orrery 等待命令）'));
+  const tail = lines.findIndex((line, i) => line === '----------' && lines[i + 1]?.startsWith('（baryc 等待命令）'));
   if (tail < 2) return undefined;
   // The rearm tail names the ticket of the session it was delivered to: z1.<session id>.<64 hex>.
   const ticket = new RegExp(`wait\\.mjs" z(?:1\\.|2\\.[0-9a-f-]{36}\\.)${sessionId.replaceAll('.', '\\.')}\\.[0-9a-f]{64} http://127\\.0\\.0\\.1:\\d+$`);
@@ -58,7 +58,7 @@ export function waitOutput(output: string, sessionId: string): Candidate | undef
 
 function postId(output: string | undefined): string | undefined {
   if (!output) return undefined;
-  // orrery answers with one JSON line, sometimes followed by an unread hint.
+  // baryc answers with one JSON line, sometimes followed by an unread hint.
   for (const text of [output, output.split('\n', 1)[0]!]) {
     try {
       const value = object(JSON.parse(text));

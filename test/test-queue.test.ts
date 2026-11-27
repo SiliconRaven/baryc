@@ -81,7 +81,7 @@ test('test queue: takes over an old broken lock but never a fresh one', async ()
   try {
     await assert.rejects(
       acquireTestQueue({ lockPath, cwd: 'C:\\work\\waiting', timeoutMs: 120, pollMs: 20 }),
-      { code: 'ORRERY_TEST_QUEUE_TIMEOUT' },
+      { code: 'BARYC_TEST_QUEUE_TIMEOUT' },
     );
     assert.equal(existsSync(lockPath), true, 'a half-written lock is given a grace period');
     const old = new Date(Date.now() - 60_000);
@@ -106,7 +106,7 @@ test('test queue: waiting times out with the holder details and leaves the live 
       }),
       (error: unknown) => {
         assert.ok(error instanceof Error);
-        assert.equal((error as NodeJS.ErrnoException).code, 'ORRERY_TEST_QUEUE_TIMEOUT');
+        assert.equal((error as NodeJS.ErrnoException).code, 'BARYC_TEST_QUEUE_TIMEOUT');
         assert.match(error.message, /pid \d+ in C:\\work\\busy/);
         assert.match(error.message, /No second test run was started/);
         return true;
@@ -132,11 +132,11 @@ test('test queue: release does not remove a lock another run now owns', async ()
 
 test('test queue: env switches, duration formatting and the wait line', () => {
   assert.equal(shouldQueue({}), true);
-  assert.equal(shouldQueue({ ORRERY_TEST_NO_QUEUE: '0' }), true);
-  assert.equal(shouldQueue({ ORRERY_TEST_NO_QUEUE: '1' }), false);
+  assert.equal(shouldQueue({ BARYC_TEST_NO_QUEUE: '0' }), true);
+  assert.equal(shouldQueue({ BARYC_TEST_NO_QUEUE: '1' }), false);
   assert.equal(queueTimeoutMs({}), 15 * 60 * 1000);
-  assert.equal(queueTimeoutMs({ ORRERY_TEST_QUEUE_TIMEOUT_MS: '2500' }), 2500);
-  assert.equal(queueTimeoutMs({ ORRERY_TEST_QUEUE_TIMEOUT_MS: 'nope' }), 15 * 60 * 1000);
+  assert.equal(queueTimeoutMs({ BARYC_TEST_QUEUE_TIMEOUT_MS: '2500' }), 2500);
+  assert.equal(queueTimeoutMs({ BARYC_TEST_QUEUE_TIMEOUT_MS: 'nope' }), 15 * 60 * 1000);
   assert.equal(formatDuration(5_000), '5s');
   assert.equal(formatDuration(65_000), '1m 05s');
   assert.equal(formatDuration(3_780_000), '1h 03m');

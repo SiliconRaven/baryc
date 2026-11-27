@@ -36,7 +36,7 @@ export const SW_RESTORE = 9;
 /** The only ShowWindow commands. */
 export const SW_ALLOWED = [SW_SHOWMINNOACTIVE, SW_RESTORE];
 
-/** SW_RESTORE activates the window: only when the user picked this window or tab, or restored the orrery window by hand. */
+/** SW_RESTORE activates the window: only when the user picked this window or tab, or restored the baryc window by hand. */
 export const RESTORE_TRIGGERS = Object.freeze(['add', 'choose', 'select', 'restore']);
 /** SetForegroundWindow: only when the user clicked this app's tab or just picked its window. */
 export const FOREGROUND_TRIGGERS = Object.freeze(['add', 'choose', 'select']);

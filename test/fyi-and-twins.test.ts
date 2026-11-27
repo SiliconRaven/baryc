@@ -14,9 +14,9 @@ async function mcpCall(app: Awaited<ReturnType<typeof startTestHub>>, session: s
     headers: {
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
-      'x-orrery-bridge': secret,
-      'x-orrery-session': session,
-      'x-orrery-harness': harness,
+      'x-baryc-bridge': secret,
+      'x-baryc-session': session,
+      'x-baryc-harness': harness,
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
   });
@@ -139,7 +139,7 @@ test('fyi + replyTo overrides fyi and wakes only the explicitly addressed active
     const toolsText = [
       readFileSync(join(REPO_ROOT, 'src/mcp/server.ts'), 'utf8'),
       readFileSync(join(REPO_ROOT, 'src/bridge/claude-bridge.ts'), 'utf8'),
-      readFileSync(join(REPO_ROOT, 'plugins/dsh-orrery/lib/index.js'), 'utf8'),
+      readFileSync(join(REPO_ROOT, 'plugins/dsh-baryc/lib/index.js'), 'utf8'),
     ];
     for (const src of toolsText) {
       assert.equal(src.includes('an answer that needs no follow-up'), false);

@@ -24,9 +24,9 @@ export function parseSummary(text: string): { tests: number | null; pass: number
   return { tests: number('tests'), pass: number('pass'), fail: number('fail'), skipped: number('skipped') };
 }
 
-const CONCURRENCY_ENV = 'ORRERY_TEST_CONCURRENCY';
+const CONCURRENCY_ENV = 'BARYC_TEST_CONCURRENCY';
 
-/** `--test-concurrency=N` when ORRERY_TEST_CONCURRENCY asks for it; unset or empty keeps node's default (CPUs − 1). */
+/** `--test-concurrency=N` when BARYC_TEST_CONCURRENCY asks for it; unset or empty keeps node's default (CPUs − 1). */
 export function concurrencyArgs(env: Record<string, string | undefined> = process.env): string[] {
   const raw = env[CONCURRENCY_ENV];
   if (raw === undefined || raw === '') return [];
@@ -34,10 +34,10 @@ export function concurrencyArgs(env: Record<string, string | undefined> = proces
   return [`--test-concurrency=${raw}`];
 }
 
-const TEST_TIMEOUT_ENV = 'ORRERY_TEST_TIMEOUT_MS';
+const TEST_TIMEOUT_ENV = 'BARYC_TEST_TIMEOUT_MS';
 
 /**
- * `--test-timeout=N` when ORRERY_TEST_TIMEOUT_MS asks for it (CI): a hung test becomes one named failure. Unset or
+ * `--test-timeout=N` when BARYC_TEST_TIMEOUT_MS asks for it (CI): a hung test becomes one named failure. Unset or
  * empty: no per-test limit. Not with --test-force-exit: on Windows it sometimes crashed a test file at exit with a
  * libuv assertion (UV_HANDLE_CLOSING in async.c), so a hung test that leaves handles open still keeps its file alive.
  */

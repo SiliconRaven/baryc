@@ -172,7 +172,7 @@ test('a stored filter and sort choice is restored per cluster, dropping what the
     JSON.stringify({ version: 1, quick: 'toString' }), JSON.stringify({ version: 1, quick: ['review'] }), '{"version":1,"quick":{"toString":null}}']) {
     assert.deepEqual(ui.storedTaskView(bad), defaults, String(bad));
   }
-  assert.equal(ui.taskViewStorageKey('c1'), 'orrery.workbench.taskView.c1');
+  assert.equal(ui.taskViewStorageKey('c1'), 'baryc.workbench.taskView.c1');
 });
 
 test('quick views keep only their tasks: in review for the user, awaiting approval, working', () => {

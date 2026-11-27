@@ -16,13 +16,13 @@ import { acquireTestQueue, isProcessAlive, TestQueueTimeoutError } from '../scri
  */
 export const POOL_SIZE = 4;
 /** Overrides the pool directory (for CI, or for the pool's own tests). */
-export const SLOTS_ENV = 'ORRERY_TEST_BROWSER_SLOTS';
+export const SLOTS_ENV = 'BARYC_TEST_BROWSER_SLOTS';
 /** Browser-level state kept between uses: the blank-password answer lives here. Everything else in a slot is deleted. */
 const KEPT = ['Local State'];
 
-/** Outside Git and outside any real browser profile; not named orrery-test-*, so the temp sweep leaves it alone. */
+/** Outside Git and outside any real browser profile; not named baryc-test-*, so the temp sweep leaves it alone. */
 export function poolRoot(env: Record<string, string | undefined> = process.env): string {
-  return env[SLOTS_ENV] || join(tmpdir(), 'orrery-browser-slots');
+  return env[SLOTS_ENV] || join(tmpdir(), 'baryc-browser-slots');
 }
 
 class SlotInUseError extends Error {}

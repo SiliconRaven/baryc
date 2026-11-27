@@ -51,7 +51,7 @@ export function sniffImage(head: Uint8Array): string | null {
  * separators, `..`, drive or UNC prefix, colon (so no alternate data stream), control or Windows-forbidden character.
  */
 export function outboxName(name: unknown): string {
-  const refuse = () => new Error(`attachment ${JSON.stringify(typeof name === 'string' ? name.slice(0, 200) : name)} must be the bare name of a file in the orrery outbox (no folders or paths)`);
+  const refuse = () => new Error(`attachment ${JSON.stringify(typeof name === 'string' ? name.slice(0, 200) : name)} must be the bare name of a file in the baryc outbox (no folders or paths)`);
   if (typeof name !== 'string' || /[\\/:]/.test(name)) throw refuse();
   let safe: string;
   try {
@@ -64,8 +64,8 @@ export function outboxName(name: unknown): string {
 }
 
 export interface FileStoreOptions {
-  dir: string;                 // where the bytes go: <ORRERY_HOME>/files
-  outbox: string;              // the outbox root, <ORRERY_HOME>/outbox: one folder per native member under it (created)
+  dir: string;                 // where the bytes go: <BARYC_HOME>/files
+  outbox: string;              // the outbox root, <BARYC_HOME>/outbox: one folder per native member under it (created)
   protectedFiles: string[];    // never attachable, under any name (hard link): secret, hub.json, the database and its journals
 }
 
@@ -150,7 +150,7 @@ export class FileStore {
    * Refused: an outbox root that is not the one recorded at start-up (replaced, or a link), a member folder that is a
    * link or does not resolve directly under that root, a missing file, a link or other reparse point, anything that
    * is not a regular file directly in the member folder, a file with more than one link (hard links: only real
-   * copies), more than MAX_FILE_BYTES, and orrery's own files under any name. The file is opened, then the open handle
+   * copies), more than MAX_FILE_BYTES, and baryc's own files under any name. The file is opened, then the open handle
    * must be the very file that was checked (volume and file number), so nothing swapped in between is read.
    * Nothing in the outbox is ever deleted or changed.
    */
@@ -160,18 +160,18 @@ export class FileStore {
     const folder = join(this.outbox, memberId);
     const rootNow = await lstat(this.outbox, { bigint: true }).catch(() => null);
     if (!this.root || !rootNow || rootNow.isSymbolicLink() || rootNow.dev !== this.root.dev || rootNow.ino !== this.root.ino) {
-      throw new Error('the orrery outbox folder was replaced or is a link; restart the Hub to use it');
+      throw new Error('the baryc outbox folder was replaced or is a link; restart the Hub to use it');
     }
     const folderNow = await lstat(folder, { bigint: true }).catch(() => null);
-    if (!folderNow || folderNow.isSymbolicLink() || !folderNow.isDirectory()) throw new Error(`your orrery outbox ${folder} is missing or is a link`);
+    if (!folderNow || folderNow.isSymbolicLink() || !folderNow.isDirectory()) throw new Error(`your baryc outbox ${folder} is missing or is a link`);
     const realFolder = await realpath(folder);
-    if (relative(this.root.real, realFolder) !== memberId) throw new Error(`your orrery outbox ${folder} does not resolve under the outbox root`);
+    if (relative(this.root.real, realFolder) !== memberId) throw new Error(`your baryc outbox ${folder} does not resolve under the outbox root`);
     const path = join(folder, safe);
     const checked = await lstat(path, { bigint: true }).catch(() => null);
-    if (!checked) throw new Error(`attachment ${safe} is not a file in your orrery outbox ${folder}`);
-    if (checked.isSymbolicLink()) throw new Error(`attachment ${safe} is a link; put a copy of the file itself in your orrery outbox`);
-    if (!checked.isFile()) throw new Error(`attachment ${safe} is not a file in your orrery outbox ${folder}`);
-    if (relative(realFolder, dirname(await realpath(path))) !== '') throw new Error(`attachment ${safe} does not resolve to a file directly in your orrery outbox`);
+    if (!checked) throw new Error(`attachment ${safe} is not a file in your baryc outbox ${folder}`);
+    if (checked.isSymbolicLink()) throw new Error(`attachment ${safe} is a link; put a copy of the file itself in your baryc outbox`);
+    if (!checked.isFile()) throw new Error(`attachment ${safe} is not a file in your baryc outbox ${folder}`);
+    if (relative(realFolder, dirname(await realpath(path))) !== '') throw new Error(`attachment ${safe} does not resolve to a file directly in your baryc outbox`);
     if (checked.size > BigInt(MAX_FILE_BYTES)) throw new Error(`attachment ${safe} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB`);
     const handle = await this.openStaged(path);
     try {
@@ -179,9 +179,9 @@ export class FileStore {
       if (!st.isFile() || st.dev !== checked.dev || st.ino !== checked.ino) throw new Error(`attachment ${safe} changed while it was being checked`);
       for (const f of this.protectedFiles) {
         const p = await stat(f, { bigint: true }).catch(() => null);
-        if (p && p.dev === st.dev && p.ino === st.ino && p.ino !== 0n) throw new Error(`attachment ${safe} is orrery's database or secret, which members may not attach`);
+        if (p && p.dev === st.dev && p.ino === st.ino && p.ino !== 0n) throw new Error(`attachment ${safe} is baryc's database or secret, which members may not attach`);
       }
-      if (st.nlink !== 1n) throw new Error(`attachment ${safe} has more than one link (a hard link); put a real copy in your orrery outbox`);
+      if (st.nlink !== 1n) throw new Error(`attachment ${safe} has more than one link (a hard link); put a real copy in your baryc outbox`);
       if (st.size > BigInt(MAX_FILE_BYTES)) throw new Error(`attachment ${safe} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB`);
       // shortcut: the same handle identity does not prove the content did not change during the copy; accepted, the
       // member writing its own outbox is the sender (docs/files.md).

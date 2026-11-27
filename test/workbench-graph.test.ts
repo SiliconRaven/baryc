@@ -223,7 +223,7 @@ test('mergeGraphPositions keeps manual positions intact and shifts colliding new
 });
 
 test('hideClosed storage parsing and filterGraphTasks keep closed predecessors of open tasks', () => {
-  assert.equal(graph.graphHideClosedStorageKey('c1'), 'orrery.workbench.graphHideClosed.c1');
+  assert.equal(graph.graphHideClosedStorageKey('c1'), 'baryc.workbench.graphHideClosed.c1');
   assert.equal(graph.parseGraphHideClosed(null), false);
   assert.equal(graph.parseGraphHideClosed('0'), false);
   assert.equal(graph.parseGraphHideClosed('1'), true);

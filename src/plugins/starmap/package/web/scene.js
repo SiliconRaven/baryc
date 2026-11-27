@@ -1,6 +1,6 @@
 // The star map's sky (docs/starmap.md「星空里的东西」「3. 网页模块」): galaxies (groups), star systems (clusters) with
 // their star (the Hub) and planets (members), satellites (notices waiting for the user), the black hole (recycle bin),
-// the cluster list, three themes and an FPS readout. Ported from mockups/orrery-theme-3d.html, with its render rule:
+// the cluster list, three themes and an FPS readout. Ported from mockups/baryc-theme-3d.html, with its render rule:
 // a frame is drawn only when something changed or moves (requestRender), never in a free-running loop.
 // Data comes only from the existing APIs and the page's event stream (ctx.onEvent); the only thing kept is this
 // browser's theme and its 知道了 record (localStorage). Every text from the Hub goes in as text (h(), textContent).
@@ -225,7 +225,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
     onclick: () => ctx.actions.openTrash() }, icon('trash')) : null;
   const settingsBtn = hasActions ? h('button', { type: 'button', class: 'sm-tb', title: lt('设置'), 'aria-label': lt('设置'),
     onclick: () => ctx.actions.openSettings() }, icon('gear')) : null;
-  const quitBtn = hasActions ? h('button', { type: 'button', class: 'sm-tb sm-tb-danger', title: lt('退出 orrery'), 'aria-label': lt('退出 orrery'),
+  const quitBtn = hasActions ? h('button', { type: 'button', class: 'sm-tb sm-tb-danger', title: lt('退出 baryc'), 'aria-label': lt('退出 baryc'),
     onclick: () => ctx.actions.requestQuit() }, icon('ban')) : null;
   const tools = h('div', { class: 'sm-tools', role: 'toolbar', 'aria-label': lt('视图') },
     finderBtn,
@@ -768,7 +768,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
   let ORR = null;   // { system, root, plane, own, labels }
   let planets = [], P = {}, FR = [], sats = [];
   const holderOf = (target) => (target === null ? sunState : P[target]);
-  function buildOrrery(cid) {
+  function buildBaryc(cid) {
     const entry = SYS.get(cid);
     if (!entry) return;
     const { system, pos3 } = entry;
@@ -824,7 +824,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
     rebuildSats();
     try { renderer.compile(scene, camera); } catch { /* compiling early only avoids a hitch */ }
   }
-  function disposeOrrery() {
+  function disposeBaryc() {
     if (!ORR) return;
     for (const s of sats) { angles.set(`sat:${s.key}`, s.ang); removeSat(s); }
     sats = [];
@@ -1366,7 +1366,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
     const deeper = LEVEL_DEPTH[next.level] > LEVEL_DEPTH[prev.level];
     view = next;
     if (next.level !== 'universe') miniGroup = next.group;   // going up, the systems fade out where they were
-    if (next.level === 'system') { disposeOrrery(); buildOrrery(next.cid); }
+    if (next.level === 'system') { disposeBaryc(); buildBaryc(next.cid); }
     refreshOverview();
     updateChrome();
     const steps = Math.abs(LEVEL_DEPTH[next.level] - LEVEL_DEPTH[prev.level]) || 1;
@@ -1374,7 +1374,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
       deeper,
       toF: { universe: +(next.level === 'universe'), galaxy: +(next.level === 'galaxy'), system: +(next.level === 'system') },
       gal: galTargets(next),
-      done: () => { if (view.level !== 'system') disposeOrrery(); refreshOverview(); after?.(); },
+      done: () => { if (view.level !== 'system') disposeBaryc(); refreshOverview(); after?.(); },
     });
   }
   /** Up one level: a star system goes to its galaxy, a galaxy to the universe. False at the top. */
@@ -1400,8 +1400,8 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
     camera.lookAt(pose.target);
     applyLimits();
     controls.update();
-    disposeOrrery();
-    if (next.level === 'system') buildOrrery(next.cid);
+    disposeBaryc();
+    if (next.level === 'system') buildBaryc(next.cid);
     refreshOverview();
     updateChrome();
   }
@@ -1566,7 +1566,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
       for (const hl of mi.halos) hl.material.opacity = fg * (T.work.base * 1.5 + T.work.amp * breath(4.5));
     }
     if (updateBlackHole(dt, still)) busy = true;
-    if (ORR) updateOrrery(dt, still);
+    if (ORR) updateBaryc(dt, still);
     updateLabels();
     placeCard(); placeTip();
     return busy;
@@ -1587,7 +1587,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
     return BH.boost > 0;
   }
   const _sunW = new V3();
-  function updateOrrery(dt, still) {
+  function updateBaryc(dt, still) {
     const bs = bodyScale();
     for (const p of planets) {
       const off = p.pl.status === 'offline';
@@ -2171,7 +2171,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
   function rebuild({ relayout = false, galaxies = relayout } = {}) {
     setHover(null);
     hideCard(); hideTip(); closeNcard();
-    disposeOrrery();
+    disposeBaryc();
     if (relayout) {
       layout = layoutSky(model.galaxies);
       BH.g.position.set(...layout.blackHole);
@@ -2188,7 +2188,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
     if (next.level === 'galaxy' && !GALS.has(next.group)) next = { level: 'universe', group: null, cid: null };
     if (relayout || !sameView(next, view)) jumpTo(next);
     else {
-      if (view.level === 'system') buildOrrery(view.cid);
+      if (view.level === 'system') buildBaryc(view.cid);
       refreshOverview();
       updateChrome();
     }
@@ -2389,7 +2389,7 @@ export async function createScene({ THREE, OrbitControls, el, ctx, windowsModule
       try { stopPluginUi?.(); } catch { /* ignore */ }
       stopLanguage();
       try { windows?.closeAll(); } catch (error) { console.warn('star map windows: closeAll failed', error); }
-      disposeOrrery();
+      disposeBaryc();
       for (const gx of GAL_LIST) disposeTree(gx.grp);
       for (const e of SYS.values()) disposeTree(e.group);
       for (const n of NEBULAE) disposeTree(n);

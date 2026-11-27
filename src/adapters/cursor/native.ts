@@ -1,5 +1,5 @@
 // Native Cursor: the member is an agent conversation the user sees in the Cursor desktop app (docs/adapters/cursor.md).
-// The user's orrery plugin (plugins/cursor-orrery) runs three hooks in every conversation: stop reports the end of a
+// The user's baryc plugin (plugins/cursor-baryc) runs three hooks in every conversation: stop reports the end of a
 // turn and then parks at the Hub (src/mcp/hook-park.ts) until a batch comes, which it returns as followup_message;
 // Cursor submits that as the next user message. beforeSubmitPrompt reports the start of every turn, with the batch's
 // 8-hex hand-over id when the prompt's first line carries one: only that confirms Cursor submitted the batch (it
@@ -48,9 +48,9 @@ export function createCursorNativeAdapter(opts: {
   cursorRunning?: () => Promise<boolean | null>;
   times?: Partial<typeof TIMES>;
 } = {}): NativeAdapter & { turnHooks: TurnHookHarness } {
-  // ORRERY_CURSOR_HOME / ORRERY_CURSOR_DATA: orrery's own overrides of where it reads Cursor's files (tests).
-  const cursorHome = resolve(opts.cursorHome ?? (process.env.ORRERY_CURSOR_HOME || join(homedir(), '.cursor')));
-  const cursorData = resolve(opts.cursorData ?? (process.env.ORRERY_CURSOR_DATA || defaultCursorData(process.env.APPDATA, homedir())));
+  // BARYC_CURSOR_HOME / BARYC_CURSOR_DATA: baryc's own overrides of where it reads Cursor's files (tests).
+  const cursorHome = resolve(opts.cursorHome ?? (process.env.BARYC_CURSOR_HOME || join(homedir(), '.cursor')));
+  const cursorData = resolve(opts.cursorData ?? (process.env.BARYC_CURSOR_DATA || defaultCursorData(process.env.APPDATA, homedir())));
   const store = createCursorStore(cursorHome, cursorData);
   const t = { ...TIMES, ...opts.times };
   const app = appRunningCache(opts.cursorRunning ?? (() => appProcessRunning(CURSOR_APP)));

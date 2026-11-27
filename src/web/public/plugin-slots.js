@@ -581,7 +581,7 @@ export function trustedChange({ trusted = [], tried = [] }, now, isOff = isRelea
  * list the page compared last, from GET /api/plugins when the page loaded. A restart during the page's load is a
  * change too, because the list the page loaded came from the earlier start.
  */
-export const hubStartChanged = (seen, health) => health?.app === 'orrery' && typeof health.instance === 'string' && seen !== null && health.instance !== seen;
+export const hubStartChanged = (seen, health) => health?.app === 'baryc' && typeof health.instance === 'string' && seen !== null && health.instance !== seen;
 
 /** The notice's text: what was detached (by name) and what a reload would load; '' when neither. */
 export function trustNoticeText(detachedNames, freshNames) {

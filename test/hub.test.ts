@@ -54,7 +54,7 @@ test('4: @A reaches only A; B is told of and reads only what concerns it, or the
     assert.deepEqual(hello.mentions, [a.id]);
     await waitFor(() => app.settled(cluster.id), 'A done');
     assert.deepEqual((await app.messages(cluster.id))[0].deliveries.map((d) => d.memberId), [a.id]);
-    assert.match(envelopes[0].raw, /^\[orrery\] cluster=c clusterId=\S+ from=user messageId=\S+ hop=0 to=@A\n@A 你好\n\n-{10}\n（你是群员 A。/);
+    assert.match(envelopes[0].raw, /^\[baryc\] cluster=c clusterId=\S+ from=user messageId=\S+ hop=0 to=@A\n@A 你好\n\n-{10}\n（你是群员 A。/);
     assert.doesNotMatch(envelopes[0].raw, /群里还有未读/);
     await app.api('POST', `/api/clusters/${cluster.id}/messages`, { body: 'a note for everyone' });   // no @: delivered to nobody
 

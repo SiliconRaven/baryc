@@ -24,7 +24,7 @@ export function fakeCursorAdapter(sessionIds: string[]) {
 function parkOnce(url: string, secret: string, session: string) {
   let req!: ReturnType<typeof request>;
   const done = new Promise<{ deliveryId: string; text: string } | null>((ok) => {
-    req = request(`${url}/bridge/cursor-park?session=${session}&since=${Date.now()}`, { headers: { 'x-orrery-bridge': secret } }, (res) => {
+    req = request(`${url}/bridge/cursor-park?session=${session}&since=${Date.now()}`, { headers: { 'x-baryc-bridge': secret } }, (res) => {
       let buf = '';
       res.setEncoding('utf8');
       res.on('data', (c) => {
@@ -43,7 +43,7 @@ function parkOnce(url: string, secret: string, session: string) {
 
 const post = (url: string, secret: string, path: string, body: unknown, headers: Record<string, string> = {}) => fetch(url + path, {
   method: 'POST', body: JSON.stringify(body),
-  headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, ...headers },
+  headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, ...headers },
 }).then((r) => r.json());
 
 /** Runs the fake Cursor conversation `session` against the Hub in `home`; it answers pings to `answerTo`. */
@@ -65,7 +65,7 @@ export function fakeCursor(app: { url: string; home: string }, session: string, 
       const ping = /\bping (\S+)/.exec(batch.text);
       if (ping) {
         await post(app.url, secret, '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'send_message', arguments: { body: `@${answerTo} ping ${ping[1]}` } } },
-          { 'x-orrery-session': session, 'x-orrery-harness': 'cursor' });
+          { 'x-baryc-session': session, 'x-baryc-harness': 'cursor' });
       }
       await post(app.url, secret, '/bridge/cursor-turn', { sessionId: session, event: 'end', generationId, status: 'completed' });
     }

@@ -222,7 +222,7 @@ test('batch: a native direct message is never batched, and a batch stops before 
     hub.sendFromUser(cluster.id, '@A env 3');
     hub.setPaused(false);
     await waitFor(() => deliveriesOf(store, cluster.id).every((d) => d.state === 'done'), 'all done');
-    const runs = native.delivered.map((d) => (d.text.startsWith('[orrery]') ? parseEnvelopes(d.text).map((e) => e.body) : d.text));
+    const runs = native.delivered.map((d) => (d.text.startsWith('[baryc]') ? parseEnvelopes(d.text).map((e) => e.body) : d.text));
     assert.deepEqual(runs, ['direct 1', ['@A env 1'], 'direct 2', ['@A env 2', '@A env 3']]);
   } finally {
     await hub.close();
@@ -346,7 +346,7 @@ test('read state: a done delivery is read; the messages API and the SSE stream c
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     for (const id of ['a', 'b']) {
       const client = new Client({ name: 'read-state-test', version: '0' });
-      await client.connect(new StreamableHTTPClientTransport(new URL(app.url + '/mcp'), { requestInit: { headers: { 'x-orrery-bridge': secret, 'x-orrery-session': id } } }));
+      await client.connect(new StreamableHTTPClientTransport(new URL(app.url + '/mcp'), { requestInit: { headers: { 'x-baryc-bridge': secret, 'x-baryc-session': id } } }));
       clients.push(client);
     }
     const read = async (client: Client, args = {}) =>
@@ -385,10 +385,10 @@ test('envelope: a single message keeps the one-message format', async () => {
     const { cluster, members: [a] } = await app.cluster('c', ['A']);
     const m = await app.api('POST', `/api/clusters/${cluster.id}/messages`, { body: '@A hi' });
     await waitFor(() => app.settled(cluster.id), 'done');
-    assert.equal(inputs[0], `[orrery] cluster=c clusterId=${cluster.id} from=user messageId=${m.id} hop=0 to=@A\n@A hi\n\n----------\n`
+    assert.equal(inputs[0], `[baryc] cluster=c clusterId=${cluster.id} from=user messageId=${m.id} hop=0 to=@A\n@A hi\n\n----------\n`
       + `（你是群员 A。有 ack_messages 工具时，看到消息用 ack_messages 确认（👍 即收到），不要为确认单独发言；只有提问、交结果、报阻塞或请别人做事时才用 send_message；任务结果和证据写进 task_action submit 的 summary，Hub 会通知验收人，不用另外 @；需要改派或流程卡住时才 @ 协调员；回答别人问你的问题不要带 fyi；只是知会、不需要对方行动的发言带 fyi=true（对方只留未读，不被唤醒）；要让某人收到，正文里写 @名字，回复这条请带 replyTo=${m.id}。`
-      + `不 @ 人的发言只留在群聊记录里。要发文件：先用你自己的工具把文件复制进你的 orrery 发件箱 ${join(app.home, 'outbox', a.id)}，再在 send_message 的 attachments 里写文件名（Hub 只复制，不会删掉发件箱里的文件）。`
-      + `这个群的 clusterId 是 ${cluster.id}；调用 orrery 工具时可带 clusterId 指定群。）`);
+      + `不 @ 人的发言只留在群聊记录里。要发文件：先用你自己的工具把文件复制进你的 baryc 发件箱 ${join(app.home, 'outbox', a.id)}，再在 send_message 的 attachments 里写文件名（Hub 只复制，不会删掉发件箱里的文件）。`
+      + `这个群的 clusterId 是 ${cluster.id}；调用 baryc 工具时可带 clusterId 指定群。）`);
   } finally {
     await app.close();
   }

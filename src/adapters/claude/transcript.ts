@@ -1,4 +1,4 @@
-// Claude owns this on-disk format. Hub resolves any Orrery attribution after reading the bound session.
+// Claude owns this on-disk format. Hub resolves any Baryc attribution after reading the bound session.
 import { createHash } from 'node:crypto';
 import { emptyTranscriptPage, truncateTranscriptText, type TranscriptItem, type TranscriptPage, type TranscriptRequest, type TranscriptSource } from '../../core/types.ts';
 import { inspectTranscriptPrefix, readTranscriptPage, type TranscriptDraft } from '../shared/transcript.ts';
@@ -51,9 +51,9 @@ function textBlocks(content: unknown): string | undefined {
 
 function prompt(content: unknown, origin: JsonObject | undefined, isSystem: boolean, name?: string): TranscriptDraft {
   const text = textBlocks(content);
-  if (origin?.kind === 'peer' && origin.from === 'orrery') {
+  if (origin?.kind === 'peer' && origin.from === 'baryc') {
     // The native inbox may wrap the bridge body. Unwrap exactly one outer level based on the structured origin.
-    return { kind: 'user', source: { orrery: true }, ...(text === undefined ? {} : truncateTranscriptText(unwrapPeerPrompt(text))) };
+    return { kind: 'user', source: { baryc: true }, ...(text === undefined ? {} : truncateTranscriptText(unwrapPeerPrompt(text))) };
   }
   return {
     kind: isSystem ? 'system' : 'user',
@@ -73,7 +73,7 @@ function postId(content: unknown): string | undefined {
   const first = Array.isArray(content) ? textBlocks(content.slice(0, 1)) : textBlocks(content);
   if (!first || first.length > 64 * 1024) return undefined;
   try {
-    // Orrery replies with one JSON text block followed by an optional unread hint.
+    // Baryc replies with one JSON text block followed by an optional unread hint.
     const value = object(JSON.parse(first));
     if (value && Array.isArray(value.deliveredTo) && value.deliveredTo.every((name) => typeof name === 'string')) return label(value.messageId);
   } catch { /* regular tool output */ }

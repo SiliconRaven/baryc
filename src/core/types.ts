@@ -87,7 +87,7 @@ export interface Member {
   /** Increments when this member is rebound to another native conversation. */
   bindingGen?: number;
   cwd: string;
-  origin: 'attached' | 'created';  // 接入已有对话，还是由 orrery 新建
+  origin: 'attached' | 'created';  // 接入已有对话，还是由 baryc 新建
   status: MemberStatus;
   deliveryDisabled?: 'secondary';
   removedAt: string | null; // null: active; timestamp: historical membership only
@@ -376,12 +376,12 @@ export interface NativeAdapter {
   readonly localSessions?: true;
   /** Set by a harness on the background-wait route: the Hub then serves its /bridge/<harness>-wait and -ack. */
   readonly wait?: WaitHarness;
-  /** Set by a harness whose app runs orrery's hooks at each turn's start and end: the Hub serves /bridge/<harness>-park and -turn. */
+  /** Set by a harness whose app runs baryc's hooks at each turn's start and end: the Hub serves /bridge/<harness>-park and -turn. */
   readonly turnHooks?: TurnHookHarness;
   close?(): Promise<void>;
 }
 
-/** A harness whose app runs orrery's hooks at the start and end of every turn (Cursor, docs/adapters/cursor.md). */
+/** A harness whose app runs baryc's hooks at the start and end of every turn (Cursor, docs/adapters/cursor.md). */
 export interface TurnHookHarness {
   /** The member's `harness`; also names the routes /bridge/<harness>-park and /bridge/<harness>-turn. */
   readonly harness: string;
@@ -430,8 +430,8 @@ export const ZCODE_WAIT: WaitHarness = { harness: 'zcode', appProcess: 'ZCode.ex
 export const QODER_WAIT = { harness: 'qoder', appProcess: 'Qoder.exe', ancestorProcess: 'Qoder.exe', metaKey: 'com.qoder/turnContext' } satisfies WaitHarness;
 
 /**
- * WorkBuddy's stdio MCP bridge (plugins/workbuddy-orrery/bridge.mjs) takes the id from CODEBUDDY_SESSION_ID or else its
- * WorkBuddy.exe parent's --session-id and sends it as x-orrery-session, so there is no `_meta` key. The conversation's CLI
+ * WorkBuddy's stdio MCP bridge (plugins/workbuddy-baryc/bridge.mjs) takes the id from CODEBUDDY_SESSION_ID or else its
+ * WorkBuddy.exe parent's --session-id and sends it as x-baryc-session, so there is no `_meta` key. The conversation's CLI
  * process is a WorkBuddy.exe, like the app itself: waiting leaves with the first WorkBuddy.exe above its shell.
  */
 export const WORKBUDDY_WAIT: WaitHarness = { harness: 'workbuddy', appProcess: 'WorkBuddy.exe', ancestorProcess: 'WorkBuddy.exe' };

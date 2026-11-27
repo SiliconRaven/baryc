@@ -1,5 +1,5 @@
 // Native Antigravity: the member is a conversation the user sees in the Antigravity 2.0 desktop app. The Hub delivers
-// into it through the orrery sidecar the user installed and enabled in Antigravity (plugins/antigravity-orrery): the
+// into it through the baryc sidecar the user installed and enabled in Antigravity (plugins/antigravity-baryc): the
 // sidecar runs inside the app, holds the harness's shared bridge stream and hands each delivery to the official
 // `agentapi send-message`. So online = that stream is connected (the app is running with the sidecar enabled); the
 // Hub never runs any Antigravity program itself. Conversations are listed read-only from the app's summaries database

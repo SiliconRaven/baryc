@@ -3,14 +3,14 @@
 // box, is what the pointer finds at its centre (not clipped by an overflow, not covered by the next avatar), and does not
 // touch the app badge. A test Hub with mock members registered as Claude (so their avatar is the app icon with a badge),
 // the real page in a headless installed browser (test/browser.ts). Skipped when no supported browser is installed,
-// unless ORRERY_REQUIRE_BROWSER=1.
+// unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { fixtureNativeMock, startTestHub, tempDir, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const required = process.env.ORRERY_REQUIRE_BROWSER === '1';
+const required = process.env.BARYC_REQUIRE_BROWSER === '1';
 const skip = found.path === null && !required ? `no supported browser: ${found.reason}` : false;
 
 // The header's toggle lets clicks through its children (pointer-events: none), so the check turns hit testing back on.
@@ -28,7 +28,7 @@ const CHECK = `((scope) => { const s = document.head.appendChild(Object.assign(d
 })`;
 
 test('presence dot: inside its orbit, visible and clear of the app badge, in the header stack and the member list', { skip, timeout: 180_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const dir = tempDir();
   const hub = await startTestHub({ dir, nativeAdapters: { mock: fixtureNativeMock(dir), claude: { ...fixtureNativeMock(dir), harness: 'claude' } } });
   let browser: Browser | null = null;
@@ -42,8 +42,8 @@ test('presence dot: inside its orbit, visible and clear of the app badge, in the
     const item = `[...document.querySelectorAll('#cluster-list .cluster-item')].find((b) => b.querySelector('.name')?.textContent === 'orbit')`;
     for (const width of [1440, 375]) {
       await page.send('Emulation.setDeviceMetricsOverride', { width, height: width < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: false });
-      for (const theme of ['light', 'dark', 'orrery']) {
-        await page.evaluate(`localStorage.setItem('orrery.theme', '${theme}'); localStorage.setItem('orrery.panelOpen', '0'); location.reload(); true`);
+      for (const theme of ['light', 'dark', 'baryc']) {
+        await page.evaluate(`localStorage.setItem('baryc.theme', '${theme}'); localStorage.setItem('baryc.panelOpen', '0'); location.reload(); true`);
         await new Promise((r) => setTimeout(r, 300));
         await page.waitFor(`document.readyState === 'complete' && ${item}`, 'the cluster');
         await page.evaluate(`${item}.click()`);

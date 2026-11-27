@@ -17,13 +17,13 @@ const bridge = { source: 'dsh-source', scope: 'plugin', profile: 'standard', fin
 test('only recognized, scoped declarations survive and each call replaces missing values', () => {
   const observations = new ToolObservations();
   const now = Date.parse('2026-11-08T00:00:10.000Z');
-  observations.record(['a', 'b'], 'standard', { 'orrery/toolVersion': client, 'orrery/bridgeToolVersion': bridge }, 'deepseek', now);
+  observations.record(['a', 'b'], 'standard', { 'baryc/toolVersion': client, 'baryc/bridgeToolVersion': bridge }, 'deepseek', now);
   assert.deepEqual(observations.get('a'), observations.get('b'));
   assert.equal(observations.get('a')?.client?.source, 'client');
   assert.equal(observations.get('a')?.bridge?.registered?.succeeded, 18);
   assert.equal(observations.get('a')?.staleAfterMs, TOOL_OBSERVATION_STALE_MS);
-  observations.record(['a'], 'standard', { 'orrery/toolVersion': { ...client, fingerprint: 'bad' },
-    'orrery/bridgeToolVersion': bridge }, 'claude', now + 1);
+  observations.record(['a'], 'standard', { 'baryc/toolVersion': { ...client, fingerprint: 'bad' },
+    'baryc/bridgeToolVersion': bridge }, 'claude', now + 1);
   assert.equal(observations.get('a')?.client, null);
   assert.equal(observations.get('a')?.bridge, null, 'a plugin report cannot impersonate a Claude bridge');
   assert.ok(observations.get('b')?.client, 'other memberships do not change without a call');
@@ -49,7 +49,7 @@ test('real MCP calls observe only authenticated sessions, including invalid argu
     const call = async (session: string, args: unknown, meta?: unknown) => {
       const response = await fetch(`${app.url}/mcp`, { method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-          'x-orrery-bridge': secret, 'x-orrery-harness': 'mock', 'x-orrery-session': session },
+          'x-baryc-bridge': secret, 'x-baryc-harness': 'mock', 'x-baryc-session': session },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_agents', arguments: args,
           ...(meta === undefined ? {} : { _meta: meta }) } }),
       });
@@ -57,7 +57,7 @@ test('real MCP calls observe only authenticated sessions, including invalid argu
     };
     const report = () => app.hub.toolVersionReport();
     const obs = (id: string) => report().find((item) => item.memberId === id)?.observation;
-    const declared = { 'orrery/toolVersion': client };
+    const declared = { 'baryc/toolVersion': client };
     const invalidWithMeta = await call('same', { clusterId: 123 }, declared);
     assert.ok(invalidWithMeta.result?.isError || invalidWithMeta.error, 'invalid arguments still fail normally');
     assert.equal(obs(first.members[0].id)?.client?.fingerprint, hash);

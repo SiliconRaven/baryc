@@ -2,7 +2,7 @@
 // horizontally scrolling row pinned under the workbench tabs. A redraw must keep the current item in view without
 // moving the page, and a resize must re-pin the rail under the tabs when they wrap. A test Hub with mock members, the
 // real page in a headless installed browser (test/browser.ts). Skipped when no supported browser is installed, unless
-// ORRERY_REQUIRE_BROWSER=1.
+// BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { findBrowser, launchBrowser, type Browser, type Page } from './browser.t
 import { startTestHub, TEST_TOKEN, type TestHub } from './helpers.ts';
 
 const found = findBrowser();
-const required = process.env.ORRERY_REQUIRE_BROWSER === '1';
+const required = process.env.BARYC_REQUIRE_BROWSER === '1';
 const skip = found.path === null && !required ? `no supported browser: ${found.reason}` : false;
 
 const CONTENT = `document.querySelector('dialog[open] .workbench-content')`;
@@ -77,7 +77,7 @@ test('task permission card saves all three role lists; coordinator bypass belong
   assert.ok(found.path);
   const hub = await startTestHub();
   let browser: Browser | undefined;
-  const output = process.env.ORRERY_TASK_PERMISSIONS_SHOT_DIR;
+  const output = process.env.BARYC_TASK_PERMISSIONS_SHOT_DIR;
   try {
     const command = await setUp(hub);
     const roles = await Promise.all(['建单成员', '交付成员', '独立验收'].map(async (name) =>
@@ -144,7 +144,7 @@ test('task permission card saves all three role lists; coordinator bypass belong
 });
 
 test('roles page at 375 px: a redraw keeps the current rail item in view and the page where it was', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const hub = await startTestHub();
   let browser: Browser | null = null;
   try {
@@ -183,7 +183,7 @@ test('roles page at 375 px: a redraw keeps the current rail item in view and the
 });
 
 test('roles page opened wide then narrowed to 375 px: the rail sits under the wrapped tabs and every item is clickable', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const hub = await startTestHub();
   let browser: Browser | null = null;
   try {

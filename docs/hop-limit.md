@@ -18,7 +18,7 @@
 ## 配置优先级、环境变量与警告原文
 
 - **优先级**：**Web 界面已保存设置（数据库 `settings` 表） > 启动环境变量 > 系统默认值**。
-- **环境变量校验（`intEnv`）**：`ORRERY_MAX_HOPS` 与 `ORRERY_MAX_TURNS_PER_CHAIN` **只接受非负整数**（`0` 合法，表示不额外放行转发或轮次）；启动时若写入 `"unlimited"` 或非整数，Hub 会直接报错拒绝启动。“无限”选项只能在 Hub 启动后通过网页设置或 `PATCH /api/settings`（附带 `confirmUnlimited` 确认字段）启用。
+- **环境变量校验（`intEnv`）**：`BARYC_MAX_HOPS` 与 `BARYC_MAX_TURNS_PER_CHAIN` **只接受非负整数**（`0` 合法，表示不额外放行转发或轮次）；启动时若写入 `"unlimited"` 或非整数，Hub 会直接报错拒绝启动。“无限”选项只能在 Hub 启动后通过网页设置或 `PATCH /api/settings`（附带 `confirmUnlimited` 确认字段）启用。
 - `GET /api/settings` 返回当前生效配置；`PATCH /api/settings` 持久化变更并经 `/api/stream` 广播 `settings` 事件。
 - 设为无限前，UI 与文档须明确呈现以下警告原文（不可更改）：
 

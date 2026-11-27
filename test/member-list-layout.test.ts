@@ -1,19 +1,19 @@
 // The member panel's rows lay out by the panel's real width (docs/cluster-members.md「群员列表的每一行」): on a touch
 // screen with the panel at its 280 px minimum the action icons move to their own line instead of crushing the name.
 // A test Hub with mock members, the real page in a headless installed browser (test/browser.ts), touch emulated over
-// DevTools. Skipped when no supported browser is installed, unless ORRERY_REQUIRE_BROWSER=1.
+// DevTools. Skipped when no supported browser is installed, unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { fixtureNativeMock, startTestHub, tempDir, TEST_TOKEN, waitFor } from './helpers.ts';
 
 const found = findBrowser();
-const required = process.env.ORRERY_REQUIRE_BROWSER === '1';
+const required = process.env.BARYC_REQUIRE_BROWSER === '1';
 const skip = found.path === null && !required ? `no supported browser: ${found.reason}` : false;
 const LONG = 'ReviewerForBackendServices';   // 26 characters, no break opportunity
 
 test('member list layout: at 280 px on a touch screen names keep their width and the 44 px icons wrap; at 360 px with a mouse they sit beside the name; two members of one app have different marks', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const dir = tempDir();
   // Two members of one known app (a mock registered as 'claude'): their default avatar is Claude's icon.
   const hub = await startTestHub({ dir, nativeAdapters: { mock: fixtureNativeMock(dir), claude: { ...fixtureNativeMock(dir), harness: 'claude' } } });
@@ -28,7 +28,7 @@ test('member list layout: at 280 px on a touch screen names keep their width and
     await page.navigate(`${hub.url}/#token=${TEST_TOKEN}`);
     const open = async (panelWidth: number, touch: boolean) => {
       await page.send('Emulation.setTouchEmulationEnabled', touch ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
-      await page.evaluate(`localStorage.setItem('orrery.width.panel', '${panelWidth}'); localStorage.setItem('orrery.panelOpen', '1'); location.reload(); true`);
+      await page.evaluate(`localStorage.setItem('baryc.width.panel', '${panelWidth}'); localStorage.setItem('baryc.panelOpen', '1'); location.reload(); true`);
       await new Promise((r) => setTimeout(r, 300));
       await page.waitFor(`document.readyState === 'complete' && [...document.querySelectorAll('#cluster-list .cluster-item')].find((b) => b.querySelector('.name')?.textContent === 'narrow')`, 'the cluster');
       await page.evaluate(`[...document.querySelectorAll('#cluster-list .cluster-item')].find((b) => b.querySelector('.name')?.textContent === 'narrow').click()`);
@@ -127,7 +127,7 @@ const CONTRAST = `(() => {
 })()`;
 
 test('member list: each long conversation warns in its own row; contrast holds in light and dark; removing asks in the dialog, and cancel sends nothing', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const hub = await startTestHub();
   let browser: Browser | null = null;
   try {
@@ -157,7 +157,7 @@ test('member list: each long conversation warns in its own row; contrast holds i
     await page.navigate(`${hub.url}/#token=${TEST_TOKEN}`);
     const open = async (dark: boolean) => {
       await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
-      await page.evaluate(`localStorage.setItem('orrery.width.panel', '360'); localStorage.setItem('orrery.panelOpen', '1'); location.reload(); true`);
+      await page.evaluate(`localStorage.setItem('baryc.width.panel', '360'); localStorage.setItem('baryc.panelOpen', '1'); location.reload(); true`);
       await new Promise((r) => setTimeout(r, 300));
       await page.waitFor(`document.readyState === 'complete' && [...document.querySelectorAll('#cluster-list .cluster-item')].find((b) => b.querySelector('.name')?.textContent === 'alerts')`, 'the cluster');
       await page.evaluate(`[...document.querySelectorAll('#cluster-list .cluster-item')].find((b) => b.querySelector('.name')?.textContent === 'alerts').click()`);
@@ -209,7 +209,7 @@ test('member list: each long conversation warns in its own row; contrast holds i
 });
 
 test('default avatars: same-prefix members of one app differ in the header stack, the @ picker and the list; a removed member keeps its old avatar', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const dir = tempDir();
   // A mock registered as 'claude' (attached and new conversations), so all of these share Claude's icon.
   const hub = await startTestHub({ dir, nativeAdapters: { mock: fixtureNativeMock(dir), claude: { ...fixtureNativeMock(dir), harness: 'claude' } } });
@@ -226,7 +226,7 @@ test('default avatars: same-prefix members of one app differ in the header stack
     const page = browser.page;
     await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1400, deviceScaleFactor: 1, mobile: false });
     await page.navigate(`${hub.url}/#token=${TEST_TOKEN}`);
-    await page.evaluate(`localStorage.setItem('orrery.width.panel', '360'); localStorage.setItem('orrery.panelOpen', '1'); location.reload(); true`);
+    await page.evaluate(`localStorage.setItem('baryc.width.panel', '360'); localStorage.setItem('baryc.panelOpen', '1'); location.reload(); true`);
     await new Promise((r) => setTimeout(r, 300));
     await page.waitFor(`document.readyState === 'complete' && [...document.querySelectorAll('#cluster-list .cluster-item')].find((b) => b.querySelector('.name')?.textContent === 'same')`, 'the cluster');
     await page.evaluate(`[...document.querySelectorAll('#cluster-list .cluster-item')].find((b) => b.querySelector('.name')?.textContent === 'same').click()`);

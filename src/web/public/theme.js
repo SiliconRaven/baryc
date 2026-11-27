@@ -1,11 +1,11 @@
-// The page's colour theme (设置 → 外观). 'light', 'dark' or 'orrery' (星仪, a dark palette) puts data-theme on <html>,
-// which sets `color-scheme` (and for 'orrery' its own tokens) in style.css; 'system' (the default, and whatever else is
+// The page's colour theme (设置 → 外观). 'light', 'dark' or 'baryc' (星仪, a dark palette) puts data-theme on <html>,
+// which sets `color-scheme` (and for 'baryc' its own tokens) in style.css; 'system' (the default, and whatever else is
 // stored) removes it, so the system decides between light and dark. Kept per browser in localStorage, never in the Hub.
 // A classic script loaded in <head> before the stylesheets: the attribute is set before the first paint, so a reload
-// never flashes the other theme. settings.js uses globalThis.orreryTheme.
+// never flashes the other theme. settings.js uses globalThis.barycTheme.
 (() => {
-  const KEY = 'orrery.theme';
-  const THEMES = ['light', 'dark', 'orrery'];
+  const KEY = 'baryc.theme';
+  const THEMES = ['light', 'dark', 'baryc'];
   const valid = (value) => (THEMES.includes(value) ? value : 'system');
   const stored = () => {
     try { return valid(localStorage.getItem(KEY)); } catch { return 'system'; }   // blocked storage: follow the system
@@ -29,5 +29,5 @@
   apply(stored());
   // Another tab changed it (or cleared storage): follow.
   addEventListener('storage', (event) => { if (event.key === KEY || event.key === null) apply(stored()); });
-  globalThis.orreryTheme = { KEY, stored, current, set };
+  globalThis.barycTheme = { KEY, stored, current, set };
 })();

@@ -14,13 +14,13 @@ export function parseEnsure(stdout, code) {
   try { data = JSON.parse(line); } catch { data = null; }
   if (data && typeof data.error === 'string') return { error: data.error };
   if (!data || typeof data.url !== 'string') {
-    return { error: t('orrery 启动器没有给出 Hub 的地址（退出码 {code}）。可以在仓库目录里运行 npm run open 看看具体的错误。', { code }) };
+    return { error: t('baryc 启动器没有给出 Hub 的地址（退出码 {code}）。可以在仓库目录里运行 npm run open 看看具体的错误。', { code }) };
   }
   let u;
   try { u = new URL(data.url); } catch { return { error: t('启动器给出的地址不能用：{url}', { url: data.url }) }; }
   const plain = !u.username && !u.password && u.pathname === '/' && !u.search && (!u.hash || /^#token=[A-Za-z0-9._~-]+$/.test(u.hash));
   if (u.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(u.hostname) || !u.port || !plain) {
-    return { error: t('启动器给出的地址不是本机的 orrery Hub：{url}', { url: data.url }) };
+    return { error: t('启动器给出的地址不是本机的 baryc Hub：{url}', { url: data.url }) };
   }
   return { origin: u.origin, page: `${u.origin}/${u.hash}` };
 }
@@ -41,7 +41,7 @@ export function allowNavigation(hubOrigin, url, isMainFrame) {
   return !!u && !!hub && u.protocol === hub.protocol && u.host === hub.host;
 }
 
-/** Is this completed request the web page's "退出 orrery" (POST /api/shutdown answered 202 by the Hub)? */
+/** Is this completed request the web page's "退出 baryc" (POST /api/shutdown answered 202 by the Hub)? */
 export function isHubShutdown(hubOrigin, { method, url, statusCode }) {
   if (!hubOrigin || method !== 'POST' || statusCode !== 202) return false;
   try {

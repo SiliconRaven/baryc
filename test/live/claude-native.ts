@@ -1,7 +1,7 @@
 // Free live check of native Claude (not part of `npm test`): `node test/live/claude-native.ts [parent dir]`.
-// Each run works in a new directory made under the parent (default <temp>/orrery-sandbox) and removes only that one.
+// Each run works in a new directory made under the parent (default <temp>/baryc-sandbox) and removes only that one.
 // The real `claude -p` (stream-json in and out, --replay-user-messages like Claude Desktop) runs in a sandbox project
-// whose .mcp.json starts the real orrery bridge; a fake local Anthropic API answers every model request; a real Hub
+// whose .mcp.json starts the real baryc bridge; a fake local Anthropic API answers every model request; a real Hub
 // runs the native Claude adapter. The Claude config dir, Hub home and database all live in the sandbox, and the
 // parent's CLAUDE_CODE_* / ANTHROPIC_* variables are dropped, so no real model, login or session is touched.
 // Checks: the CLI starts the bridge, the bridge registers, a Hub delivery reaches the session inbox and starts a turn
@@ -19,7 +19,7 @@ import { createInterface } from 'node:readline';
 import { createClaudeNativeAdapter } from '../../src/adapters/claude/native.ts';
 import { REPO_ROOT, startHub } from '../../src/main.ts';
 
-const parent = process.argv[2] ?? join(tmpdir(), 'orrery-sandbox');
+const parent = process.argv[2] ?? join(tmpdir(), 'baryc-sandbox');
 mkdirSync(parent, { recursive: true });
 const S = mkdtempSync(join(parent, 'claude-native-'));   // this run's own directory; the parent is never cleaned
 // A failure before the try below (Hub or claude fails to start) skips its finally: remove the directory at exit too.
@@ -51,8 +51,8 @@ const api = createServer((req, res) => {
     if (j.tools) { toolNames = j.tools.map((t: any) => t.name); if (!seenTools++) log(`tool names: ${toolNames.join(",")}`); }
     let blocks: any[];
     if (hasResult) blocks = [{ type: 'text', text: 'done' }];
-    else if (lastText.includes('ping from hub') && toolNames.includes('mcp__orrery__send_message')) {
-      blocks = [{ type: 'tool_use', id: 'toolu_01', name: 'mcp__orrery__send_message', input: { body: 'pong from C' } }];
+    else if (lastText.includes('ping from hub') && toolNames.includes('mcp__baryc__send_message')) {
+      blocks = [{ type: 'tool_use', id: 'toolu_01', name: 'mcp__baryc__send_message', input: { body: 'pong from C' } }];
     } else blocks = [{ type: 'text', text: 'ok' }];
     log(`API ${req.url} stream=${!!j.stream} tools=${j.tools?.length ?? 0} → ${blocks.map((b) => b.type).join(',')}${lastText.includes('ping from hub') ? ' (the delivered message)' : ''}`);
     const message = { id: 'msg_' + randomUUID().slice(0, 8), type: 'message', role: 'assistant', model: j.model ?? 'fake', content: [] as any[],
@@ -91,13 +91,13 @@ const app = await startHub({
 });
 log(`hub ${app.url}`);
 writeFileSync(join(project, '.mcp.json'), JSON.stringify({
-  mcpServers: { orrery: { type: 'stdio', command: process.execPath, args: [BRIDGE], env: { ORRERY_REGISTRY: join(S, 'registry') } } },
+  mcpServers: { baryc: { type: 'stdio', command: process.execPath, args: [BRIDGE], env: { BARYC_REGISTRY: join(S, 'registry') } } },
 }, null, 2));
 
 // ── claude ──
 const sid = randomUUID();
-const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE_CODE_|CLAUDECODE$|ANTHROPIC_|ORRERY_)/i.test(k)));
-// ENABLE_TOOL_SEARCH=false: the orrery tools are sent with every request, so the fake model can call one directly.
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE_CODE_|CLAUDECODE$|ANTHROPIC_|BARYC_)/i.test(k)));
+// ENABLE_TOOL_SEARCH=false: the baryc tools are sent with every request, so the fake model can call one directly.
 Object.assign(env, {
   CLAUDE_CONFIG_DIR: config, ANTHROPIC_BASE_URL: apiUrl, ANTHROPIC_API_KEY: 'sk-ant-fake-local-only',
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', ENABLE_TOOL_SEARCH: 'false',
@@ -106,7 +106,7 @@ Object.assign(env, {
 function startClaude(first: boolean) {
   const child = spawn('claude', [
     '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...(first ? ['--session-id', sid] : ['--resume', sid]),
-    '--replay-user-messages', '--allowedTools', 'mcp__orrery__send_message,mcp__orrery__list_agents,mcp__orrery__read_messages',
+    '--replay-user-messages', '--allowedTools', 'mcp__baryc__send_message,mcp__baryc__list_agents,mcp__baryc__read_messages',
   ], { cwd: project, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: false });
   createInterface({ input: child.stdout }).on('line', (l) => {
     let e: any;
@@ -150,7 +150,7 @@ try {
   const msgs = app.hub.listMessages(cluster.id, 10);
   log(`cluster messages: ${JSON.stringify(msgs.map((x: any) => ({ from: x.from === c.id ? 'C' : x.from, body: x.body, hop: x.hop })))}`);
   if (!msgs.some((x: any) => x.from === c.id && x.body === 'pong from C')) throw new Error('send_message was not attributed to C');
-  log(`tools seen by the model: ${toolNames.filter((n) => n.startsWith('mcp__orrery')).join(', ') || '(none)'} of ${toolNames.length}`);
+  log(`tools seen by the model: ${toolNames.filter((n) => n.startsWith('mcp__baryc')).join(', ') || '(none)'} of ${toolNames.length}`);
   log(`peer origin: ${JSON.stringify(peers()[0].origin)}`);
 
   // The session closes (member offline: a message for it ends "offline") and is resumed: the new bridge reports the

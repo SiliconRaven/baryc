@@ -10,17 +10,17 @@ import { startTestHub, TEST_TOKEN, tempDir } from './helpers.ts';
 
 const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const browsers = findBrowser();
-const skipBrowser = browsers.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? browsers.reason : false;
+const skipBrowser = browsers.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? browsers.reason : false;
 
 test('web: browser icon is served and matches the desktop icon', async () => {
   const app = await startTestHub();
   try {
     const page = await fetch(app.url + '/');
-    assert.match(await page.text(), /href="\/orrery-icon\.ico"/);
-    const icon = await fetch(app.url + '/orrery-icon.ico');
+    assert.match(await page.text(), /href="\/baryc-icon\.ico"/);
+    const icon = await fetch(app.url + '/baryc-icon.ico');
     assert.equal(icon.status, 200);
     assert.equal(icon.headers.get('content-type'), 'image/x-icon');
-    assert.deepEqual(Buffer.from(await icon.arrayBuffer()), readFileSync(join(REPO_ROOT, 'desktop', 'assets', 'orrery-icon.ico')));
+    assert.deepEqual(Buffer.from(await icon.arrayBuffer()), readFileSync(join(REPO_ROOT, 'desktop', 'assets', 'baryc-icon.ico')));
   } finally {
     await app.close();
   }

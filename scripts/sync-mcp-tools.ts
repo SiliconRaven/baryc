@@ -41,11 +41,11 @@ const tools = await declarations();
 const entries = tools.map((tool) => `  ${JSON.stringify(tool)},\n`).join('');
 for (const [file, prefix] of [
   ['src/bridge/claude-bridge.ts', ''],
-  ['plugins/dsh-orrery/lib/index.js', 'export '],
+  ['plugins/dsh-baryc/lib/index.js', 'export '],
 ]) {
   sync(file, (source) => {
     if (!block.test(source)) throw new Error(`missing generated MCP tools block in ${file}`);
     return source.replace(block, () => `${prefix}const TOOLS = [\n${entries}];\n`);
   });
 }
-sync('plugins/cursor-orrery/tools.json', () => `${JSON.stringify(tools, null, 2)}\n`);
+sync('plugins/cursor-baryc/tools.json', () => `${JSON.stringify(tools, null, 2)}\n`);

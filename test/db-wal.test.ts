@@ -18,7 +18,7 @@ const pragma = (db: DatabaseSync, name: string) => Object.values(db.prepare(`PRA
 const walSize = (path: string) => (existsSync(`${path}-wal`) ? statSync(`${path}-wal`).size : 0);
 const STORE_URL = pathToFileURL(join(REPO_ROOT, 'src', 'core', 'store.ts')).href;
 /** A child's environment without the test fast mode: what the product runs with. */
-const productEnv = () => { const env = { ...process.env }; delete env.ORRERY_TEST_DB_SYNC; return env; };
+const productEnv = () => { const env = { ...process.env }; delete env.BARYC_TEST_DB_SYNC; return env; };
 
 function addCluster(store: Store, dir: string, id = 'c'): void {
   store.insertCluster({ id, name: id, createdAt: 'now', category: '' }, [{
@@ -78,18 +78,18 @@ test('db: when SQLite keeps the old mode (a network share), the Hub starts in it
   } finally { thrown.close(); }
 });
 
-test('db: ORRERY_DB_JOURNAL=delete switches a WAL database back; unknown values are refused at start', () => {
+test('db: BARYC_DB_JOURNAL=delete switches a WAL database back; unknown values are refused at start', () => {
   assert.deepEqual(dbModeOf({}), { journal: 'wal', synchronous: 'full' });
-  assert.deepEqual(dbModeOf({ ORRERY_DB_JOURNAL: '', ORRERY_TEST_DB_SYNC: '' }), { journal: 'wal', synchronous: 'full' });
-  assert.equal(dbModeOf({ ORRERY_DB_JOURNAL: 'DELETE' }).journal, 'delete');
-  assert.throws(() => dbModeOf({ ORRERY_DB_JOURNAL: 'wall' }), /ORRERY_DB_JOURNAL must be wal or delete, not "wall"/);
+  assert.deepEqual(dbModeOf({ BARYC_DB_JOURNAL: '', BARYC_TEST_DB_SYNC: '' }), { journal: 'wal', synchronous: 'full' });
+  assert.equal(dbModeOf({ BARYC_DB_JOURNAL: 'DELETE' }).journal, 'delete');
+  assert.throws(() => dbModeOf({ BARYC_DB_JOURNAL: 'wall' }), /BARYC_DB_JOURNAL must be wal or delete, not "wall"/);
 
   const dir = tempDir();
   const path = join(dir, 'back.db');
   const wal = new Store(path);
   addCluster(wal, dir);
   wal.close();
-  const back = new Store(path, undefined, dbModeOf({ ORRERY_DB_JOURNAL: 'delete' }));
+  const back = new Store(path, undefined, dbModeOf({ BARYC_DB_JOURNAL: 'delete' }));
   try {
     assert.equal(back.journalMode, 'delete');
     assert.equal(back.journalWarning, null);
@@ -102,10 +102,10 @@ test('db: ORRERY_DB_JOURNAL=delete switches a WAL database back; unknown values 
 
   const r = spawnSync(process.execPath, ['src/main.ts'], {
     cwd: REPO_ROOT, encoding: 'utf8', timeout: 20_000,
-    env: { ...productEnv(), ORRERY_DB_JOURNAL: 'bogus', ORRERY_PORT: '0', ORRERY_HOME: join(dir, 'home'), ORRERY_DB: join(dir, 'h.db') },
+    env: { ...productEnv(), BARYC_DB_JOURNAL: 'bogus', BARYC_PORT: '0', BARYC_HOME: join(dir, 'home'), BARYC_DB: join(dir, 'h.db') },
   });
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /ORRERY_DB_JOURNAL must be wal or delete, not "bogus"/);
+  assert.match(r.stderr, /BARYC_DB_JOURNAL must be wal or delete, not "bogus"/);
   assert.equal(existsSync(join(dir, 'h.db')), false, 'refused before the database was opened');
 });
 
@@ -201,17 +201,17 @@ test('db: the Hub\'s idle sweep checkpoints the WAL file', async () => {
   } finally { await app.close(); }
 });
 
-test('db: ORRERY_TEST_DB_SYNC is test-only; without it commits are flushed (FULL), with it they are not (OFF)', async () => {
+test('db: BARYC_TEST_DB_SYNC is test-only; without it commits are flushed (FULL), with it they are not (OFF)', async () => {
   assert.equal(dbModeOf({}).synchronous, 'full');
-  assert.equal(dbModeOf({ ORRERY_TEST_DB_SYNC: 'off' }).synchronous, 'off');
-  assert.throws(() => dbModeOf({ ORRERY_TEST_DB_SYNC: 'normal' }), /ORRERY_TEST_DB_SYNC must be full or off/);
+  assert.equal(dbModeOf({ BARYC_TEST_DB_SYNC: 'off' }).synchronous, 'off');
+  assert.throws(() => dbModeOf({ BARYC_TEST_DB_SYNC: 'normal' }), /BARYC_TEST_DB_SYNC must be full or off/);
   const dir = tempDir();
-  for (const [mode, expected] of [[dbModeOf({}), 2], [dbModeOf({ ORRERY_TEST_DB_SYNC: 'off' }), 0]] as const) {
+  for (const [mode, expected] of [[dbModeOf({}), 2], [dbModeOf({ BARYC_TEST_DB_SYNC: 'off' }), 0]] as const) {
     const store = new Store(join(dir, `${mode.synchronous}.db`), undefined, mode);
     try { assert.equal(pragma(store.db, 'synchronous'), expected); } finally { store.close(); }
   }
   // test/helpers.ts turns the fast mode on for test Hubs; a test can ask for the product's settings back.
-  assert.equal(process.env.ORRERY_TEST_DB_SYNC, 'off');
+  assert.equal(process.env.BARYC_TEST_DB_SYNC, 'off');
   const fast = await startTestHub();
   try { assert.equal(pragma(fast.store.db, 'synchronous'), 0); } finally { await fast.close(); }
   const product = await startTestHub({ dbMode: DEFAULT_DB_MODE });

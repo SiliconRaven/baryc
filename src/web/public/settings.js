@@ -2,7 +2,7 @@ import { language, languageInAddress, onLanguageChange, setLanguage, t } from '.
 // The settings dialog's frame: its section tabs and the theme choice (外观). The settings themselves are wired in
 // app.js and plugins.js by element id; nothing here reads or writes the Hub.
 
-const SECTION_KEY = 'orrery.settingsSection';
+const SECTION_KEY = 'baryc.settingsSection';
 
 /** The tab after `current` for a key press (wrapping), or null for any other key. */
 export function nextTab(tabs, current, key) {
@@ -17,9 +17,9 @@ export function nextTab(tabs, current, key) {
 /**
  * Tabs: a click or Enter/Space shows that section; the arrow keys, Home and End move between tabs and show the one they
  * land on (focus stays on the tab, Tab then goes into the section). The section last shown is remembered per browser.
- * `theme` is theme.js's globalThis.orreryTheme.
+ * `theme` is theme.js's globalThis.barycTheme.
  */
-export function initSettings(dialog, theme = globalThis.orreryTheme) {
+export function initSettings(dialog, theme = globalThis.barycTheme) {
   const tabs = [...dialog.querySelectorAll('[role="tab"]')];
   const show = (tab, focus = false) => {
     for (const t of tabs) {

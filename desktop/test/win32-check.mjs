@@ -1,16 +1,16 @@
-// Win32 check (docs/desktop.md test F). Run in desktop/ with ORRERY_DESKTOP_WIN32=1: `npm run test:win32`.
+// Win32 check (docs/desktop.md test F). Run in desktop/ with BARYC_DESKTOP_WIN32=1: `npm run test:win32`.
 // Runs in Electron's main process, which is per-monitor DPI aware like the shell, and drives the real lib/win32.mjs
 // through the shell's reducer and writer. It only ever touches test windows it started itself (a PowerShell WinForms
-// window titled "orrery-desktop-test <nonce>"), and checks that before every step: never another window.
-// Results go to stdout and to the log file named by ORRERY_DESKTOP_WIN32_LOG (default: a file in the
-// check's temp directory, which is deleted after the check exits unless ORRERY_KEEP_TEST_TEMP=1).
+// window titled "baryc-desktop-test <nonce>"), and checks that before every step: never another window.
+// Results go to stdout and to the log file named by BARYC_DESKTOP_WIN32_LOG (default: a file in the
+// check's temp directory, which is deleted after the check exits unless BARYC_KEEP_TEST_TEMP=1).
 import { app, screen } from 'electron';
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { ORRERY } from '../lib/dock.mjs';
+import { BARYC } from '../lib/dock.mjs';
 import { PANE_GAP, dockArea, fromRECT, paneRects, toPhysical } from '../lib/geometry.mjs';
 import { listCandidates, observe } from '../lib/windows.mjs';
 import { ffi } from '../lib/win32.mjs';
@@ -19,14 +19,14 @@ import { miniShell, recording } from './mini-shell.mjs';
 import { startTestWindow } from './test-window.mjs';
 import { checkTempDir } from './temp-dir.mjs';
 
-if (process.env.ORRERY_DESKTOP_WIN32 !== '1') {
-  console.log('Win32 check skipped: set ORRERY_DESKTOP_WIN32=1 to run it (it opens and moves its own test windows).');
+if (process.env.BARYC_DESKTOP_WIN32 !== '1') {
+  console.log('Win32 check skipped: set BARYC_DESKTOP_WIN32=1 to run it (it opens and moves its own test windows).');
   process.exit(0);
 }
-const dir = checkTempDir('orrery-desktop-win32-');   // deleted after this process exits (temp-dir.mjs)
+const dir = checkTempDir('baryc-desktop-win32-');   // deleted after this process exits (temp-dir.mjs)
 app.setPath('userData', join(dir, 'electron'));
 app.on('window-all-closed', () => { /* the z-order check closes its shell window; the check goes on */ });
-const logFile = process.env.ORRERY_DESKTOP_WIN32_LOG || join(dir, 'win32-check.log');
+const logFile = process.env.BARYC_DESKTOP_WIN32_LOG || join(dir, 'win32-check.log');
 const log = (line) => { console.log(line); appendFileSync(logFile, `${line}\n`); };
 
 const APPS = [{ id: 'test', name: 'test window', exe: 'powershell.exe' }];
@@ -83,11 +83,11 @@ async function originalStates() {
     check(writesOf(rec, n).every((w) => w === 'setWindowPos'), 'following uses SetWindowPos only', writesOf(rec, n).join(', '));
     n = rec.calls.length;
     shell.dispatch({ type: 'minimize' });
-    check(ffi.isIconic(h), 'minimized with the orrery window');
+    check(ffi.isIconic(h), 'minimized with the baryc window');
     shell.dispatch({ type: 'restore' });
-    check(!ffi.isIconic(h) && near(frame(h), R2), 'restored with the orrery window');
-    shell.dispatch({ type: 'select', id: ORRERY });
-    check(ffi.isIconic(h), 'the orrery tab minimizes it');
+    check(!ffi.isIconic(h) && near(frame(h), R2), 'restored with the baryc window');
+    shell.dispatch({ type: 'select', id: BARYC });
+    check(ffi.isIconic(h), 'the baryc tab minimizes it');
     shell.dispatch({ type: 'select', id: 't1' });
     check(!ffi.isIconic(h) && near(frame(h), R2), 'selecting its tab docks it again');
     shell.dispatch({ type: 'close', id: 't1' });
@@ -175,8 +175,8 @@ async function host(win, rect) {
   const outFile = join(dir, `host-${win.pid}.out`);
   const quitFile = join(dir, `host-${win.pid}.quit`);
   const child = spawn(process.execPath, [join(import.meta.dirname, 'win32-host.mjs'), `--user-data-dir=${join(dir, `host-${win.pid}`)}`], {
-    env: { ...process.env, ORRERY_TEST_HWND: String(win.hwnd), ORRERY_TEST_PID: String(win.pid), ORRERY_TEST_TITLE: win.title,
-      ORRERY_TEST_RECT: JSON.stringify(rect), ORRERY_TEST_OUT: outFile, ORRERY_TEST_QUIT: quitFile },
+    env: { ...process.env, BARYC_TEST_HWND: String(win.hwnd), BARYC_TEST_PID: String(win.pid), BARYC_TEST_TITLE: win.title,
+      BARYC_TEST_RECT: JSON.stringify(rect), BARYC_TEST_OUT: outFile, BARYC_TEST_QUIT: quitFile },
     stdio: 'ignore',
   });
   let exited = false;
@@ -538,7 +538,7 @@ async function splitView() {
 
 // Not a top-level await: Electron emits 'ready' only after the entry module has finished evaluating.
 app.whenReady().then(async () => {
-  log(`orrery desktop Win32 check, ${new Date().toISOString()}, Electron ${process.versions.electron}, log ${logFile}`);
+  log(`baryc desktop Win32 check, ${new Date().toISOString()}, Electron ${process.versions.electron}, log ${logFile}`);
   try {
     await originalStates();
     await moveAcrossDisplays();

@@ -1,8 +1,8 @@
 // Types for hub-discovery.mjs (TypeScript callers: the Claude bridge and the tests). The plug-ins' copies need none.
 import type { Agent, IncomingMessage } from 'node:http';
 
-export declare const SIGNATURE_HEADER: 'x-orrery-sig';
-export declare const SECRET_HEADER: 'x-orrery-bridge';
+export declare const SIGNATURE_HEADER: 'x-baryc-sig';
+export declare const SECRET_HEADER: 'x-baryc-bridge';
 
 export type HubTarget =
   | { mode: 'signed'; hubId: string; claim: string; url: string; name: string; secret?: string }

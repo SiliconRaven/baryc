@@ -17,10 +17,10 @@ const key = (k: string, value = '', composing = false) => ({ type: 'key', key: k
 const BRANCHES = ['main', 'develop', 'feature/Login', 'agent/a/login-fix', 'release'];
 
 test('the filter matches any part of the value or label in any case, and cuts at the limit', () => {
-  const options = comboOptions(['main', 'Feature/LOGIN', { value: 'C:\\repo', label: 'Orrery' }, { value: 'same', label: 'same' }]);
+  const options = comboOptions(['main', 'Feature/LOGIN', { value: 'C:\\repo', label: 'Baryc' }, { value: 'same', label: 'same' }]);
   assert.deepEqual(options[3], { value: 'same', label: '', key: 'same\nsame' }, 'a label equal to the value is not shown twice');
   assert.deepEqual(filterCombo(options, 'login').shown.map((o: { value: string }) => o.value), ['Feature/LOGIN']);
-  assert.deepEqual(filterCombo(options, ' orr ').shown.map((o: { value: string }) => o.value), ['C:\\repo'], 'labels match, blanks trimmed');
+  assert.deepEqual(filterCombo(options, ' bar ').shown.map((o: { value: string }) => o.value), ['C:\\repo'], 'labels match, blanks trimmed');
   assert.equal(filterCombo(options, '').total, 4);
   const many = comboOptions(Array.from({ length: 2000 }, (_, i) => `agent/x/topic-${i}`));
   const started = performance.now();

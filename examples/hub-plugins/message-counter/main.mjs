@@ -1,4 +1,4 @@
-// Standalone: copy this whole directory anywhere. No Orrery source imports or npm dependencies.
+// Standalone: copy this whole directory anywhere. No Baryc source imports or npm dependencies.
 import { createInterface } from 'node:readline';
 
 const pending = new Map();

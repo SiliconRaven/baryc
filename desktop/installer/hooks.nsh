@@ -1,10 +1,10 @@
 !macro StopInstalledHub
   ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
     ClearErrors
-    ExecWait '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --orrery-quit-for-update' $0
+    ExecWait '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --baryc-quit-for-update' $0
     ${If} ${Errors}
     ${OrIf} $0 != 0
-      MessageBox MB_ICONSTOP|MB_OK "orrery could not stop its background Hub. Close the Hub from orrery and retry. No other Node process was stopped." /SD IDOK
+      MessageBox MB_ICONSTOP|MB_OK "baryc could not stop its background Hub. Close the Hub from baryc and retry. No other Node process was stopped." /SD IDOK
       Abort
     ${EndIf}
   ${EndIf}

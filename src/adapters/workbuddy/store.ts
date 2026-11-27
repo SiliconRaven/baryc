@@ -1,4 +1,4 @@
-// WorkBuddy conversations, read-only (docs/adapters/workbuddy.md, "列对话"). WorkBuddy has no list API for orrery, so
+// WorkBuddy conversations, read-only (docs/adapters/workbuddy.md, "列对话"). WorkBuddy has no list API for baryc, so
 // this reads the app's private SQLite database <workbuddy home>/workbuddy.db (WAL mode), never in place: the database
 // and its -wal are copied into a temp folder, the copy is read, then both are deleted. Its structure is an implementation
 // detail of WorkBuddy and may change with any update, so every column but the id is optional and a missing table reads

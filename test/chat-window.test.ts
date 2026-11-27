@@ -67,14 +67,14 @@ test('messages: a window around a message, and the page after a message, in the 
   }
 });
 
-test('messages: every message answer carries the event seq its rows were read at (X-Orrery-Seq)', async () => {
+test('messages: every message answer carries the event seq its rows were read at (X-Baryc-Seq)', async () => {
   const { app, cluster, members: [a] } = await setup();
   try {
     const [id] = seed(app, cluster.id, 1, 'user', [a.id]);
     const seqOf = async (path: string) => {
       const res = await fetch(`${app.url}${path}`);
       assert.equal(res.status, 200);
-      return Number(res.headers.get('x-orrery-seq'));
+      return Number(res.headers.get('x-baryc-seq'));
     };
     const paths = ['', '?limit=5', `?before=${id}`, `?after=${id}`, `?around=${id}`].map((q) => `/api/clusters/${cluster.id}/messages${q}`)
       .concat(`/api/clusters/${cluster.id}/messages/${id}`);
@@ -87,7 +87,7 @@ test('messages: every message answer carries the event seq its rows were read at
   }
 });
 
-test('handoff and resend answers carry X-Orrery-Seq, at or after the event that recorded them, with the delivery as of it', async () => {
+test('handoff and resend answers carry X-Baryc-Seq, at or after the event that recorded them, with the delivery as of it', async () => {
   const { app, cluster, members: [a, b] } = await setup();
   try {
     const [first, second] = seed(app, cluster.id, 2, 'user', [a.id]);
@@ -95,7 +95,7 @@ test('handoff and resend answers carry X-Orrery-Seq, at or after the event that 
     const post = async (path: string, body: unknown) => {
       const res = await fetch(`${app.url}/api/clusters/${cluster.id}/deliveries/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       assert.equal(res.status, 200, await res.clone().text());
-      return { seq: Number(res.headers.get('x-orrery-seq')), data: await res.json() };
+      return { seq: Number(res.headers.get('x-baryc-seq')), data: await res.json() };
     };
     for (const [id, path, body] of [[first, 'handoff', { targetMemberId: b.id }], [second, 'resend', {}]] as const) {
       const d = source(id);

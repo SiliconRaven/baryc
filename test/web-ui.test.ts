@@ -55,8 +55,8 @@ test('tool versions distinguish unknown, old, matching and stale claims', () => 
   assert.equal(view.client.state, 'unknown');
   assert.equal(view.bridge.state, 'different');
   assert.match(view.advice, /重连 MCP/);
-  assert.match(ui.toolVersionView(report, 'm', 'antigravity', now).advice, /MCP Servers 设置里刷新 orrery/);
-  assert.match(ui.toolVersionView(report, 'm', 'workbuddy', now).advice, /WorkBuddy 的 MCP 设置里重连 orrery/);
+  assert.match(ui.toolVersionView(report, 'm', 'antigravity', now).advice, /MCP Servers 设置里刷新 baryc/);
+  assert.match(ui.toolVersionView(report, 'm', 'workbuddy', now).advice, /WorkBuddy 的 MCP 设置里重连 baryc/);
   report.members[0].observation.bridge.fingerprint = current;
   view = ui.toolVersionView(report, 'm', 'claude', now);
   assert.equal(view.bridge.state, 'match');
@@ -661,7 +661,7 @@ test('web ui: leaving a cluster releases its chat and ignores a response from th
 
 test('web ui: system message identity is distinct and other unknown senders stay unknown', () => {
   const members = new Map([['member', { name: '甲' }]]);
-  assert.equal(ui.messageAuthorName({ from: 'system', kind: 'system' }, members), 'Orrery 系统');
+  assert.equal(ui.messageAuthorName({ from: 'system', kind: 'system' }, members), 'Baryc 系统');
   assert.equal(ui.messageAuthorName({ from: 'missing' }, members), '(未知成员)');
   assert.equal(ui.messageAuthorName({ from: 'system' }, members), '(未知成员)');
   assert.equal(ui.messageAuthorName({ from: 'member', kind: 'system' }, members), '甲');
@@ -990,21 +990,21 @@ test('web ui: offline hint only for an offline native member; the bridge advice 
   assert.match(hint, /消息不会投递，上线后也不补发/);
   assert.match(hint, /read_messages/);
   assert.doesNotMatch(hint, /排队|自动送达/);
-  assert.match(hint, /orrery 桥/);
+  assert.match(hint, /baryc 桥/);
   assert.match(hint, /重开这个会话/);
   assert.match(hint, /Claude Desktop 或终端/);
   assert.equal(ui.offlineHint({ harness: 'codex', mode: 'native' }, 'offline'), '这个对话现在离线，发给它的消息不会投递，上线后也不补发；消息留在群聊记录里，它之后可以用 read_messages 自己读。');
-  assert.match(ui.offlineHint({ harness: 'antigravity', mode: 'native' }, 'offline'), /^这个对话现在离线.*orrery sidecar.*启用/);
+  assert.match(ui.offlineHint({ harness: 'antigravity', mode: 'native' }, 'offline'), /^这个对话现在离线.*baryc sidecar.*启用/);
   assert.match(ui.offlineHint({ harness: 'antigravity', mode: 'native' }, 'offline', false), /没有提供 antigravity/);
-  assert.match(ui.offlineHint({ harness: 'zcode', mode: 'native' }, 'offline'), /^这个对话现在离线.*重新挂上 orrery/);
-  assert.match(ui.offlineHint({ harness: 'workbuddy', mode: 'native' }, 'offline'), /^这个对话现在离线.*挂上 orrery/);
-  assert.match(ui.offlineHint({ harness: 'qoder', mode: 'native' }, 'offline'), /^这个对话现在离线.*重新挂上 orrery/);
+  assert.match(ui.offlineHint({ harness: 'zcode', mode: 'native' }, 'offline'), /^这个对话现在离线.*重新挂上 baryc/);
+  assert.match(ui.offlineHint({ harness: 'workbuddy', mode: 'native' }, 'offline'), /^这个对话现在离线.*挂上 baryc/);
+  assert.match(ui.offlineHint({ harness: 'qoder', mode: 'native' }, 'offline'), /^这个对话现在离线.*重新挂上 baryc/);
   assert.match(ui.offlineHint({ harness: 'cursor', mode: 'native' }, 'offline'), /^这个对话现在离线.*在 Cursor 里对这个对话说一句话/);
   assert.equal(ui.offlineHint(claude, 'idle'), null);
   assert.equal(ui.offlineHint(claude, 'busy'), null);
   const missing = ui.offlineHint(claude, 'offline', false);
   assert.match(missing, /没有提供 claude，发给它的消息不会投递/);
-  assert.doesNotMatch(missing, /orrery 桥|重开/, 'no bridge advice when the Hub lacks the harness');
+  assert.doesNotMatch(missing, /baryc 桥|重开/, 'no bridge advice when the Hub lacks the harness');
 });
 
 test('web ui: legacy member events normalize removal and replay cannot reactivate an already removed member', () => {
@@ -1437,15 +1437,15 @@ test('web ui: the page has no way to resend except the user pressing the button 
   assert.doesNotMatch(app.slice(app.indexOf('function resendAction('), app.indexOf('function receiptsEl(')), /setTimeout|setInterval/);
 });
 
-test('web ui: the page says the Hub keeps running when closed, and "退出 orrery" confirms, posts JSON and stops reconnecting', () => {
+test('web ui: the page says the Hub keeps running when closed, and "退出 baryc" confirms, posts JSON and stops reconnecting', () => {
   const pub = join(REPO_ROOT, 'src', 'web', 'public');
   const html = readFileSync(join(pub, 'index.html'), 'utf8');
   const app = readFileSync(join(pub, 'app.js'), 'utf8');
   assert.match(html, /Hub 在后台运行，关掉这个页面不会停止它。/);
-  assert.match(html, /<button id="quit"[^>]*><span data-i18n="退出 orrery">退出 orrery<\/span><\/button>/);
-  assert.match(html, /<div id="quit-screen"[^>]*hidden>\s*<p><span data-i18n="orrery 已退出，可以关闭这个页面。">orrery 已退出，可以关闭这个页面。<\/span><\/p>/);
+  assert.match(html, /<button id="quit"[^>]*><span data-i18n="退出 baryc">退出 baryc<\/span><\/button>/);
+  assert.match(html, /<div id="quit-screen"[^>]*hidden>\s*<p><span data-i18n="baryc 已退出，可以关闭这个页面。">baryc 已退出，可以关闭这个页面。<\/span><\/p>/);
   // Asked in the page (danger style); cancelling returns before the request.
-  assert.match(app, /const ok = await confirmDialog\(\{[^}]*message: lt\('退出后 Hub 停止，群员收不到新消息，直到你再次打开 orrery。'\)[^}]*danger: true,?\s*\}\);\s*if \(!ok\) return;[\s\S]*api\('POST', '\/api\/shutdown', \{\}\)/);
+  assert.match(app, /const ok = await confirmDialog\(\{[^}]*message: lt\('退出后 Hub 停止，群员收不到新消息，直到你再次打开 baryc。'\)[^}]*danger: true,?\s*\}\);\s*if \(!ok\) return;[\s\S]*api\('POST', '\/api\/shutdown', \{\}\)/);
   assert.match(app, /api\('POST', '\/api\/shutdown', \{\}\)/);   // api() sends content-type: application/json
   assert.match(app, /noticeDialog\(lt\('退出失败：\{message\}', \{ message: e\.message \}\)\)/);
   assert.match(app, /function connect\(since, rebuilt = false\) \{\n  if \(quitting \|\| denied\) return;/);
@@ -1473,13 +1473,13 @@ test('web ui: each limit setting shows its effective value and source; unlimited
   assert.deepEqual(ui.limitView('maxHops', defaults), { label: '跳数上限：6', unlimited: false, source: '默认值' });
   assert.deepEqual(ui.limitView('maxTurnsPerChain', defaults), { label: '每条链轮次上限：20', unlimited: false, source: '默认值' });
   const other = settings({ kind: 'finite', value: 0 }, 'startup', { kind: 'unlimited' }, 'saved');
-  assert.deepEqual(ui.limitView('maxHops', other), { label: '跳数上限：0', unlimited: false, source: '来自 ORRERY_MAX_HOPS，保存后以这里为准' });
+  assert.deepEqual(ui.limitView('maxHops', other), { label: '跳数上限：0', unlimited: false, source: '来自 BARYC_MAX_HOPS，保存后以这里为准' });
   assert.deepEqual(ui.limitView('maxTurnsPerChain', other),
-    { label: '每条链轮次上限：无限', unlimited: true, source: '已在网页上保存；ORRERY_MAX_TURNS_PER_CHAIN 不再起作用' });
+    { label: '每条链轮次上限：无限', unlimited: true, source: '已在网页上保存；BARYC_MAX_TURNS_PER_CHAIN 不再起作用' });
   const swapped = settings({ kind: 'unlimited' }, 'saved', { kind: 'finite', value: 3 }, 'startup');
-  assert.deepEqual(ui.limitView('maxHops', swapped), { label: '跳数上限：无限', unlimited: true, source: '已在网页上保存；ORRERY_MAX_HOPS 不再起作用' });
+  assert.deepEqual(ui.limitView('maxHops', swapped), { label: '跳数上限：无限', unlimited: true, source: '已在网页上保存；BARYC_MAX_HOPS 不再起作用' });
   assert.deepEqual(ui.limitView('maxTurnsPerChain', swapped),
-    { label: '每条链轮次上限：3', unlimited: false, source: '来自 ORRERY_MAX_TURNS_PER_CHAIN，保存后以这里为准' });
+    { label: '每条链轮次上限：3', unlimited: false, source: '来自 BARYC_MAX_TURNS_PER_CHAIN，保存后以这里为准' });
   // Not known yet (no snapshot, or only an older hop-only 'settings' event): nothing to show.
   assert.equal(ui.limitView('maxHops', null), null);
   assert.equal(ui.limitView('maxTurnsPerChain', { maxHops: { kind: 'finite', value: 6 }, source: 'saved' }), null);
@@ -1675,7 +1675,7 @@ test('web ui: the member panel toggle sums up members and online, stacks at most
   assert.deepEqual(ui.stackedMembers(['a', 'b', 'c', 'd', 'e', 'f']), ['a', 'b', 'c', 'd', 'e']);
   assert.deepEqual(ui.stackedMembers([]), []);
   // Only "1" is open; missing or unreadable storage means the default: closed.
-  assert.equal(ui.PANEL_OPEN_KEY, 'orrery.panelOpen');
+  assert.equal(ui.PANEL_OPEN_KEY, 'baryc.panelOpen');
   assert.equal(ui.expandedFromStored('1'), true);
   for (const stored of [null, undefined, '', '0', 'true', 'yes']) assert.equal(ui.expandedFromStored(stored), false, String(stored));
   const app = readFileSync(join(REPO_ROOT, 'src', 'web', 'public', 'app.js'), 'utf8');
@@ -2797,9 +2797,9 @@ test('web ui usage: token counts read short, resets say when or "已重置", quo
 
   const zero = { input: 0, cachedInput: 0, cacheWrite: 0, output: 0, reasoning: 0 };
   assert.equal(ui.clusterUsageText(null), '');
-  assert.equal(ui.clusterUsageText({ members: [{ viaOrrery: null, conversation: null }], cluster: { viaOrrery: zero, conversation: zero } }), '');
-  assert.equal(ui.clusterUsageText({ members: [{ viaOrrery: { totals: t, turns: 1 }, conversation: t }], cluster: { viaOrrery: t, conversation: { ...t, input: 2_000_000 } } }),
-    'token：经 orrery 52K · 对话合计 2.1M');
+  assert.equal(ui.clusterUsageText({ members: [{ viaBaryc: null, conversation: null }], cluster: { viaBaryc: zero, conversation: zero } }), '');
+  assert.equal(ui.clusterUsageText({ members: [{ viaBaryc: { totals: t, turns: 1 }, conversation: t }], cluster: { viaBaryc: t, conversation: { ...t, input: 2_000_000 } } }),
+    'token：经 baryc 52K · 对话合计 2.1M');
 });
 
 test('web ui usage: usageView shows the member\'s harness quota (or 暂不支持) and its tokens as text only', () => {
@@ -2821,27 +2821,27 @@ test('web ui usage: usageView shows the member\'s harness quota (or 暂不支持
       clusterId: 'c', cluster: {},
       quotas: [{ harness: 'codex', supported: true, snapshot: { windows: [{ id: 'p', label: '每周', usedPercent: 41, resetsAt: '2026-11-04T12:00:00Z' }], observedAt: '2026-11-03T11:00:00Z', source: 'rollout' } },
         { harness: 'claude', supported: false, snapshot: null }],
-      members: [{ memberId: 'm1', harness: 'codex', viaOrrery: { totals: t, turns: 2 }, conversationSupported: true, conversation: null },
-        { memberId: 'm2', harness: 'claude', viaOrrery: null, conversationSupported: true, conversation: t }],
+      members: [{ memberId: 'm1', harness: 'codex', viaBaryc: { totals: t, turns: 2 }, conversationSupported: true, conversation: null },
+        { memberId: 'm2', harness: 'claude', viaBaryc: null, conversationSupported: true, conversation: t }],
     };
     let refreshed = 0;
     const codex = ui.usageView({ id: 'm1', harness: 'codex', mode: 'native', name: '<b>x</b>' }, usage, { onRefresh: () => refreshed++, now });
     const s = text(codex);
     assert.match(s, /codex 额度/);
     assert.match(s, /每周\|\|已用 41% · 24 小时 0 分后重置/, 'label, bar (no text), percent and reset');
-    assert.match(s, /经 orrery\|共 15：输入 10 · 缓存读 0 · 缓存写 0 · 输出 5（2 轮）/);
+    assert.match(s, /经 baryc\|共 15：输入 10 · 缓存读 0 · 缓存写 0 · 输出 5（2 轮）/);
     assert.match(s, /整个对话\|读不到/);
     assert.equal(find(codex, (e) => e.attrs.role === 'meter')!.attrs['aria-valuenow'], '41');
     find(codex, (e) => e.tag === 'button')!.on.click();
     assert.equal(refreshed, 1);
     const claude = text(ui.usageView({ id: 'm2', harness: 'claude', mode: 'native', name: 'c' }, usage, { onRefresh: () => {}, now }));
     assert.match(claude, /额度\|暂不支持/);
-    assert.match(claude, /经 orrery\|暂无记录/);
+    assert.match(claude, /经 baryc\|暂无记录/);
     assert.equal(find(ui.usageView({ id: 'm2', harness: 'claude', mode: 'native', name: 'c' }, usage, { onRefresh: () => {}, now }), (e) => e.tag === 'button'), null, 'no refresh without a source');
     assert.equal(text(ui.usageView({ id: 'm1', harness: 'codex', mode: 'native', name: 'x' }, null)), '', 'nothing before the report arrives');
 
     // The member panel: a short token line per member row (the quota is on each row: memberDetails).
-    assert.equal(ui.memberTokensText(usage.members[0]), '经 orrery 15（2 轮）');
+    assert.equal(ui.memberTokensText(usage.members[0]), '经 baryc 15（2 轮）');
     assert.equal(ui.memberTokensText(usage.members[1]), '对话 15');
     assert.equal(ui.memberTokensText(null), '');
   } finally {
@@ -2915,7 +2915,7 @@ test('web ui member list: a row\'s details in tiers: model; project and conversa
     const view = (q: unknown, extra = {}) => ui.memberDetailsView(d(q), extra);
 
     // Tier 2: the model on its own line, then project and conversation together; tier 3: the usage line.
-    const normal = view(quota(41), { tokens: '经 orrery 1.2M（7 轮） · 对话 14M' });
+    const normal = view(quota(41), { tokens: '经 baryc 1.2M（7 轮） · 对话 14M' });
     const lines = normal.kids as El[];
     assert.deepEqual(lines.map(cls), ['member-line member-line-model', 'member-line member-line-where', 'member-line member-usage']);
     assert.equal(seen(lines[0]), 'claude-opus');
@@ -2930,8 +2930,8 @@ test('web ui member list: a row\'s details in tiers: model; project and conversa
     assert.equal((all(q, (e) => cls(e) === 'member-meter')[0].kids[0] as El).attrs.style, 'width: 41%');
     // The token parts each stay whole; nothing is cut.
     const tokens = all(lines[2], (e) => cls(e) === 'member-tokens')[0];
-    assert.equal(text(tokens), '经 orrery 1.2M（7 轮） · 对话 14M');
-    assert.deepEqual(tokens.kids.filter((k) => typeof k !== 'string').map((k) => text(k)), ['经 orrery 1.2M（7 轮）', '对话 14M']);
+    assert.equal(text(tokens), '经 baryc 1.2M（7 轮） · 对话 14M');
+    assert.deepEqual(tokens.kids.filter((k) => typeof k !== 'string').map((k) => text(k)), ['经 baryc 1.2M（7 轮）', '对话 14M']);
     assert.equal(all(normal, (e) => cls(e) === 'member-length-alert').length, 0, 'no warning for a normal conversation');
 
     // Near the limit and used up: the words say so, with the window, emphasised (warning / danger tokens in CSS).
@@ -2951,7 +2951,7 @@ test('web ui member list: a row\'s details in tiers: model; project and conversa
 
     // A long conversation: the warning sits in this member's details, with the same words as the member page.
     const alertText = ui.usageAlertText({ alert: { turnTokens: null, conversationTokens: 1_085_000_000 } });
-    const long = view(quota(41), { tokens: '经 orrery 472M（95 轮） · 对话 77M', alert: alertText });
+    const long = view(quota(41), { tokens: '经 baryc 472M（95 轮） · 对话 77M', alert: alertText });
     const warning = all(long, (e) => cls(e) === 'member-length-alert');
     assert.equal(warning.length, 1);
     assert.equal(text(warning[0]), '对话已很长（单轮 未知 / 合计 1085M），建议在应用里开新对话或压缩。');
@@ -3019,14 +3019,14 @@ test('web page: a rebind refetches the usage report and only the newest report r
 });
 
 test('web ui: after a Hub restart the page reloads itself only when nothing would be lost', () => {
-  const hub = (pid: number) => ({ app: 'orrery', pid, state: 'running' });
+  const hub = (pid: number) => ({ app: 'baryc', pid, state: 'running' });
   const clean = { drafts: ['', '  \n'], uploads: 0, editing: false };
-  // Same Hub, nothing known yet, or not an orrery answer: nothing to do.
+  // Same Hub, nothing known yet, or not a baryc answer: nothing to do.
   assert.equal(ui.hubRestartAction(100, hub(100), clean), 'none');
   assert.equal(ui.hubRestartAction(null, hub(200), clean), 'none');
   assert.equal(ui.hubRestartAction(100, null, clean), 'none');
   assert.equal(ui.hubRestartAction(100, { app: 'other', pid: 200 }, clean), 'none');
-  assert.equal(ui.hubRestartAction(100, { app: 'orrery' }, clean), 'none');
+  assert.equal(ui.hubRestartAction(100, { app: 'baryc' }, clean), 'none');
   // Another Hub process: reload when only blank drafts would go, else the banner.
   assert.equal(ui.hubRestartAction(100, hub(200), clean), 'reload');
   assert.equal(ui.hubRestartAction(100, hub(200)), 'reload');

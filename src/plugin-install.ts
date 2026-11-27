@@ -52,7 +52,7 @@ export class PluginInstallError extends Error {
 
 type Prepared = { preview: InstallPreview; staging: string; directory: string; createdAt: number };
 type Registration = { manifest: string } & InstallGrants;
-const MANIFEST = 'orrery-plugin.json';
+const MANIFEST = 'baryc-plugin.json';
 const REGISTRY = 'https://registry.npmjs.org';
 const REQUEST_TIMEOUT_MS = 30_000;
 const PREVIEW_TTL_MS = 30 * 60_000;
@@ -202,7 +202,7 @@ export class PluginInstaller {
     for (let redirects = 0; redirects <= 3; redirects++) {
       if (url.protocol !== 'https:' || url.username || url.password) fail('INVALID_SOURCE', 'Plugin sources must use HTTPS without embedded credentials.');
       const response = await this.fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        headers: { accept: 'application/vnd.github+json, application/json, application/octet-stream', 'user-agent': 'orrery-plugin-installer' } });
+        headers: { accept: 'application/vnd.github+json, application/json, application/octet-stream', 'user-agent': 'baryc-plugin-installer' } });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get('location');
         await response.body?.cancel();
@@ -322,7 +322,7 @@ export class PluginInstaller {
         : archivePath(input.manifestPath);
       if (!selected || !candidates.includes(selected)) {
         if (candidates.length > 1) throw new PluginInstallError('MANIFEST_SELECTION_REQUIRED', 'Choose which plugin in the archive to install.', candidates);
-        fail('INVALID_PACKAGE', 'The archive does not contain the selected orrery-plugin.json.');
+        fail('INVALID_PACKAGE', 'The archive does not contain the selected baryc-plugin.json.');
       }
       const manifestFile = resolve(staging, wrapper + selected);
       const directory = resolve(manifestFile, '..');
@@ -396,7 +396,7 @@ export class PluginInstaller {
         fail('PLUGIN_CONFLICT', 'This plugin ID belongs to a full-trust registration.');
       }
       const ids = new Set([...this.options.knownPluginIds, ...existing.installations.map((item) => item.manifest.id)]);
-      if ((currentManifest.requires ?? []).some((dependency) => dependency === currentManifest.id || !ids.has(dependency))) fail('MISSING_DEPENDENCY', 'A required Orrery plugin is not installed.');
+      if ((currentManifest.requires ?? []).some((dependency) => dependency === currentManifest.id || !ids.has(dependency))) fail('MISSING_DEPENDENCY', 'A required Baryc plugin is not installed.');
       const records = config.plugins.filter((item) => {
         const registration = object(item);
         if (registration.trust !== undefined) return true;

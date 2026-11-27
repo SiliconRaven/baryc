@@ -78,8 +78,8 @@ test('codex rpc: an exception from a handler closes the peer instead of escaping
 
 // ---- approvals and the model catalog ----
 
-test('codex: approvals — every request orrery answers is declined, an orrery tool prompt too', () => {
-  for (const serverName of ['orrery', 'other-server']) {
+test('codex: approvals — every request baryc answers is declined, a baryc tool prompt too', () => {
+  for (const serverName of ['baryc', 'other-server']) {
     const prompt = decideServerRequest('mcpServer/elicitation/request', { serverName, mode: 'form', message: 'Allow run?' });
     assert.equal((prompt.result as any).action, 'decline');
     assert.match(prompt.declined, new RegExp(serverName));
@@ -89,7 +89,7 @@ test('codex: approvals — every request orrery answers is declined, an orrery t
   assert.deepEqual(decideServerRequest('item/permissions/requestApproval', {}).result, { permissions: {}, scope: 'turn' });
   assert.deepEqual(decideServerRequest('item/tool/requestUserInput', {}).result, { answers: {} });
   assert.deepEqual(decideServerRequest('item/tool/call', { tool: 'x' }).result, { contentItems: [], success: false });
-  assert.deepEqual((decideServerRequest('execCommandApproval', { command: ['rm'] }).result as any).decision.denied.rejection, 'declined by orrery');
+  assert.deepEqual((decideServerRequest('execCommandApproval', { command: ['rm'] }).result as any).decision.denied.rejection, 'declined by baryc');
   for (const m of ['item/commandExecution/requestApproval', 'item/fileChange/requestApproval', 'execCommandApproval', 'applyPatchApproval']) {
     assert.ok(decideServerRequest(m, {}).declined, m);
   }

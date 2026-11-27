@@ -1,4 +1,4 @@
-// Geometry for docking (docs/desktop.md "停靠细节"): where the dock area is, DIP → physical pixels on the orrery
+// Geometry for docking (docs/desktop.md "停靠细节"): where the dock area is, DIP → physical pixels on the baryc
 // window's display, and which geometry values may be used at all. Pure functions, no imports.
 //
 // Rect: { x, y, width, height } (DIP or pixels). RECT: Win32's { left, top, right, bottom } in pixels.
@@ -11,13 +11,13 @@ export function isRect(r) {
 }
 
 /**
- * Height of the shell's single top row in DIP: the orrery mark, the tabs and +, and the system's caption buttons
+ * Height of the shell's single top row in DIP: the baryc mark, the tabs and +, and the system's caption buttons
  * (Electron's title bar overlay) share it. shell.mjs and ui/tabs.css use the same value.
  */
 export const TAB_BAR_HEIGHT = 44;
 
 /**
- * The dock area: the content area of the orrery window below the tab bar (all DIP). The window has no separate title
+ * The dock area: the content area of the baryc window below the tab bar (all DIP). The window has no separate title
  * bar (it is hidden; the tab row is the title row), so the content area starts at the top of the window.
  */
 export function dockArea(content, barHeight) {

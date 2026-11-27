@@ -2,14 +2,14 @@
 // dialog's scrolling pane. Also the two narrow fixes of the scales work (test/ui-scales.test.ts): settings → 外观's four
 // theme options on one row, and on 角色与协调 a disabled button's reason beside its button. A test Hub with mock members,
 // the real page in a headless installed browser (test/browser.ts). Skipped when no supported browser is installed,
-// unless ORRERY_REQUIRE_BROWSER=1.
+// unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findBrowser, launchBrowser, type Browser, type Page } from './browser.ts';
 import { startTestHub, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const required = process.env.ORRERY_REQUIRE_BROWSER === '1';
+const required = process.env.BARYC_REQUIRE_BROWSER === '1';
 const skip = found.path === null && !required ? `no supported browser: ${found.reason}` : false;
 
 /** How far the page, and the open dialog's scrolling pane if any, reach past the window's width. */
@@ -39,7 +39,7 @@ async function checkBatchDetails(page: Page, label: string, title: string, missi
 }
 
 test('375 px: chat, workbench tasks, roles and settings have no sideways scroll; the narrow fixes hold', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const hub = await startTestHub();
   let browser: Browser | null = null;
   try {

@@ -49,11 +49,11 @@ The user can opt into `taskPlanningRoleBypass: true` on `coordinator.set`. The b
 
 ## Bridge Collaboration Endpoints
 
-- **`POST /bridge/ship-verify` and `POST /bridge/ship-result`**: Called by `scripts/ship.ts` using **signed `body.ticket` auth** (no `x-orrery-bridge` secret; `403` on bad ticket, `409` on state conflict):
+- **`POST /bridge/ship-verify` and `POST /bridge/ship-result`**: Called by `scripts/ship.ts` using **signed `body.ticket` auth** (no `x-baryc-bridge` secret; `403` on bad ticket, `409` on state conflict):
   - `ship-verify` `{ ticket }`: Read-only **query** returning `{ taskId, shortId, commitSha, reviewer, round, verdict: "pass" | "self", takeover?, shipFix? }` for the approved submission (does not submit check status).
   - `ship-result` `{ ticket, mergeCommit, pushed, retried? }` or `{ ticket, failed: { kind: "conflict" | "checks", detail, conflictFiles?, failedCheck? } }`: Reports merge outcome so Hub verifies Git ancestry read-only and marks `merged` or returns `{ status: "failed" }` while keeping the task `completed` with structured `shipFailure` and `infoOnly` notices.
   - **Batch tickets** (starting with `b1.`, `scripts/ship.ts --batch`) use the same two routes: `ship-verify` returns the batch and its tasks in dependency order; a successful `ship-result` records every task as merged at once, a failure is `{ failed: { kind, detail, taskId?, conflictFiles?, failedCheck? } }` returning `{ status: "failed" }` and keeping all batch tasks `completed` (a conflict names `taskId`, while `checks` leaves `taskIds: []`). A single-task ticket for a task in a batch gets `409`.
-- **`POST /bridge/unread-hint`**: Polled with `{ harness, session }` in a request signed with `x-orrery-sig` (the key itself is not sent; plain `x-orrery-bridge` is compatibility only); returns `{ hint }` categorized into 4 buckets (`mention`, `user`, `broadcast`, `task_notice` with `fyi`/`offline`/`failed_or_unknown`/`blocked` notes) when unread items remain and their breakdown has changed since the last hint, else `{}`.
+- **`POST /bridge/unread-hint`**: Polled with `{ harness, session }` in a request signed with `x-baryc-sig` (the key itself is not sent; plain `x-baryc-bridge` is compatibility only); returns `{ hint }` categorized into 4 buckets (`mention`, `user`, `broadcast`, `task_notice` with `fyi`/`offline`/`failed_or_unknown`/`blocked` notes) when unread items remain and their breakdown has changed since the last hint, else `{}`.
 
 ## Member MCP Tools (23 Standard / 24 Wait Route)
 

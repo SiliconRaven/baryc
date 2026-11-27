@@ -1,8 +1,8 @@
 // The task form's Git branch picker in the real page (headless, test/browser.ts), on a real local repository with 150
 // branches: the list scrolls (wheel and keys), stays inside the viewport at 1280×720 and 375×700, Enter takes a row
 // without submitting, Esc closes only the list, and saving sends the same set_git_branch request for a listed branch
-// and for a name typed freely. Skipped when no supported browser is installed, unless ORRERY_REQUIRE_BROWSER=1.
-// ORRERY_SHOTS=<dir> also saves screenshots there (light and dark, 1280 and 375).
+// and for a name typed freely. Skipped when no supported browser is installed, unless BARYC_REQUIRE_BROWSER=1.
+// BARYC_SHOTS=<dir> also saves screenshots there (light and dark, 1280 and 375).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -13,8 +13,8 @@ import { findBrowser, launchBrowser, type Browser, type Page } from './browser.t
 import { startTestHub, tempDir, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
-const SHOTS = process.env.ORRERY_SHOTS;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const SHOTS = process.env.BARYC_SHOTS;
 
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, windowsHide: true, stdio: 'pipe' }).toString();
 
@@ -47,7 +47,7 @@ const LIST = (input: string) => `document.getElementById(${input}.getAttribute('
 const DIALOG = `[...document.querySelectorAll('dialog[open]')].find((d) => d.querySelector('h2')?.textContent.includes('Git 分支'))`;
 
 test('browser: the Git branch picker scrolls 150 branches, stays on screen, and saves listed and typed names', { skip, timeout: 180_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const dir = tempDir();
   const repo = repoWithBranches(dir, 'repo', 150);
   const many = repoWithBranches(dir, 'many', 450);

@@ -2,7 +2,7 @@
 
 Language: [中文](README.md) | **English**
 
-A minimal full-trust plugin (bundled with `orrery v0.10.0-beta.3` Beta pre-release; APIs may change). It has the same power as orrery itself and runs inside the Hub process; see [Third-party plugins, "Full-trust plugins"](../../../docs/external-plugins.en.md#full-trust-plugins). The folder can be copied outside the repository; it imports no orrery source, needs no npm dependencies and calls no model or network.
+A minimal full-trust plugin (bundled with `baryc v0.10.0-beta.3` Beta pre-release; APIs may change). It has the same power as baryc itself and runs inside the Hub process; see [Third-party plugins, "Full-trust plugins"](../../../docs/external-plugins.en.md#full-trust-plugins). The folder can be copied outside the repository; it imports no baryc source, needs no npm dependencies and calls no model or network.
 
 It has:
 
@@ -17,10 +17,10 @@ The web module only uses what `register(host)` provides (`host.ui`, `api`, `onDi
 
 ## Install
 
-1. In `external-plugins.json` under an `ORRERY_HOME` of your choice, register the absolute path of `orrery-plugin.json` with full trust:
+1. In `external-plugins.json` under the directory specified by `BARYC_HOME`, register the absolute path of `baryc-plugin.json` with full trust:
 
    ```json
-   { "plugins": [{ "manifest": "<absolute path>/trusted-demo/orrery-plugin.json", "trust": "full" }] }
+   { "plugins": [{ "manifest": "<absolute path>/trusted-demo/baryc-plugin.json", "trust": "full" }] }
    ```
 
 2. Restart the Hub, open Settings → Plugins, click "Confirm trust…" on the card "完全信任示例：群便签" (full-trust example: group notes), read the explanation and the entry file path, and confirm.

@@ -9,7 +9,7 @@ import { findBrowser, launchBrowser } from './browser.ts';
 const root = resolve(import.meta.dirname, '..');
 const pub = join(root, 'src/web/public');
 const browser = findBrowser();
-const skipBrowser = !browser.path && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? 'no supported browser' : false;
+const skipBrowser = !browser.path && process.env.BARYC_REQUIRE_BROWSER !== '1' ? 'no supported browser' : false;
 
 test('signed package slots use the selected digest and their own live translations', async () => {
   const { detachPluginSlots, loadPluginSlots, staleOfficialPackages } = await import(pathToFileURL(join(pub, 'plugin-slots.js')).href);

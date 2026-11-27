@@ -3,7 +3,7 @@
 // checks the sender and the id against its own app list, and looks up windows and start targets itself.
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('orrery', {
+contextBridge.exposeInMainWorld('baryc', {
   onState: (callback) => ipcRenderer.on('strip:state', (_event, state) => callback(state)),
   pick: (app) => ipcRenderer.send('strip:pick', typeof app === 'string' ? app : ''),
   close: () => ipcRenderer.send('strip:close'),

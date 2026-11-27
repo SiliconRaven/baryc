@@ -6,7 +6,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { findBrowser, launchBrowser } from './browser.ts';
 
 const found = findBrowser();
-const skip = !found.path && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? 'no supported browser' : false;
+const skip = !found.path && process.env.BARYC_REQUIRE_BROWSER !== '1' ? 'no supported browser' : false;
 const root = resolve(import.meta.dirname, '..');
 
 test('plugin installer reviews sources, grants only checked scopes, uploads archives, cancels stages and translates UI', { skip, timeout: 180_000 }, async (test) => {
@@ -23,10 +23,10 @@ test('plugin installer reviews sources, grants only checked scopes, uploads arch
       if (path === '/api/clusters') return [{ id: 'c1', name: '用户中文群' }, { id: 'c2', name: 'Second cluster' }];
       if (path.includes('/confirm')) { if (window.failConfirm) throw Error('permission save failed'); return { restartRequired: true }; }
       if (window.mode === 'multi' && !(body?.manifestPath || path.includes('manifestPath='))) {
-        throw Object.assign(Error('choose a manifest'), { data: { code: 'MANIFEST_SELECTION_REQUIRED', manifestPaths: ['one/orrery-plugin.json', 'two/orrery-plugin.json'] } });
+        throw Object.assign(Error('choose a manifest'), { data: { code: 'MANIFEST_SELECTION_REQUIRED', manifestPaths: ['one/baryc-plugin.json', 'two/baryc-plugin.json'] } });
       }
       if (window.mode === 'held') await new Promise((resolve) => { window.releasePrepare = resolve; });
-      return { id: 'stage-' + (++serial), manifestPath: 'orrery-plugin.json', digest: 'sha256:abc', restartRequired: true,
+      return { id: 'stage-' + (++serial), manifestPath: 'baryc-plugin.json', digest: 'sha256:abc', restartRequired: true,
         source: { kind: body instanceof ArrayBuffer ? 'upload' : 'github', requested: body?.source || '中文包.zip', resolved: 'https://github.com/example/plugin/tree/commit' },
         manifest: { id: 'example', name: '<b data-test-plugin-name>Example plugin</b>', description: '用户中文描述', version: '1.0.0', requires: ['tasks'],
           permissions: ['clusters.read','messages.read','events.read','messages.send','messages.mention','tools.provide','ui.show'], events: ['message.created','task.submitted'],
@@ -99,18 +99,18 @@ test('plugin installer reviews sources, grants only checked scopes, uploads arch
     const input = document.querySelector('input[type=file]'); input.files = files.files; input.dispatchEvent(new Event('change'));`);
   await click('[data-install-prepare]');
   await page.waitFor(`document.querySelectorAll('[data-install-manifest]').length === 2`, 'manifest choice');
-  await click('[data-install-manifest="two/orrery-plugin.json"]');
+  await click('[data-install-manifest="two/baryc-plugin.json"]');
   await page.waitFor(`document.querySelector('[data-install-confirm]')`, 'upload review');
   const upload = await page.evaluate<any>(`window.calls.filter(c=>c.path.includes('manifestPath=')).at(-1)`);
   assert.deepEqual(upload.body, [80, 75, 1, 2]);
   assert.equal(upload.options.headers['x-file-name'], encodeURIComponent('中文包.zip'));
-  assert.match(upload.path, /manifestPath=two%2Forrery-plugin.json/);
+  assert.match(upload.path, /manifestPath=two%2Fbaryc-plugin.json/);
   assert.match(await page.evaluate<string>(`document.querySelector('#install').textContent`), /确认安装/);
 
-  if (process.env.ORRERY_SHOTS) {
+  if (process.env.BARYC_SHOTS) {
     await page.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 1000, deviceScaleFactor: 1, mobile: false });
     const shot = await page.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
-    const path = join(process.env.ORRERY_SHOTS, 'plugin-install-review.png');
+    const path = join(process.env.BARYC_SHOTS, 'plugin-install-review.png');
     mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, Buffer.from(shot.data, 'base64'));
   }
   await page.evaluate(`window.failCancel = true`);

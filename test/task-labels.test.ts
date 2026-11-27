@@ -423,7 +423,7 @@ test('HTTP: the library route, label actions through the collaboration route, an
 async function callTool(app: TestHub, name: string, args: Record<string, unknown>, session: string) {
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
   const response = await fetch(`${app.url}/mcp`, { method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, 'x-orrery-harness': 'mock', 'x-orrery-session': session },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, 'x-baryc-harness': 'mock', 'x-baryc-session': session },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
   const { result } = (await response.json()) as { result: { isError?: boolean; content: { text: string }[] } };
   return { isError: result.isError === true, text: result.content[0].text };

@@ -201,12 +201,12 @@ test('send_message teaches the end rule, and the Claude bridge and DeepSeek plug
   try {
     const { secret } = JSON.parse(readFileSync(join(f.app.home, 'hub.json'), 'utf8'));
     const res = await fetch(`${f.app.url}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-      'x-orrery-bridge': secret, 'x-orrery-harness': 'claude', 'x-orrery-session': 's0' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }) });
+      'x-baryc-bridge': secret, 'x-baryc-harness': 'claude', 'x-baryc-session': 's0' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }) });
     const tool = ((await res.json()) as any).result.tools.find((t: any) => t.name === 'send_message');
     assert.match(tool.description, /follow it with a space, punctuation or the end of the text/);
     assert.match(tool.description, /`mentionHints`/);
     assert.ok(readFileSync(join(REPO_ROOT, 'src', 'bridge', 'claude-bridge.ts'), 'utf8').includes(JSON.stringify(tool.description)), 'Claude bridge copy');
-    const dsh = await import(pathToFileURL(join(REPO_ROOT, 'plugins', 'dsh-orrery', 'lib', 'index.js')).href);
+    const dsh = await import(pathToFileURL(join(REPO_ROOT, 'plugins', 'dsh-baryc', 'lib', 'index.js')).href);
     assert.equal(dsh.TOOLS.find((t: any) => t.name === 'send_message').description, tool.description, 'DeepSeek plugin copy');
   } finally { await f.app.close(); }
 });

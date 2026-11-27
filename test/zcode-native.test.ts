@@ -17,7 +17,7 @@ import { ARM_LIMIT, NOT_MEMBER_TEXT, tail, ticketFor, ticketSession, waitCommand
 import type { BridgePort, Member, NativeDeliverContext } from '../src/core/types.ts';
 import { retryAddrInUse, startTestHub, tempDir, waitFor, openSse, writeRegistry } from './helpers.ts';
 
-const WAIT = join(REPO_ROOT, 'plugins', 'zcode-orrery', 'wait.mjs');
+const WAIT = join(REPO_ROOT, 'plugins', 'zcode-baryc', 'wait.mjs');
 const waitModule = await import(pathToFileURL(WAIT).href);
 const S1 = 'task_11111111';
 const S2 = 'task_22222222';
@@ -166,10 +166,10 @@ async function done(app: ZHub) {
   for (const w of app.z.writers) w.close();
 }
 
-async function rpc(app: ZHub, method: string, params: unknown, headers: Record<string, string> = { 'x-orrery-harness': 'zcode' }) {
+async function rpc(app: ZHub, method: string, params: unknown, headers: Record<string, string> = { 'x-baryc-harness': 'zcode' }) {
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': app.secret, ...headers },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': app.secret, ...headers },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
   return (await res.json()).result;
@@ -183,7 +183,7 @@ const deliveriesOf = async (app: ZHub, clusterId: string, memberId: string) =>
 
 /** A fake wait.mjs: holds GET /bridge/zcode-wait and collects its SSE events. */
 function openWait(url: string, ticket: string) {
-  return openSse(`${url}/bridge/zcode-wait`, { 'x-orrery-ticket': ticket });
+  return openSse(`${url}/bridge/zcode-wait`, { 'x-baryc-ticket': ticket });
 }
 const ack = (app: ZHub, ticket: string, deliveryId: string) => fetch(`${app.url}/bridge/zcode-ack`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket, deliveryId }),
@@ -197,7 +197,7 @@ test('zcode identity: _meta names the member; subagents speak as their root; wai
     const others = names(await rpc(app, 'tools/list', {}, {}));   // a Codex caller's tools
     assert.deepEqual(names(await rpc(app, 'tools/list', {})), [...others, 'wait_for_messages'].sort(), 'every tool of the others, plus wait_for_messages');
     assert.ok(!names(await rpc(app, 'tools/list', {}, {})).includes('wait_for_messages'), 'a Codex caller does not get it');
-    assert.ok(!names(await rpc(app, 'tools/list', {}, { 'x-orrery-harness': 'kimi' })).includes('wait_for_messages'));
+    assert.ok(!names(await rpc(app, 'tools/list', {}, { 'x-baryc-harness': 'kimi' })).includes('wait_for_messages'));
 
     const listed = await call(app, 'list_agents', {}, { session_id: S1 });
     assert.deepEqual(JSON.parse(listed.content[0].text).map((m: any) => m.name), ['Z1', 'Z2', 'A']);
@@ -210,13 +210,13 @@ test('zcode identity: _meta names the member; subagents speak as their root; wai
     const w = await call(app, 'wait_for_messages', {}, { session_id: S1 });
     const got = JSON.parse(w.content[0].text);
     assert.equal(got.command, waitCommand(ticketFor(app.secret, S1, app.registry.hubId), app.url));
-    assert.deepEqual([got.run_in_background, got.description], [true, 'orrery：等群消息']);
+    assert.deepEqual([got.run_in_background, got.description], [true, 'baryc：等群消息']);
     assert.equal(got.running, 0);
     const held = openWait(app.url, ticketFor(app.secret, S1, app.registry.hubId));
     await held.status;
     const again = JSON.parse((await call(app, 'wait_for_messages', {}, { session_id: S1 })).content[0].text);
     assert.equal(again.running, 1);
-    assert.match(again.instructions, /^这个对话现在已经有 1 条这样的命令连着 orrery：不要再运行/);
+    assert.match(again.instructions, /^这个对话现在已经有 1 条这样的命令连着 baryc：不要再运行/);
     held.close();
     assert.equal(JSON.parse((await call(app, 'wait_for_messages', {}, { session_id: S1, turn_id: 'other' })).content[0].text).command, got.command, 'byte-identical every time');
     assert.match((await call(app, 'wait_for_messages', {}, { session_id: SUB, root_session_id: S1 })).content[0].text, /只能在主对话里挂等待/);
@@ -226,12 +226,12 @@ test('zcode identity: _meta names the member; subagents speak as their root; wai
     for (const meta of [undefined, { session_id: OUTSIDER }, { session_id: 1 }, { threadId: S1 }, { 'kimi/sessionId': S1 }]) {
       for (const tool of ['send_message', 'wait_for_messages']) {
         const r = await call(app, tool, { body: 'spoof' }, meta as any);
-        assert.deepEqual([r.isError, r.content[0].text], [true, '这个对话还不是任何 orrery 集群的成员'], `${tool} ${JSON.stringify(meta)}`);
+        assert.deepEqual([r.isError, r.content[0].text], [true, '这个对话还不是任何 baryc 集群的成员'], `${tool} ${JSON.stringify(meta)}`);
       }
       assert.deepEqual(JSON.parse((await call(app, 'list_agents', {}, meta as any)).content[0].text), []);
     }
     // Other callers never take a ZCode identity from _meta.
-    assert.match((await call(app, 'send_message', { body: 'x' }, { session_id: S1 }, {})).content[0].text, /不是任何 orrery 集群的成员/);
+    assert.match((await call(app, 'send_message', { body: 'x' }, { session_id: S1 }, {})).content[0].text, /不是任何 baryc 集群的成员/);
     assert.equal((await app.messages(cluster.id)).length, count, 'nothing written by refused calls');
   } finally {
     await done(app);
@@ -407,9 +407,9 @@ test('zcode wait: no re-arm within the grace → offline, the queue ends offline
 
 // ───────────── the real wait.mjs ─────────────
 
-/** The real wait command with `registry` as its ORRERY_REGISTRY. */
+/** The real wait command with `registry` as its BARYC_REGISTRY. */
 function runWait(registry: string, ticket: string, ...extraArgs: string[]) {
-  const child = spawn(process.execPath, [WAIT, ticket, ...extraArgs], { env: { ...process.env, ORRERY_REGISTRY: registry }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [WAIT, ticket, ...extraArgs], { env: { ...process.env, BARYC_REGISTRY: registry }, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '';
   child.stdout.setEncoding('utf8').on('data', (c) => { out += c; });
   child.stderr.resume();
@@ -484,7 +484,7 @@ test('wait.mjs: a wrong ticket ends at once with a message; a refused ticket say
   writeRegistry(registry, 'http://example.com:80');
   const logs: string[] = [];
   const stop = new AbortController();
-  const p = waitModule.waitOnce(ticketFor('s', S1, TEST_HUB_ID), { env: { ORRERY_REGISTRY: registry }, retryMs: 20, log: (s: string) => logs.push(s), signal: stop.signal });
+  const p = waitModule.waitOnce(ticketFor('s', S1, TEST_HUB_ID), { env: { BARYC_REGISTRY: registry }, retryMs: 20, log: (s: string) => logs.push(s), signal: stop.signal });
   await new Promise((ok) => setTimeout(ok, 150));
   stop.abort();
   await assert.rejects(p);
@@ -560,7 +560,7 @@ test('wait.mjs: exits when the shell that started it is gone', async () => {
   // A parent that starts wait.mjs and exits at once, as a crashed shell would leave it.
   const parent = spawn(process.execPath, ['-e', `
     const { spawn } = require('node:child_process');
-    const c = spawn(process.execPath, [${JSON.stringify(WAIT)}, ${JSON.stringify(ticketFor('s', S1, TEST_HUB_ID))}], { env: { ...process.env, ORRERY_REGISTRY: ${JSON.stringify(home)} }, stdio: 'ignore', detached: true });
+    const c = spawn(process.execPath, [${JSON.stringify(WAIT)}, ${JSON.stringify(ticketFor('s', S1, TEST_HUB_ID))}], { env: { ...process.env, BARYC_REGISTRY: ${JSON.stringify(home)} }, stdio: 'ignore', detached: true });
     console.log(c.pid); c.unref();`], { stdio: ['ignore', 'pipe', 'inherit'] });
   let out = '';
   parent.stdout.on('data', (c) => { out += c; });

@@ -16,7 +16,7 @@ import { junction } from './extensions-fixture.ts';
 const SESSION = 'session-a';
 
 async function fixture(t: TestContext, rows: unknown[] = []) {
-  const dir = await mkdtemp(join(tmpdir(), 'orrery-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'baryc-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const root = join(dir, 'app');
   await mkdir(root);

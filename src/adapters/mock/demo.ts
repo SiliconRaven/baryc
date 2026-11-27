@@ -1,4 +1,4 @@
-// The demo `mock` harness (ORRERY_MOCK=1, README「试用」): lets a first-time user try orrery without a real app. It is
+// The demo `mock` harness (BARYC_MOCK=1, README「试用」): lets a first-time user try baryc without a real app. It is
 // the 'queue' native mock over one demo project with two existing conversations, and it answers every delivery with
 // an obviously fake one-line reply, posted the way a Kimi member's answer is (`replies`, NativeDeliverContext.reply):
 // as the member's own message, through the Hub's member-send path, so @ routing, the hop and turn limits and the pause
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import type { NativeAdapter, TranscriptItem, TranscriptPage } from '../../core/types.ts';
 import { createMockNativeAdapter, MOCK_MODEL } from './native.ts';
 
-const DEMO_PROJECT = join(tmpdir(), 'orrery-mock-project');
+const DEMO_PROJECT = join(tmpdir(), 'baryc-mock-project');
 
 /** The fake answer to one delivery: who it came from (names, 'user' for the user) and how many messages, nothing else. */
 export function demoReply(from: string[] | undefined, count: number): string {
@@ -20,7 +20,7 @@ export function demoReply(from: string[] | undefined, count: number): string {
 /**
  * The demo conversations' "native transcript" (docs/starmap.md: the star map's member window needs one to show): kept
  * in memory, a few fixed lines per conversation and then each delivery as the user line the Hub verifies by its
- * delivery id (shown as an orrery delivery) plus the fake reply. Cursors are plain item indexes; the Hub seals them.
+ * delivery id (shown as a baryc delivery) plus the fake reply. Cursors are plain item indexes; the Hub seals them.
  */
 function demoTranscripts() {
   const logs = new Map<string, TranscriptItem[]>();
@@ -32,7 +32,7 @@ function demoTranscripts() {
         { id: `${sessionId}-1`, kind: 'user', text: '（演示）你好，这是在应用里直接打的一句话。', timestamp: at },
         { id: `${sessionId}-2`, kind: 'thinking', text: '（演示的思考摘要）', timestamp: at },
         { id: `${sessionId}-3`, kind: 'tool_call', name: 'read_file', callId: `${sessionId}-c1`, text: '{"path":"README.md"}', timestamp: at },
-        { id: `${sessionId}-4`, kind: 'tool_result', name: 'read_file', callId: `${sessionId}-c1`, text: '# orrery（演示内容）', timestamp: at },
+        { id: `${sessionId}-4`, kind: 'tool_result', name: 'read_file', callId: `${sessionId}-c1`, text: '# baryc（演示内容）', timestamp: at },
         { id: `${sessionId}-5`, kind: 'assistant', text: '（演示用 mock 的回答）你好，我是假的模型。', timestamp: at },
       ];
       logs.set(sessionId, items);
@@ -69,8 +69,8 @@ export function createDemoMockAdapter(): NativeAdapter {
       { id: 'mock-session-2', title: 'mock session 2', model: MOCK_MODEL, cwd: DEMO_PROJECT, updatedAt: null },
     ],
     onDeliver: async (sessionId, text, ctx) => {
-      // One "[orrery] cluster=..." header per delivered message (a batch carries several).
-      const count = Math.max(1, text.match(/^\[orrery\] cluster=/gm)?.length ?? 0);
+      // One "[baryc] cluster=..." header per delivered message (a batch carries several).
+      const count = Math.max(1, text.match(/^\[baryc\] cluster=/gm)?.length ?? 0);
       const reply = demoReply(ctx.from, count);
       ctx.onEvent({ type: 'text', text: reply });
       transcripts.record(sessionId, ctx.deliveryId, text, reply);

@@ -1,13 +1,13 @@
 // Temp directories for the desktop checks. checkTempDir(prefix) makes one with mkdtemp and starts a hidden, detached
 // helper (temp-reaper.mjs) that deletes it once this process has exited: Electron keeps its profile files open until
-// then, and the helper also covers a failed or crashed check. ORRERY_KEEP_TEST_TEMP=1 keeps the directory.
+// then, and the helper also covers a failed or crashed check. BARYC_KEEP_TEST_TEMP=1 keeps the directory.
 // Plain JavaScript (Electron runs these checks), so the guard below repeats scripts/test-temp.ts's rule.
 import { spawn } from 'node:child_process';
 import { lstatSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-export const KEEP_ENV = 'ORRERY_KEEP_TEST_TEMP';
+export const KEEP_ENV = 'BARYC_KEEP_TEST_TEMP';
 const keep = (env) => env[KEEP_ENV] !== undefined && env[KEEP_ENV] !== '' && env[KEEP_ENV] !== '0';
 const same = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
 
@@ -17,7 +17,7 @@ const same = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toL
  */
 export function removeCheckTempDir(dir, prefix, root = tmpdir()) {
   const name = basename(dir);
-  if (!prefix.startsWith('orrery-') || !name.startsWith(prefix) || name.length === prefix.length) return 'refused';
+  if (!prefix.startsWith('baryc-') || !name.startsWith(prefix) || name.length === prefix.length) return 'refused';
   const realRoot = realpathSync.native(root);
   if (!same(realpathSync.native(dirname(dir)), realRoot)) return 'refused';
   const target = join(realRoot, name);
@@ -40,7 +40,7 @@ export function removeAfterExit(dir, prefix, pid = process.pid) {
   return child;
 }
 
-/** A fresh temp directory for this check, deleted after the check's process exits (unless ORRERY_KEEP_TEST_TEMP=1). */
+/** A fresh temp directory for this check, deleted after the check's process exits (unless BARYC_KEEP_TEST_TEMP=1). */
 export function checkTempDir(prefix, env = process.env) {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   if (!keep(env)) removeAfterExit(dir, prefix);

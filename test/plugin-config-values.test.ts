@@ -42,7 +42,7 @@ test('manifests opt into config and reject invalid declarations or defaults befo
   ];
   for (const config of invalid) assert.throws(() => parseExternalManifest({ ...manifest, config }), /config/);
   const dir = tempDir();
-  const file = join(dir, 'orrery-plugin.json');
+  const file = join(dir, 'baryc-plugin.json');
   writeFileSync(join(dir, 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: file }] }));
   writeFileSync(file, '{"config":[{"default":PRIVATEVALUE}]}');
   const [failure] = readExternalPlugins(dir).failures;

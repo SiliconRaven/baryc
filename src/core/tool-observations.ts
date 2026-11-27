@@ -29,8 +29,8 @@ export class ToolObservations {
 
   record(memberIds: readonly string[], profile: ToolProfile, meta: unknown, bridge: 'claude' | 'deepseek' | null, now = Date.now()): void {
     const data = object(meta);
-    const client = claim(data?.['orrery/toolVersion'], 'client', 'session', now);
-    const bridgeData = object(data?.['orrery/bridgeToolVersion']);
+    const client = claim(data?.['baryc/toolVersion'], 'client', 'session', now);
+    const bridgeData = object(data?.['baryc/bridgeToolVersion']);
     const source = bridge === 'claude' && (bridgeData?.source === 'claude-forwarded' || bridgeData?.source === 'claude-fallback')
       ? bridgeData.source : bridge === 'deepseek' && bridgeData?.source === 'dsh-source' ? 'dsh-source' : null;
     const reported = source ? claim(bridgeData, source, source === 'dsh-source' ? 'plugin' : 'session', now) : null;

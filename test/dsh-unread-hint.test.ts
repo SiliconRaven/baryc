@@ -1,4 +1,4 @@
-// The dsh-orrery plugin's tools/post-execute listener: the Hub's one-line unread hint becomes one additional context
+// The dsh-baryc plugin's tools/post-execute listener: the Hub's one-line unread hint becomes one additional context
 // for the next step, and every failure leaves the tool result exactly as the downstream decision produced it.
 // A fake DSH ctx registers the real plugin; a fake Hub speaks only the /bridge/unread-hint contract.
 import { test } from 'node:test';
@@ -10,11 +10,11 @@ import { pathToFileURL } from 'node:url';
 import { REPO_ROOT } from '../src/main.ts';
 import { tempDir, writeRegistry } from './helpers.ts';
 
-const PLUGIN_DIR = join(REPO_ROOT, 'plugins', 'dsh-orrery');
+const PLUGIN_DIR = join(REPO_ROOT, 'plugins', 'dsh-baryc');
 const plugin: any = await import(pathToFileURL(join(PLUGIN_DIR, 'lib', 'index.js')).href);
 const S1 = '11111111-1111-4111-8111-111111111111';
 const SECRET = '5ec7e7'.repeat(10) + 'abcd';   // the registry key: never on the wire, never logged
-const HINT = 'orrery：你有 2 条未读（含用户 1 条），方便时用 read_messages 查看';
+const HINT = 'baryc：你有 2 条未读（含用户 1 条），方便时用 read_messages 查看';
 
 // ───────────── fake Hub: /bridge/stream fails fast, /bridge/unread-hint follows the mode ─────────────
 
@@ -87,7 +87,7 @@ function fakeDsh() {
   return {
     logs, listeners, tools,
     start(registry: string, opts: Record<string, unknown> = {}) {
-      plugin.start(ctx, { env: { ORRERY_REGISTRY: registry }, retryMs: 60_000, ...opts });
+      plugin.start(ctx, { env: { BARYC_REGISTRY: registry }, retryMs: 60_000, ...opts });
     },
     dispose() {
       for (const dispose of disposers.reverse()) dispose();
@@ -148,15 +148,15 @@ test('dsh unread hint: a Hub hint becomes one additional user message; the tool 
     assert.match(context.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     assert.deepEqual(context.content, [{ type: 'text', text: HINT }], 'one text block, the Hub line verbatim');
     assert.doesNotMatch(context.content[0].text, /\n/, 'one line');
-    assert.deepEqual(context.source, { kind: 'dsh-orrery', form: 'notice', summary: 'orrery unread hint' });
+    assert.deepEqual(context.source, { kind: 'dsh-baryc', form: 'notice', summary: 'baryc unread hint' });
     assert.notEqual(context.source.kind, 'plugin', 'session format v4 refuses the retired plugin source kind');
     assert.equal(out.additionalContexts[1], downstreamContext, 'downstream contexts survive in order');
     assert.ok(!context.content[0].text.includes(SECRET), 'the bridge secret is not in the hint');
 
     const [request] = hub.hintRequests();
     assert.equal(request.method, 'POST');
-    assert.equal(request.headers['x-orrery-bridge'], undefined, 'signed, the key is not sent');
-    assert.match(String(request.headers['x-orrery-sig']), /^v1 /);
+    assert.equal(request.headers['x-baryc-bridge'], undefined, 'signed, the key is not sent');
+    assert.match(String(request.headers['x-baryc-sig']), /^v1 /);
     assert.ok(!JSON.stringify(hub.requests).includes(SECRET), 'the key is nowhere on the wire');
     assert.equal(request.headers['content-type'], 'application/json');
     assert.deepEqual(JSON.parse(request.body), { harness: 'deepseek', session: S1 });

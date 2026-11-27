@@ -2,14 +2,14 @@
 // fill while the real mouse is over it, while other tabs still react to hover; and the wake switch that the real
 // plugins.js pluginRow draws on a third-party plugin card is the page's one switch, like the enable switch beside it.
 // A test Hub, the real page in a headless installed browser (test/browser.ts). Skipped when no supported browser is
-// installed, unless ORRERY_REQUIRE_BROWSER=1.
+// installed, unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findBrowser, launchBrowser, type Browser, type Page } from './browser.ts';
 import { startTestHub, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const required = process.env.ORRERY_REQUIRE_BROWSER === '1';
+const required = process.env.BARYC_REQUIRE_BROWSER === '1';
 const skip = found.path === null && !required ? `no supported browser: ${found.reason}` : false;
 
 const bg = (page: Page, id: string) => page.evaluate<string>(`getComputedStyle(document.getElementById(${JSON.stringify(id)})).backgroundColor`);
@@ -21,7 +21,7 @@ async function hover(page: Page, id: string) {
 }
 
 test('settings tabs keep the chosen fill under the mouse; the plugin wake switch is the shared switch', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, `ORRERY_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
+  assert.ok(found.path, `BARYC_REQUIRE_BROWSER=1 but ${found.path === null ? found.reason : ''}`);
   const hub = await startTestHub();
   let browser: Browser | null = null;
   try {
@@ -34,7 +34,7 @@ test('settings tabs keep the chosen fill under the mouse; the plugin wake switch
     await page.waitFor(`document.getElementById('settings-tab-plugins').getAttribute('aria-selected') === 'true'`, 'the plugins tab');
 
     for (const theme of ['dark', 'light']) {
-      await page.evaluate(`globalThis.orreryTheme.set(${JSON.stringify(theme)})`);
+      await page.evaluate(`globalThis.barycTheme.set(${JSON.stringify(theme)})`);
       await hover(page, 'settings-title');   // away from the rail
       const chosen = await bg(page, 'settings-tab-plugins');
       const idle = await bg(page, 'settings-tab-limits');

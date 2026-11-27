@@ -23,7 +23,7 @@
 在协作页输入 `$` 时从本地 skill 目录枚举名称供补全：
 
 - 默认读取 **`~/.agents/skills`**；
-- 启动 Hub 前设置环境变量 **`ORRERY_SKILLS_DIR`** 可切换为自定义目录（`$` 补全只读枚举这个目录）。
+- 启动 Hub 前设置环境变量 **`BARYC_SKILLS_DIR`** 可切换为自定义目录（`$` 补全只读枚举这个目录）。
 - 在“技能与 MCP”页装好 skill 后，`$` 列表会重新读一次；在页面外新加的 skill 要刷新页面。
 
 ## 技能与 MCP 页
@@ -32,15 +32,15 @@
 
 - **skill**：只列每个 skill 文件夹的直接子文件夹，读 `SKILL.md` 开头 frontmatter 里的名字和描述；从不跟随符号链接或目录联接（只按名字列出并标“链接”）。同名 skill 已在共享文件夹里时标“已在共享文件夹”。
 - **MCP 服务器**：每个服务器只给名字、传输方式（`stdio`、`http`、`sse`、`ws`）和目标（本机程序只给文件名，URL 只给协议和主机）。参数、环境变量、请求头、URL 里的用户名密码、路径和查询从不读出，配置内容不写日志。
-- 位置一律写成 `~/.codex/config.toml` 这样的形式，不含用户名；应用状态为“暂不支持”（orrery 还不知道它的位置）或“未找到”（这台电脑上没有）时如实显示。
+- 位置一律写成 `~/.codex/config.toml` 这样的形式，不含用户名；应用状态为“暂不支持”（baryc 还不知道它的位置）或“未找到”（这台电脑上没有）时如实显示。
 
 ## 安装 skill
 
-只能装进共享 skill 文件夹（`ORRERY_SKILLS_DIR`，默认 `~/.agents/skills`），从不写任何应用自己的文件夹，也不从网络下载。`POST /api/extensions/skills/install` 接受三种来源：
+只能装进共享 skill 文件夹（`BARYC_SKILLS_DIR`，默认 `~/.agents/skills`），从不写任何应用自己的文件夹，也不从网络下载。`POST /api/extensions/skills/install` 接受三种来源：
 
 - `{ fromApp, skill, source?, overwrite? }`：某个应用里已有的 skill，Hub 按名字重新找到它（请求里没有路径）；
 - `{ fromPath, overwrite? }`：本机文件夹，必须是盘符开头的绝对路径，网络和设备路径直接拒绝；
-- ZIP：正文是 ZIP 原始字节（`application/octet-stream`，文件名放在 `x-orrery-filename`，覆盖用 `?overwrite=1`），最大 20 MB。
+- ZIP：正文是 ZIP 原始字节（`application/octet-stream`，文件名放在 `x-baryc-filename`，覆盖用 `?overwrite=1`），最大 20 MB。
 
 规则：来源最上层要有 `SKILL.md`（ZIP 可以在唯一的顶层文件夹里）；名字取 frontmatter 的 `name`，不合法时用文件夹名；来源和目标里都不能有链接；最多 1000 个文件和文件夹、合计 50 MB、16 层。ZIP 只支持不压缩和 deflate，拒绝加密、zip64、分卷、链接、不安全或重名的文件名、压缩比异常和校验失败的文件。先写进共享文件夹里的临时文件夹再改名到位；覆盖时旧的一份在新的到位后才删除。成功回答 `200 { name, description, replaced, oldRemoved? }`，拒绝回答 `{ error, code }`（`exists` 为 409，其余 400），错误信息不含路径和文件内容。
 

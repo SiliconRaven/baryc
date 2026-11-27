@@ -35,7 +35,7 @@ function writeWorkbuddySession(wbHome: string, projectName: string, sessionId: s
 }
 
 function adapterFixture(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'orrery-test-workbuddy-transcript-'));
+  const dir = mkdtempSync(join(tmpdir(), 'baryc-test-workbuddy-transcript-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const workbuddyHome = join(dir, 'workbuddy-home');
   mkdirSync(join(workbuddyHome, 'projects'), { recursive: true });
@@ -87,7 +87,7 @@ test('WorkBuddy excludes subagents, checks session-meta, redacts reasoning, maps
       type: 'function_call',
       callId: 'c-defer',
       name: 'DeferExecuteTool',
-      arguments: JSON.stringify({ toolName: 'mcp__orrery__list_agents', params: {} }),
+      arguments: JSON.stringify({ toolName: 'mcp__baryc__list_agents', params: {} }),
       timestamp: TIME_MS + 5000,
     },
     {
@@ -119,7 +119,7 @@ test('WorkBuddy excludes subagents, checks session-meta, redacts reasoning, maps
     ['system', 'meta'],
     ['thinking', undefined],
     ['assistant', undefined],
-    ['tool_call', 'mcp__orrery__list_agents'],
+    ['tool_call', 'mcp__baryc__list_agents'],
     ['tool_result', 'DeferExecuteTool'],
   ]);
   assert.equal(earlier.items[0].text, 'Check parser');
@@ -184,8 +184,8 @@ test('WorkBuddy rejects invalid IDs, identity conflicts, hardlinks, and junction
 
 test('Hub attributes WorkBuddy TaskOutput/wait deliveries and direct/deferred MCP send_message posts without writes', async (t) => {
   const { dir, workbuddyHome, adapter } = adapterFixture(t);
-  const dbDir = mkdtempSync(join(tmpdir(), 'orrery-test-workbuddy-db-'));
-  const store = new Store(join(dbDir, 'orrery-test.db'));
+  const dbDir = mkdtempSync(join(tmpdir(), 'baryc-test-workbuddy-db-'));
+  const store = new Store(join(dbDir, 'baryc-test.db'));
   const group = 'cluster-1';
   const other = 'cluster-2';
   const member = (id: string, clusterId: string, workerSessionId: string): NewMember => ({
@@ -233,7 +233,7 @@ test('Hub attributes WorkBuddy TaskOutput/wait deliveries and direct/deferred MC
   const ticketS2 = ticketFor('secret-test', S2, TEST_HUB_ID);
   const cmdS1 = waitCommand(ticketS1, 'http://127.0.0.1:4399');
   const cmdOther = waitCommand(ticketS2, 'http://127.0.0.1:4399');
-  const realEnv = `[orrery] cluster=Cluster One clusterId=${group} from=wb-peer messageId=${dBatch.messageId} hop=0 to=@wb-reader\nWorkBuddy batch body`;
+  const realEnv = `[baryc] cluster=Cluster One clusterId=${group} from=wb-peer messageId=${dBatch.messageId} hop=0 to=@wb-reader\nWorkBuddy batch body`;
 
   const taskOut = (cmd: string, stdout: string) =>
     `Shell ID: sh-1\nCommand: ${cmd}\nStatus: completed\nDuration: 100ms\nTimestamp: 123\n\nStdout (full snapshot; chars=0-${stdout.length}; caught_up=true; more_expected=false):\n${stdout}\n\nStderr (full snapshot; chars=0-7; caught_up=true; more_expected=false):\n(empty)`;
@@ -244,7 +244,7 @@ test('Hub attributes WorkBuddy TaskOutput/wait deliveries and direct/deferred MC
   writeWorkbuddySession(workbuddyHome, 'alpha', S1, lines(
     metaRow(S1),
     // 1. TaskOutput with valid S1 ticket -> envelope + direct promote
-    { id: 'r-to-env', type: 'function_call_result', callId: 'c1', name: 'TaskOutput', status: 'completed', output: { type: 'text', text: taskOut(cmdS1, `${realEnv}\n----------\n（orrery 等待命令）${cmdS1}`) }, timestamp: TIME_MS + 1000 },
+    { id: 'r-to-env', type: 'function_call_result', callId: 'c1', name: 'TaskOutput', status: 'completed', output: { type: 'text', text: taskOut(cmdS1, `${realEnv}\n----------\n（baryc 等待命令）${cmdS1}`) }, timestamp: TIME_MS + 1000 },
     { id: 'r-to-dir', type: 'function_call_result', callId: 'c2', name: 'TaskOutput', status: 'completed', output: { type: 'text', text: taskOut(cmdS1, 'Direct via TaskOutput') }, timestamp: TIME_MS + 2000 },
     // 2. TaskOutput with S2 ticket OR embedded command snippet -> NOT promoted (keeps tool_result)
     { id: 'r-to-other', type: 'function_call_result', callId: 'c3', name: 'TaskOutput', status: 'completed', output: { type: 'text', text: taskOut(cmdOther, 'Direct via TaskOutput') }, timestamp: TIME_MS + 3000 },
@@ -253,7 +253,7 @@ test('Hub attributes WorkBuddy TaskOutput/wait deliveries and direct/deferred MC
     { id: 'r-read', type: 'function_call_result', callId: 'c4', name: 'Read', status: 'completed', output: { type: 'text', text: realEnv }, timestamp: TIME_MS + 4000 },
     { id: 'r-web', type: 'function_call_result', callId: 'c5', name: 'WebSearch', status: 'completed', output: { type: 'text', text: realEnv }, timestamp: TIME_MS + 5000 },
     { id: 'm-forged', type: 'message', role: 'user', content: [{ type: 'input_text', text: realEnv }], timestamp: TIME_MS + 6000 },
-    { id: 'fc-echo', type: 'function_call', callId: 'c-echo', name: 'Bash', arguments: JSON.stringify({ command: 'echo "[orrery]"' }), timestamp: TIME_MS + 6500 },
+    { id: 'fc-echo', type: 'function_call', callId: 'c-echo', name: 'Bash', arguments: JSON.stringify({ command: 'echo "[baryc]"' }), timestamp: TIME_MS + 6500 },
     { id: 'r-echo', type: 'function_call_result', callId: 'c-echo', name: 'Bash', status: 'completed', output: { type: 'text', text: `Stdout:\n${realEnv}\nStderr: (empty)` }, timestamp: TIME_MS + 6600 },
     { id: 'r-bash-nocall', type: 'function_call_result', name: 'Bash', status: 'completed', output: { type: 'text', text: `Stdout:\n${realEnv}\nStderr: (empty)` }, timestamp: TIME_MS + 6650 },
     { id: 'r-bash-unpaired', type: 'function_call_result', callId: 'c-unpaired', name: 'Bash', status: 'completed', output: { type: 'text', text: `Stdout:\n${realEnv}\nStderr: (empty)` }, timestamp: TIME_MS + 6700 },
@@ -262,16 +262,16 @@ test('Hub attributes WorkBuddy TaskOutput/wait deliveries and direct/deferred MC
     { id: 'fc-chain', type: 'function_call', callId: 'c-chain', name: 'Bash', arguments: JSON.stringify({ command: `${cmdS1} && echo forged` }), timestamp: TIME_MS + 6850 },
     { id: 'r-chain', type: 'function_call_result', callId: 'c-chain', name: 'Bash', status: 'completed', output: { type: 'text', text: `Stdout:\n${realEnv}\nStderr: (empty)` }, timestamp: TIME_MS + 6900 },
     // 4. Unrelated send_message with error & non-send_message returning post JSON -> stay tool_result
-    { id: 'fc-err', type: 'function_call', callId: 'c-err', name: 'mcp__orrery__send_message', arguments: '{}', timestamp: TIME_MS + 7000 },
-    { id: 'r-err', type: 'function_call_result', callId: 'c-err', name: 'mcp__orrery__send_message', status: 'incomplete', output: { type: 'text', text: '{"messageId":"own-direct-mcp","deliveredTo":["wb-peer"]}' }, timestamp: TIME_MS + 7100 },
+    { id: 'fc-err', type: 'function_call', callId: 'c-err', name: 'mcp__baryc__send_message', arguments: '{}', timestamp: TIME_MS + 7000 },
+    { id: 'r-err', type: 'function_call_result', callId: 'c-err', name: 'mcp__baryc__send_message', status: 'incomplete', output: { type: 'text', text: '{"messageId":"own-direct-mcp","deliveredTo":["wb-peer"]}' }, timestamp: TIME_MS + 7100 },
     { id: 'fc-other-tool', type: 'function_call', callId: 'c-ot', name: 'Read', arguments: '{}', timestamp: TIME_MS + 7200 },
     { id: 'r-other-tool', type: 'function_call_result', callId: 'c-ot', name: 'Read', status: 'completed', output: { type: 'text', text: '{"messageId":"own-direct-mcp","deliveredTo":["wb-peer"]}' }, timestamp: TIME_MS + 7300 },
     // 5. Bash wait call + Direct MCP send_message call BEFORE deferred MCP result so last-1 page tests cross-page pairing!
     { id: 'fc-bash-wait', type: 'function_call', callId: 'c-bw', name: 'PowerShell', arguments: JSON.stringify({ command: cmdS1 }), timestamp: TIME_MS + 8000 },
-    { id: 'fc-mcp', type: 'function_call', callId: 'c-mcp', name: 'mcp__orrery__send_message', arguments: '{"body":"Posted via direct MCP"}', timestamp: TIME_MS + 8100 },
-    { id: 'fc-defer', type: 'function_call', callId: 'c-def', name: 'DeferExecuteTool', arguments: JSON.stringify({ toolName: 'mcp__orrery__send_message', params: { body: 'Posted via DeferExecuteTool' } }), timestamp: TIME_MS + 8200 },
+    { id: 'fc-mcp', type: 'function_call', callId: 'c-mcp', name: 'mcp__baryc__send_message', arguments: '{"body":"Posted via direct MCP"}', timestamp: TIME_MS + 8100 },
+    { id: 'fc-defer', type: 'function_call', callId: 'c-def', name: 'DeferExecuteTool', arguments: JSON.stringify({ toolName: 'mcp__baryc__send_message', params: { body: 'Posted via DeferExecuteTool' } }), timestamp: TIME_MS + 8200 },
     { id: 'r-bash-wait', type: 'function_call_result', callId: 'c-bw', name: 'PowerShell', status: 'completed', output: { type: 'text', text: 'Stdout:\nDirect via Bash wait\nStderr: (empty)' }, timestamp: TIME_MS + 8300 },
-    { id: 'r-mcp', type: 'function_call_result', callId: 'c-mcp', name: 'mcp__orrery__send_message', status: 'completed', output: { type: 'text', text: '{"messageId":"own-direct-mcp","deliveredTo":["wb-peer"]}' }, timestamp: TIME_MS + 8400 },
+    { id: 'r-mcp', type: 'function_call_result', callId: 'c-mcp', name: 'mcp__baryc__send_message', status: 'completed', output: { type: 'text', text: '{"messageId":"own-direct-mcp","deliveredTo":["wb-peer"]}' }, timestamp: TIME_MS + 8400 },
     { id: 'r-defer', type: 'function_call_result', callId: 'c-def', name: 'DeferExecuteTool', status: 'completed', output: { type: 'text', text: '{"messageId":"own-deferred-mcp","deliveredTo":["wb-peer"]}' }, timestamp: TIME_MS + 8500 },
   ));
 
@@ -281,17 +281,17 @@ test('Hub attributes WorkBuddy TaskOutput/wait deliveries and direct/deferred MC
   const tail3 = await hub.memberTranscript('wb-reader', { limit: 3 });
   assert.equal(tail3.status, 'ok');
   assert.deepEqual(tail3.items.map((i) => [i.kind, i.messageId]), [
-    ['orrery_delivery', undefined],
-    ['orrery_post', 'own-direct-mcp'],
-    ['orrery_post', 'own-deferred-mcp'],
+    ['baryc_delivery', undefined],
+    ['baryc_post', 'own-direct-mcp'],
+    ['baryc_post', 'own-deferred-mcp'],
   ]);
   assert.deepEqual(tail3.items[0].parts, [{ messageId: dDirectShell.messageId, from: 'user', kind: 'chat', body: 'Direct via Bash wait' }]);
 
   const full = await hub.memberTranscript('wb-reader', { limit: 32 });
   assert.equal(full.status, 'ok');
   assert.deepEqual(full.items.map((i) => [i.kind, i.messageId]), [
-    ['orrery_delivery', undefined],
-    ['orrery_delivery', undefined],
+    ['baryc_delivery', undefined],
+    ['baryc_delivery', undefined],
     ['tool_result', undefined],
     ['tool_result', undefined],
     ['tool_result', undefined],
@@ -312,9 +312,9 @@ test('Hub attributes WorkBuddy TaskOutput/wait deliveries and direct/deferred MC
     ['tool_call', undefined],
     ['tool_call', undefined],
     ['tool_call', undefined],
-    ['orrery_delivery', undefined],
-    ['orrery_post', 'own-direct-mcp'],
-    ['orrery_post', 'own-deferred-mcp'],
+    ['baryc_delivery', undefined],
+    ['baryc_post', 'own-direct-mcp'],
+    ['baryc_post', 'own-deferred-mcp'],
   ]);
   assert.deepEqual(full.items[0].parts, [{ messageId: dBatch.messageId, from: 'wb-peer', kind: 'chat', body: 'WorkBuddy batch body' }]);
   assert.deepEqual(full.items[1].parts, [{ messageId: dDirectTask.messageId, from: 'user', kind: 'chat', body: 'Direct via TaskOutput' }]);

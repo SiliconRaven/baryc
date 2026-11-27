@@ -61,7 +61,7 @@ type CHub = Awaited<ReturnType<typeof cHub>>;
 /** POST /bridge/cursor-turn as a hook would. */
 async function report(app: { url: string; secret: string }, body: unknown, secret: string | null = app.secret) {
   const res = await fetch(`${app.url}/bridge/cursor-turn`, {
-    method: 'POST', headers: { 'content-type': 'application/json', ...(secret === null ? {} : { 'x-orrery-bridge': secret }) }, body: JSON.stringify(body),
+    method: 'POST', headers: { 'content-type': 'application/json', ...(secret === null ? {} : { 'x-baryc-bridge': secret }) }, body: JSON.stringify(body),
   });
   return { status: res.status, body: await res.json() };
 }
@@ -71,10 +71,10 @@ const end = (app: CHub, generationId: string, extra: Record<string, unknown> = {
 /** A fake parked stop hook: GET /bridge/cursor-park. */
 function park(app: { url: string; secret: string }, session = S1, since = Date.now(), secret: string | null = app.secret) {
   const url = `${app.url}/bridge/cursor-park?session=${encodeURIComponent(session)}&since=${since}&version=3.29.9`;
-  return openSse(url, secret === null ? {} : { 'x-orrery-bridge': secret });
+  return openSse(url, secret === null ? {} : { 'x-baryc-bridge': secret });
 }
 const ack = (app: CHub, deliveryId: string) => fetch(`${app.url}/bridge/ack`, {
-  method: 'POST', headers: { 'content-type': 'application/json', 'x-orrery-bridge': app.secret }, body: JSON.stringify({ deliveryId, ok: true }),
+  method: 'POST', headers: { 'content-type': 'application/json', 'x-baryc-bridge': app.secret }, body: JSON.stringify({ deliveryId, ok: true }),
 }).then((r) => r.json());
 const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -152,9 +152,9 @@ test('cursor parks: a non-member ends at once; a newer park replaces the older; 
     assert.deepEqual(beforeStart.events, [{ event: 'end', data: { reason: 'superseded' } }], 'a hook that started before the turn started');
     assert.equal(await app.statusOf(), 'idle', 'still online while the user\'s turn runs');
 
-    const harnessCheck = await fetch(`${app.url}/bridge/qoder-park?session=${S1}&since=1`, { headers: { 'x-orrery-bridge': app.secret } });
+    const harnessCheck = await fetch(`${app.url}/bridge/qoder-park?session=${S1}&since=1`, { headers: { 'x-baryc-bridge': app.secret } });
     assert.equal(harnessCheck.status, 404, 'no park route for a harness without turn hooks');
-    assert.equal((await fetch(`${app.url}/bridge/mock-turn`, { method: 'POST', headers: { 'x-orrery-bridge': app.secret }, body: '{}' })).status, 404);
+    assert.equal((await fetch(`${app.url}/bridge/mock-turn`, { method: 'POST', headers: { 'x-baryc-bridge': app.secret }, body: '{}' })).status, 404);
     for (const file of ['src/mcp/hook-park.ts', 'src/mcp/bridge.ts']) {
       assert.doesNotMatch(readFileSync(join(REPO_ROOT, file), 'utf8').replace(/^\s*\/\/.*$/gm, ''), /['"`]cursor['"`]/, `${file} has no branch by name`);
     }
@@ -400,9 +400,9 @@ test('cursor: the Hub closing drops a park without an end event', async () => {
 test('cursor tokens, hand-over ids and the marker', () => {
   assert.deepEqual(cursorTokens({ input: 100, output: 7, cacheRead: 80, cacheWrite: 30 }), { input: 0, cachedInput: 80, cacheWrite: 30, output: 7, reasoning: 0 });
   assert.equal(handoutOf('1A2B3C4D-0000-4000-8000-000000000000'), '1a2b3c4d');
-  assert.equal(marker(['A', 'B'], '1a2b3c4d'), '[orrery · 来自 A、B · #1a2b3c4d]');
-  assert.equal(marker(['A']), '[orrery · 来自 A]', 'Kimi\'s marker is unchanged');
-  assert.equal(marker(undefined), '[orrery]');
+  assert.equal(marker(['A', 'B'], '1a2b3c4d'), '[baryc · 来自 A、B · #1a2b3c4d]');
+  assert.equal(marker(['A']), '[baryc · 来自 A]', 'Kimi\'s marker is unchanged');
+  assert.equal(marker(undefined), '[baryc]');
   assert.ok(nativeFactories.cursor, 'registered');
   const src = readFileSync(join(REPO_ROOT, 'src', 'adapters', 'cursor', 'native.ts'), 'utf8')
     + readFileSync(join(REPO_ROOT, 'src', 'adapters', 'cursor', 'store.ts'), 'utf8')
@@ -434,7 +434,7 @@ test('cursor conversations: projects from workspace.json, conversations from tra
     utimesSync(join(transcripts, id, `${id}.jsonl`), mtime, mtime);
   };
   conv(S1, ['{bad line', JSON.stringify({ role: 'user', message: { content: [{ type: 'text', text: '<user_query>\nFix the   parser please</user_query>' }] } }), JSON.stringify({ role: 'assistant', message: { content: 'ok' } })], 1_700_000_100);
-  conv(S2, [JSON.stringify({ role: 'user', message: { content: '[orrery · 来自 A · #12345678]\nhello' } }), JSON.stringify({ role: 'user', content: 'x'.repeat(100) })], 1_700_000_200);
+  conv(S2, [JSON.stringify({ role: 'user', message: { content: '[baryc · 来自 A · #12345678]\nhello' } }), JSON.stringify({ role: 'user', content: 'x'.repeat(100) })], 1_700_000_200);
   conv(OUTSIDER, [JSON.stringify({ role: 'assistant', text: 'only an answer' })], 1_700_000_000);
   mkdirSync(join(transcripts, 'no-file-yet'), { recursive: true });
   mkdirSync(join(transcripts, 'bad id!'), { recursive: true });
@@ -496,7 +496,7 @@ test('cursor titles: the real transcript line shape takes the user query, not th
   };
   const stamp = '<timestamp>Sunday, Nov 15, 2026, 4:42 PM (UTC+1)</timestamp>\n';
   conv(S1, [user(`${stamp}<user_query>\n你好\n</user_query>`), answer, ended], 1_700_000_300);
-  conv(S2, [user(`${stamp}<user_query>\n[orrery · 来自 A · #1a2b3c4d]\nhello\n</user_query>`), answer, ended, user(`${stamp}<user_query>\n修一下  解析器\n</user_query>`), answer, ended], 1_700_000_200);
+  conv(S2, [user(`${stamp}<user_query>\n[baryc · 来自 A · #1a2b3c4d]\nhello\n</user_query>`), answer, ended, user(`${stamp}<user_query>\n修一下  解析器\n</user_query>`), answer, ended], 1_700_000_200);
   conv(OUTSIDER, [user(`${stamp}just text after a timestamp`)], 1_700_000_100);
 
   const sessions = await createCursorStore(home, data).listSessions(alpha);

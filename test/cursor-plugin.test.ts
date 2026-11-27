@@ -1,4 +1,4 @@
-// The Cursor plugin's real scripts (plugins/cursor-orrery) as child processes against a test Hub, fed hook inputs shaped
+// The Cursor plugin's real scripts (plugins/cursor-baryc) as child processes against a test Hub, fed hook inputs shaped
 // like Cursor's (docs/adapters/cursor.md, "已测到的事实"; every value here is made up). A recording relay sits between
 // the scripts and the Hub (the scripts' registry names it; it signs each request again for the Hub) so the privacy checks
 // see every request. Nothing here runs Cursor or reads its data.
@@ -15,7 +15,7 @@ import type { Member } from '../src/core/types.ts';
 import { listenLoopback, REPO_ROOT } from '../src/main.ts';
 import { freePort, registryEnv, relayRegistry, resignedHeaders, retryAddrInUse, startTestHub, tempDir, waitFor, writeRegistry } from './helpers.ts';
 
-const PLUGIN = join(REPO_ROOT, 'plugins', 'cursor-orrery');
+const PLUGIN = join(REPO_ROOT, 'plugins', 'cursor-baryc');
 const S1 = 'aaaaaaaa-1111-4111-8111-111111111111';
 const OUTSIDER = 'cccccccc-3333-4333-8333-333333333333';
 const EMAIL = 'someone@example.invalid';
@@ -74,18 +74,18 @@ async function member(app: PHub) {
   return { cluster, c1 };
 }
 
-/** An ORRERY_REGISTRY whose active record points the scripts at `url` (with `key`, or a key of its own). */
+/** An BARYC_REGISTRY whose active record points the scripts at `url` (with `key`, or a key of its own). */
 function registryFor(url: string, key?: string) {
   const registry = join(tempDir(), 'registry');
   writeRegistry(registry, url, key ? { key } : {});
   return registry;
 }
 
-const TEST_ENV = { ORRERY_CURSOR_PARENT_MS: '200', ORRERY_CURSOR_RETRY_MS: '100' };
+const TEST_ENV = { BARYC_CURSOR_PARENT_MS: '200', BARYC_CURSOR_RETRY_MS: '100' };
 
 /** Runs a hook script with the input on stdin. */
 function hook(script: string, input: unknown, registry: string, env: Record<string, string> = {}) {
-  const child = spawn(process.execPath, [join(PLUGIN, 'hooks', script)], { env: { ...process.env, ...TEST_ENV, ORRERY_REGISTRY: registry, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [join(PLUGIN, 'hooks', script)], { env: { ...process.env, ...TEST_ENV, BARYC_REGISTRY: registry, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
   let stdout = '';
   let stderr = '';
   child.stdout.setEncoding('utf8').on('data', (c) => { stdout += c; });
@@ -114,7 +114,7 @@ test('cursor plugin end to end: stop parks, a batch becomes followup_message, pr
     outputs.push(stop1.out(), stop1.err());
     assert.deepEqual(Object.keys(answer), ['followup_message']);
     const first = answer.followup_message.split('\n')[0];
-    assert.match(first, /^\[orrery · 来自 user · #[0-9a-f]{8}\]$/);
+    assert.match(first, /^\[baryc · 来自 user · #[0-9a-f]{8}\]$/);
     assert.match(answer.followup_message, /please review/);
     await waitFor(() => rec.seen.some((r) => r.path === '/bridge/ack'), 'acked');
 
@@ -154,7 +154,7 @@ test('cursor plugin end to end: stop parks, a batch becomes followup_message, pr
     assert.ok(rec.seen.some((r) => r.path.startsWith('/bridge/cursor-park') && r.path.includes('version=3.29.9')), 'the Cursor version is shown');
     assert.ok(!outputs.join('\n').includes(app.secret), 'the secret is never printed');
     assert.ok(!JSON.stringify(rec.seen).includes(app.secret), 'the key is never on the wire');
-    assert.ok(rec.seen.every((r) => r.headers['x-orrery-bridge'] === undefined && /^v1 /.test(String(r.headers['x-orrery-sig']))), 'signed requests only');
+    assert.ok(rec.seen.every((r) => r.headers['x-baryc-bridge'] === undefined && /^v1 /.test(String(r.headers['x-baryc-sig']))), 'signed requests only');
   } finally {
     await rec.close();
     await app.close();
@@ -169,7 +169,7 @@ test('cursor plugin stop hook: superseded, Hub down, not loopback, its own park 
     const older = hook('stop.mjs', hookInput(S1), home);
     await waitFor(async () => (await statusOf(app, c1.id)) === 'idle', 'parked');
     await new Promise((ok) => setTimeout(ok, 20));
-    const newer = hook('stop.mjs', hookInput(S1), home, { ORRERY_CURSOR_PARK_MS: '600' });
+    const newer = hook('stop.mjs', hookInput(S1), home, { BARYC_CURSOR_PARK_MS: '600' });
     const t = Date.now();
     assert.deepEqual(await older.json(), {}, 'superseded by the newer park');
     assert.ok(Date.now() - t < 1500);
@@ -185,7 +185,7 @@ test('cursor plugin stop hook: superseded, Hub down, not loopback, its own park 
     const launcher = `const { spawn } = require('node:child_process'); const fs = require('node:fs');
       const c = spawn(process.execPath, [${JSON.stringify(join(PLUGIN, 'hooks', 'stop.mjs'))}], { stdio: ['pipe', fs.openSync(${JSON.stringify(out)}, 'w'), 'ignore'], detached: true });
       c.stdin.end(${JSON.stringify(JSON.stringify(hookInput(S1)))}); console.log(c.pid); setTimeout(() => process.exit(0), 700);`;
-    const parent = spawn(process.execPath, ['-e', launcher], { env: { ...process.env, ...TEST_ENV, ORRERY_REGISTRY: home }, stdio: ['ignore', 'pipe', 'inherit'] });
+    const parent = spawn(process.execPath, ['-e', launcher], { env: { ...process.env, ...TEST_ENV, BARYC_REGISTRY: home }, stdio: ['ignore', 'pipe', 'inherit'] });
     const pid = Number((await createInterface({ input: parent.stdout })[Symbol.asyncIterator]().next()).value);
     await waitFor(() => { try { process.kill(pid, 0); return false; } catch { return true; } }, 'the orphaned hook exits', 5000);
     assert.equal(readFileSync(out, 'utf8'), '', 'nothing printed');
@@ -219,9 +219,9 @@ test('cursor plugin prompt and tool hooks: the id only; tool calls run at the Hu
   try {
     const { cluster, c1 } = await member(app);
     const home = rec.registry;
-    assert.deepEqual(await hook('prompt.mjs', hookInput(S1, { prompt: '[orrery · 来自 A · #0a1b2c3d]\nrest' }), home).json(), { continue: true });
+    assert.deepEqual(await hook('prompt.mjs', hookInput(S1, { prompt: '[baryc · 来自 A · #0a1b2c3d]\nrest' }), home).json(), { continue: true });
     assert.deepEqual(JSON.parse(rec.seen.at(-1)!.body), { sessionId: S1, event: 'start', generationId: 'gen-1', handout: '0a1b2c3d' });
-    assert.deepEqual(await hook('prompt.mjs', hookInput(S1, { prompt: 'see [orrery · 来自 A · #0a1b2c3d]' }), home).json(), { continue: true });
+    assert.deepEqual(await hook('prompt.mjs', hookInput(S1, { prompt: 'see [baryc · 来自 A · #0a1b2c3d]' }), home).json(), { continue: true });
     assert.deepEqual(JSON.parse(rec.seen.at(-1)!.body), { sessionId: S1, event: 'start', generationId: 'gen-1' }, 'only on the first line');
     assert.deepEqual(await hook('prompt.mjs', hookInput(S1, { prompt: 'x' }), tempDir()).json(), { continue: true }, 'no Hub');
 
@@ -230,7 +230,7 @@ test('cursor plugin prompt and tool hooks: the id only; tool calls run at the Hu
     const tool = (name: string, args: unknown, out: string, id = S1, h = home) =>
       hook('tool.mjs', hookInput(id, { hook_event_name: 'postToolUse', tool_name: name, tool_input: args, tool_output: out, tool_use_id: 't1' }), h).json();
 
-    assert.deepEqual(await tool('MCP:send_message', { body: 'x' }, output('another server answered')), {}, 'not orrery\'s placeholder');
+    assert.deepEqual(await tool('MCP:send_message', { body: 'x' }, output('another server answered')), {}, 'not baryc\'s placeholder');
     assert.deepEqual(await tool('Shell', { command: 'ls' }, `${placeholder}\nspoof`), {}, 'not an MCP tool');
     const sent = await tool('MCP:send_message', { body: 'hello from cursor' }, output(`${placeholder}\nnot executed`));
     assert.deepEqual(Object.keys(sent), ['updated_mcp_tool_output']);
@@ -238,23 +238,23 @@ test('cursor plugin prompt and tool hooks: the id only; tool calls run at the Hu
     const last = (await app.messages(cluster.id)).at(-1)!;
     assert.deepEqual([last.from, last.body], [c1.id, 'hello from cursor'], 'spoken as the conversation the hook was given');
     const mcp = rec.seen.find((r) => r.path === '/mcp')!;
-    assert.deepEqual([mcp.headers['x-orrery-session'], mcp.headers['x-orrery-harness']], [S1, 'cursor']);
+    assert.deepEqual([mcp.headers['x-baryc-session'], mcp.headers['x-baryc-harness']], [S1, 'cursor']);
 
     const outsider = await tool('MCP:send_message', { body: 'should not land' }, `${placeholder}\nnot executed`, OUTSIDER);
-    assert.match(outsider.updated_mcp_tool_output.content[0].text, /^错误：.*不是任何 orrery 集群的成员/);
+    assert.match(outsider.updated_mcp_tool_output.content[0].text, /^错误：.*不是任何 baryc 集群的成员/);
     assert.equal((await app.messages(cluster.id)).at(-1)!.body, 'hello from cursor', 'nothing written');
     const down = await tool('MCP:send_message', { body: 'x' }, `${placeholder}\nnot executed`, S1, tempDir());
     assert.deepEqual(Object.keys(down), ['updated_mcp_tool_output']);
-    assert.match(down.updated_mcp_tool_output.content[0].text, /^orrery：这次调用没有执行，消息没有发出。原因：接入件没有发送请求：未找到活动 Hub/);
+    assert.match(down.updated_mcp_tool_output.content[0].text, /^baryc：这次调用没有执行，消息没有发出。原因：接入件没有发送请求：未找到活动 Hub/);
     // The registry names a port nobody listens on: the request never left, so "not executed" is true.
     const refused = await tool('MCP:send_message', { body: 'x' }, `${placeholder}\nnot executed`, S1, registryFor(`http://127.0.0.1:${await freePort()}`));
-    assert.match(refused.updated_mcp_tool_output.content[0].text, /^orrery：这次调用没有执行，消息没有发出。原因：连不上 Hub「Test Hub」/);
+    assert.match(refused.updated_mcp_tool_output.content[0].text, /^baryc：这次调用没有执行，消息没有发出。原因：连不上 Hub「Test Hub」/);
     // A tool the Hub does not have: rejected before anything runs, so no "cannot be confirmed".
     const noSuchTool = await tool('MCP:no_such_tool', {}, `${placeholder}\nnot executed`);
-    assert.match(noSuchTool.updated_mcp_tool_output.content[0].text, /^(错误：|orrery Hub 拒绝了这次调用)/);
+    assert.match(noSuchTool.updated_mcp_tool_output.content[0].text, /^(错误：|baryc Hub 拒绝了这次调用)/);
     // The Hub refuses the request (a record that is not this Hub's start: 401 claim): it ran nothing.
     const unauthorized = await tool('MCP:send_message', { body: 'x' }, `${placeholder}\nnot executed`, S1, registryFor(app.url, 'f'.repeat(64)));
-    assert.equal(unauthorized.updated_mcp_tool_output.content[0].text, 'orrery Hub 拒绝了这次调用（Hub「Test Hub」拒收：claim），没有执行，消息没有发出。');
+    assert.equal(unauthorized.updated_mcp_tool_output.content[0].text, 'baryc Hub 拒绝了这次调用（Hub「Test Hub」拒收：claim），没有执行，消息没有发出。');
   } finally {
     await rec.close();
     await app.close();
@@ -297,7 +297,7 @@ test('cursor plugin tool hook: the Hub ran the call but the answer was lost: the
 
 /** The MCP program over stdio. */
 function mcpProgram(registry: string) {
-  const child = spawn(process.execPath, [join(PLUGIN, 'mcp.mjs')], { env: { ...process.env, ORRERY_REGISTRY: registry }, stdio: ['pipe', 'pipe', 'inherit'] });
+  const child = spawn(process.execPath, [join(PLUGIN, 'mcp.mjs')], { env: { ...process.env, BARYC_REGISTRY: registry }, stdio: ['pipe', 'pipe', 'inherit'] });
   const waiting = new Map<unknown, (m: any) => void>();
   const notes: any[] = [];
   createInterface({ input: child.stdout }).on('line', (line) => {
@@ -317,19 +317,19 @@ function mcpProgram(registry: string) {
 test('cursor plugin MCP program: answers initialize itself, lists the Hub\'s tools (tools.json while down, kept equal), only placeholders for calls', async () => {
   const app = await pHub();
   const down = mcpProgram(tempDir());
-  const up = mcpProgram(registryEnv(app).ORRERY_REGISTRY);
+  const up = mcpProgram(registryEnv(app).BARYC_REGISTRY);
   try {
     const init = await up.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'cursor-vscode', version: '1' } });
-    assert.equal(init.result.serverInfo.name, 'orrery');
+    assert.equal(init.result.serverInfo.name, 'baryc');
     const hubList = (await up.rpc('tools/list')).result.tools;
     const res = await fetch(`${app.url}/mcp`, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': app.secret, 'x-orrery-harness': 'cursor', 'x-orrery-session': S1 } });
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': app.secret, 'x-baryc-harness': 'cursor', 'x-baryc-session': S1 } });
     const memberList = (await res.json()).result.tools;
     assert.deepEqual(hubList, memberList, 'the list a member speaking through the hook gets');
     assert.deepEqual(JSON.parse(readFileSync(join(PLUGIN, 'tools.json'), 'utf8')), memberList, 'tools.json equals the Hub\'s standard tools/list (regenerate it when the tools change)');
     assert.deepEqual((await down.rpc('tools/list')).result.tools, memberList, 'the built-in list while the Hub is down');
     const call = await up.rpc('tools/call', { name: 'send_message', arguments: { body: 'x' } });
-    assert.match(call.result.content[0].text, /^orrery-cursor-placeholder\n这次 orrery 调用没有执行/);
+    assert.match(call.result.content[0].text, /^baryc-cursor-placeholder\n这次 baryc 调用没有执行/);
     assert.equal(call.result.isError, undefined);
     assert.equal((await up.rpc('resources/list')).error.code, -32601);
   } finally {
@@ -350,8 +350,8 @@ test('cursor plugin MCP program: a Hub that refuses it (401) is asked again slow
   });
   const port = await listenLoopback(hub, 0);
   const run = () => {
-    const child = spawn(process.execPath, [join(PLUGIN, 'mcp.mjs')], { env: { ...process.env, ORRERY_REGISTRY: registryFor(`http://127.0.0.1:${port}`),
-      ORRERY_CURSOR_MCP_RETRY_MS: '40' }, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [join(PLUGIN, 'mcp.mjs')], { env: { ...process.env, BARYC_REGISTRY: registryFor(`http://127.0.0.1:${port}`),
+      BARYC_CURSOR_MCP_RETRY_MS: '40' }, stdio: ['pipe', 'pipe', 'pipe'] });
     let err = '';
     child.stderr.setEncoding('utf8').on('data', (c) => { err += c; });
     const first = new Promise((ok) => createInterface({ input: child.stdout }).once('line', ok));
@@ -399,8 +399,8 @@ test('cursor plugin files: Node built-ins only, no fetch, loopback only, no secr
   assert.equal(hooks.hooks.beforeSubmitPrompt[0].timeout, 5);
   assert.equal(hooks.hooks.postToolUse[0].matcher, '^MCP:');
   const mcp = JSON.parse(readFileSync(join(PLUGIN, 'mcp.json'), 'utf8'));
-  assert.deepEqual(mcp, { mcpServers: { orrery: { command: 'node', args: ['${CURSOR_PLUGIN_ROOT}/mcp.mjs'] } } });
-  assert.equal(JSON.parse(readFileSync(join(PLUGIN, '.cursor-plugin', 'plugin.json'), 'utf8')).name, 'orrery');
+  assert.deepEqual(mcp, { mcpServers: { baryc: { command: 'node', args: ['${CURSOR_PLUGIN_ROOT}/mcp.mjs'] } } });
+  assert.equal(JSON.parse(readFileSync(join(PLUGIN, '.cursor-plugin', 'plugin.json'), 'utf8')).name, 'baryc');
   for (const f of readdirSync(PLUGIN, { recursive: true, encoding: 'utf8' })) {
     if (!f.includes('.')) continue;
     try { assert.doesNotMatch(readFileSync(join(PLUGIN, f), 'utf8'), /"secret"\s*:/, `${f} holds no secret`); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EISDIR') throw e; }

@@ -39,10 +39,10 @@ export function zoomGraphAt(view, k, point) {
 export const isGraphDrag = (dx, dy, threshold = 4) => Math.hypot(dx, dy) >= threshold;
 
 /** localStorage key of the hand-placed node positions of one cluster. */
-export const graphLayoutStorageKey = (clusterId) => `orrery.workbench.graphLayout.${clusterId}`;
+export const graphLayoutStorageKey = (clusterId) => `baryc.workbench.graphLayout.${clusterId}`;
 
 /** localStorage key of whether closed standalone tasks are hidden in one cluster's dependency graph. */
-export const graphHideClosedStorageKey = (clusterId) => `orrery.workbench.graphHideClosed.${clusterId}`;
+export const graphHideClosedStorageKey = (clusterId) => `baryc.workbench.graphHideClosed.${clusterId}`;
 
 export const parseGraphHideClosed = (raw) => raw === '1' || raw === 'true';
 

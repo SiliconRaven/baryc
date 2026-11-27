@@ -17,9 +17,9 @@ async function mcpJsonRpc(app: Awaited<ReturnType<typeof startTestHub>>, session
     headers: {
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
-      'x-orrery-bridge': secret,
-      'x-orrery-session': session,
-      'x-orrery-harness': harness,
+      'x-baryc-bridge': secret,
+      'x-baryc-session': session,
+      'x-baryc-harness': harness,
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
@@ -200,7 +200,7 @@ test('categorized unread breakdown, parallel annotations across categories, dedu
     const hint1 = app.hub.unreadHintFor('mock', 'sa');
     assert.equal(
       hint1,
-      'orrery：未读 10：点名你 6（仅知会 1，离线 2，失败或结果未知 2，被上限拦住 1） · 用户 2（失败或结果未知 1） · 广播 1（仅知会 1） · 任务通知 1（离线 1），方便时用 read_messages 查看',
+      'baryc：未读 10：点名你 6（仅知会 1，离线 2，失败或结果未知 2，被上限拦住 1） · 用户 2（失败或结果未知 1） · 广播 1（仅知会 1） · 任务通知 1（离线 1），方便时用 read_messages 查看',
     );
     assert.equal(app.hub.unreadHintFor('mock', 'sa'), '');
     assert.equal(app.store.listEvents(0).filter((e) => e.kind === 'delivery').length, deliveriesBeforeHint);
@@ -212,7 +212,7 @@ test('categorized unread breakdown, parallel annotations across categories, dedu
     const hint2 = app.hub.unreadHintFor('mock', 'sa');
     assert.equal(
       hint2,
-      'orrery：未读 10：点名你 6（仅知会 1，离线 2，失败或结果未知 2，被上限拦住 1） · 用户 1（失败或结果未知 1） · 广播 1（仅知会 1） · 任务通知 2（离线 1），方便时用 read_messages 查看',
+      'baryc：未读 10：点名你 6（仅知会 1，离线 2，失败或结果未知 2，被上限拦住 1） · 用户 1（失败或结果未知 1） · 广播 1（仅知会 1） · 任务通知 2（离线 1），方便时用 read_messages 查看',
     );
 
     // Multi-cluster suffix check:
@@ -222,7 +222,7 @@ test('categorized unread breakdown, parallel annotations across categories, dedu
     }, []);
     assert.equal(
       app.hub.unreadHintFor('mock', 'sa'),
-      'orrery：未读 11：点名你 6（仅知会 1，离线 2，失败或结果未知 2，被上限拦住 1） · 用户 2（失败或结果未知 1） · 广播 1（仅知会 1） · 任务通知 2（离线 1），方便时用 read_messages 查看，分布在 2 个群',
+      'baryc：未读 11：点名你 6（仅知会 1，离线 2，失败或结果未知 2，被上限拦住 1） · 用户 2（失败或结果未知 1） · 广播 1（仅知会 1） · 任务通知 2（离线 1），方便时用 read_messages 查看，分布在 2 个群',
     );
 
     // Verify envelope unseenHint format when A comes back online and receives a live delivery:
@@ -491,7 +491,7 @@ test('MCP server, Claude bridge, and DSH plugin declare read_messages and skip_u
     assert.ok(cluster.id);
     const mcpList = await mcpJsonRpc(app, 's1', 'tools/list', {});
     const mcpTools = mcpList.result.tools as { name: string; description: string; inputSchema: any }[];
-    const dshMod = await import(pathToFileURL(join(REPO_ROOT, 'plugins', 'dsh-orrery', 'lib', 'index.js')).href);
+    const dshMod = await import(pathToFileURL(join(REPO_ROOT, 'plugins', 'dsh-baryc', 'lib', 'index.js')).href);
     const dshTools = dshMod.TOOLS as { name: string; description: string; inputSchema: any }[];
     const bridgeSrc = readFileSync(join(REPO_ROOT, 'src', 'bridge', 'claude-bridge.ts'), 'utf8');
 

@@ -20,7 +20,7 @@ import { officialPlugins } from '../src/plugins/index.ts';
 import { startTestHub, tempDir, TEST_TOKEN, waitFor } from './helpers.ts';
 
 const FIXTURE = join(REPO_ROOT, 'test', 'fixtures', 'tool-demo');
-const fixtureManifest = () => JSON.parse(readFileSync(join(FIXTURE, 'orrery-plugin.json'), 'utf8'));
+const fixtureManifest = () => JSON.parse(readFileSync(join(FIXTURE, 'baryc-plugin.json'), 'utf8'));
 const ECHO = 'p_tool-demo_echo';
 const SLOW = 'p_tool-demo_slow';
 
@@ -46,8 +46,8 @@ function setup(clusters: Record<string, Seat[]>, plugins: Spec[]): string {
     cpSync(FIXTURE, directory, { recursive: true });
     const manifest = { ...fixtureManifest(), id };
     spec.patch?.(manifest);
-    writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify(manifest));
-    return { manifest: join(directory, 'orrery-plugin.json'), permissions: spec.permissions ?? ['tools.provide', 'messages.gate', 'messages.read'],
+    writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify(manifest));
+    return { manifest: join(directory, 'baryc-plugin.json'), permissions: spec.permissions ?? ['tools.provide', 'messages.gate', 'messages.read'],
       clusterIds: spec.clusterIds, tools: spec.tools ?? ['echo', 'slow'], events: spec.events ?? [] };
   }) }));
   return dir;
@@ -55,7 +55,7 @@ function setup(clusters: Record<string, Seat[]>, plugins: Spec[]): string {
 
 type App = Awaited<ReturnType<typeof startTestHub>>;
 const secretOf = (app: App) => JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8')).secret as string;
-const asSession = (app: App, session: string) => ({ 'x-orrery-bridge': secretOf(app), 'x-orrery-session': session, 'x-orrery-harness': 'mock' });
+const asSession = (app: App, session: string) => ({ 'x-baryc-bridge': secretOf(app), 'x-baryc-session': session, 'x-baryc-harness': 'mock' });
 const asToken = (token: string) => ({ authorization: `Bearer ${token}` });   // no member identity: a bearer token names nobody
 
 async function mcp(app: App, headers: Record<string, string>, method: string, params: object = {}) {
@@ -255,12 +255,12 @@ test('listing: members of granted clusters see the granted tools of a running pl
     assert.deepEqual(await pluginNames(app, asSession(app, 'three-Dan')), [], 'a declared but ungranted tool is never listed');
     assert.deepEqual(await pluginNames(app, asSession(app, 'shared')), [ECHO, SLOW, 'p_tool-other_echo'], 'a conversation in two clusters sees both');
     assert.deepEqual(await pluginNames(app, asSession(app, 'stranger')), [], 'no member, no tools');
-    assert.deepEqual(await pluginNames(app, { 'x-orrery-bridge': secretOf(app) }), [], 'a caller named only per call (Codex) gets none');
+    assert.deepEqual(await pluginNames(app, { 'x-baryc-bridge': secretOf(app) }), [], 'a caller named only per call (Codex) gets none');
     // The user's API token is no member identity; a wrong secret is nobody.
     assert.equal((await mcp(app, asToken(TEST_TOKEN), 'tools/list')).status, 401);
-    assert.equal((await mcp(app, { 'x-orrery-bridge': 'wrong', 'x-orrery-session': 'one-Alice' }, 'tools/list')).status, 401);
+    assert.equal((await mcp(app, { 'x-baryc-bridge': 'wrong', 'x-baryc-session': 'one-Alice' }, 'tools/list')).status, 401);
 
-    // Two clusters: the cluster is chosen as for every orrery tool, then the grant of that cluster is checked.
+    // Two clusters: the cluster is chosen as for every baryc tool, then the grant of that cluster is checked.
     const choose = await call(app, asSession(app, 'shared'), ECHO, { text: 'hi' });
     assert.ok(choose.isError && /请选择 clusterId/.test(choose.text), choose.text);
     const ungranted = await call(app, asSession(app, 'shared'), ECHO, { text: 'hi', clusterId: 'two' });
@@ -603,7 +603,7 @@ test('lifecycle: a stop settles calls at once, unlists the tools and tells bridg
     const me = asSession(app, 'one-Alice');
     const open = async (session: string) => {
       const frames: string[] = [];
-      const res = await fetch(`${app.url}/bridge/stream?harness=mock&session=${session}`, { headers: { 'x-orrery-bridge': secretOf(app) }, signal: stream.signal });
+      const res = await fetch(`${app.url}/bridge/stream?harness=mock&session=${session}`, { headers: { 'x-baryc-bridge': secretOf(app) }, signal: stream.signal });
       void (async () => {
         const decoder = new TextDecoder();
         try { for await (const chunk of res.body!) frames.push(decoder.decode(chunk)); } catch { /* aborted */ }
@@ -636,7 +636,7 @@ test('lifecycle: a stop settles calls at once, unlists the tools and tells bridg
     assert.ok(batchList.includes('send_message') && !batchList.some((n: string) => n.startsWith('p_')), 'not listed in the batch either');
 
     // Changed declarations and grant: read again at the restart.
-    const manifestFile = join(dir, 'plugins', 'tool-demo', 'orrery-plugin.json');
+    const manifestFile = join(dir, 'plugins', 'tool-demo', 'baryc-plugin.json');
     const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
     manifest.tools.push({ ...manifest.tools[1], name: 'nap', description: 'A new tool.' });
     writeFileSync(manifestFile, JSON.stringify(manifest));
@@ -670,9 +670,9 @@ test('lifecycle: a stop settles calls at once, unlists the tools and tells bridg
 test('tool versions: a Claude conversation offered plugin tools still matches the Hub (the bridge fingerprints official tools only)', async () => {
   const { toolVersionView } = await import(pathToFileURL(join(REPO_ROOT, 'src', 'web', 'public', 'ui.js')).href);
   const app = await startTestHub({ dir: setup({ one: [{ name: 'Cla', session: 'claude-session', harness: 'claude' }] }, [{ clusterIds: ['one'] }]) });
-  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE_CODE_|CLAUDECODE$|ORRERY_|HTTPS?_PROXY$|NO_PROXY$|NODE_USE_ENV_PROXY$)/i.test(k)));
+  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE_CODE_|CLAUDECODE$|BARYC_|HTTPS?_PROXY$|NO_PROXY$|NODE_USE_ENV_PROXY$)/i.test(k)));
   const bridge = spawn(process.execPath, [join(REPO_ROOT, 'src', 'bridge', 'claude-bridge.ts')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'],
-    env: { ...base, ORRERY_REGISTRY: app.registryDir, CLAUDE_CODE_SESSION_ID: 'claude-session' } as NodeJS.ProcessEnv });
+    env: { ...base, BARYC_REGISTRY: app.registryDir, CLAUDE_CODE_SESSION_ID: 'claude-session' } as NodeJS.ProcessEnv });
   const answers = new Map<number, any>();
   createInterface({ input: bridge.stdout }).on('line', (line) => { try { const m = JSON.parse(line); if (typeof m.id === 'number') answers.set(m.id, m); } catch { /* not ours */ } });
   let next = 1;

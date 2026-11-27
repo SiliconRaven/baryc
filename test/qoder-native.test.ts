@@ -17,8 +17,8 @@ import { QODER_WAIT_TOOL, qoderSession } from '../src/mcp/qoder.ts';
 import { ARM_LIMIT, ticketFor, ticketSession, waitCommand } from '../src/mcp/wait-core.ts';
 import { startTestHub, tempDir, waitFor, openSse, registryEnv, writeRegistry } from './helpers.ts';
 
-const PLUGIN = join(REPO_ROOT, 'plugins', 'qoder-orrery');
-const WAIT = join(REPO_ROOT, 'plugins', 'zcode-orrery', 'wait.mjs');
+const PLUGIN = join(REPO_ROOT, 'plugins', 'qoder-baryc');
+const WAIT = join(REPO_ROOT, 'plugins', 'zcode-baryc', 'wait.mjs');
 const S1 = '11111111-1111-4111-8111-111111111111';
 const S2 = '22222222-2222-4222-8222-222222222222';
 const SIDE = '33333333-3333-4333-8333-333333333333';
@@ -134,10 +134,10 @@ type QHub = Awaited<ReturnType<typeof qHub>>;
 
 const meta = (sessionId: string) => ({ 'com.qoder/turnContext': { sessionId, turnId: 'turn-1' } });
 
-async function rpc(app: QHub, method: string, params: unknown, headers: Record<string, string> = { 'x-orrery-harness': 'qoder' }) {
+async function rpc(app: QHub, method: string, params: unknown, headers: Record<string, string> = { 'x-baryc-harness': 'qoder' }) {
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': app.secret, ...headers },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': app.secret, ...headers },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
   return (await res.json()).result;
@@ -166,12 +166,12 @@ test('qoder calls: _meta names the member; without it nothing attaches or speaks
       assert.equal(sent.isError, true, JSON.stringify(noIdentity));
       const wait = await call(app, 'wait_for_messages', {}, noIdentity);
       assert.equal(wait.isError, true);
-      assert.match(wait.content[0].text, /不是任何 orrery 集群的成员/);
+      assert.match(wait.content[0].text, /不是任何 baryc 集群的成员/);
     }
     assert.equal((await app.messages(app.cluster.id)).length, before, 'nothing was written');
 
-    const header = await call(app, 'list_agents', {}, undefined, { 'x-orrery-harness': 'qoder', 'x-orrery-session': S1 });
-    assert.equal(header.content[0].text, '[]', 'x-orrery-session names nobody for a Qoder caller');
+    const header = await call(app, 'list_agents', {}, undefined, { 'x-baryc-harness': 'qoder', 'x-baryc-session': S1 });
+    assert.equal(header.content[0].text, '[]', 'x-baryc-session names nobody for a Qoder caller');
 
     const ok = await call(app, 'send_message', { body: 'from Q1' }, meta(S1));
     assert.equal(ok.isError, undefined, JSON.stringify(ok));
@@ -201,7 +201,7 @@ test('qoder tool text: the stop rule is in the tool description, the reply gives
 
 /** A fake wait.mjs on Qoder's route. */
 function openWait(url: string, ticket: string) {
-  return openSse(`${url}/bridge/qoder-wait`, { 'x-orrery-ticket': ticket });
+  return openSse(`${url}/bridge/qoder-wait`, { 'x-baryc-ticket': ticket });
 }
 const ack = (url: string, ticket: string, deliveryId: string) => fetch(`${url}/bridge/qoder-ack`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket, deliveryId }),
@@ -281,9 +281,9 @@ test('qoder wait command: the real wait.mjs prints nothing while waiting, then o
   }
 });
 
-/** The plugin's real MCP relay as a child process, speaking newline-delimited JSON-RPC; `registry` is its ORRERY_REGISTRY. */
+/** The plugin's real MCP relay as a child process, speaking newline-delimited JSON-RPC; `registry` is its BARYC_REGISTRY. */
 function startRelay(registry: string) {
-  const child = spawn(process.execPath, [join(PLUGIN, 'mcp.mjs')], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ORRERY_REGISTRY: registry } });
+  const child = spawn(process.execPath, [join(PLUGIN, 'mcp.mjs')], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, BARYC_REGISTRY: registry } });
   child.stderr.resume();
   const lines: any[] = [];
   createInterface({ input: child.stdout }).on('line', (l) => lines.push(JSON.parse(l)));
@@ -297,11 +297,11 @@ function startRelay(registry: string) {
 
 test('qoder plugin relay: initialize is local, calls reach the Hub unchanged, _meta decides the member, a missing _meta attaches nothing', async () => {
   const app = await qHub();
-  const relay = startRelay(registryEnv(app).ORRERY_REGISTRY);
+  const relay = startRelay(registryEnv(app).BARYC_REGISTRY);
   try {
     const init = await relay.ask(1, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'qoder-desktop-mcp-host', version: '1' } });
     assert.equal(init.result.protocolVersion, '2025-03-26');
-    assert.equal(init.result.serverInfo.name, 'orrery');
+    assert.equal(init.result.serverInfo.name, 'baryc');
     relay.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
     const tools = (await relay.ask(2, 'tools/list')).result.tools;
     assert.ok(tools.some((t: any) => t.name === 'wait_for_messages'), 'the Hub\'s Qoder tools');
@@ -356,11 +356,11 @@ test('qoder plugin relay: requests are signed over the body (the _meta that name
   try {
     await relay.ask(1, 'tools/call', { name: 'list_agents', arguments: {}, _meta: meta(S1) });
     const [got] = seen;
-    assert.equal(got.headers['x-orrery-bridge'], undefined);
-    const [, hubId, claim, ts, nonce, mac] = String(got.headers['x-orrery-sig']).split(' ');
+    assert.equal(got.headers['x-baryc-bridge'], undefined);
+    const [, hubId, claim, ts, nonce, mac] = String(got.headers['x-baryc-sig']).split(' ');
     assert.deepEqual([hubId, claim], [reg.hubId, reg.claim]);
     const { bridgeMac } = await import('../src/bridge-protocol.ts');
-    assert.equal(mac, bridgeMac(reg.key, reg, 'POST', '/mcp', new Map([['x-orrery-harness', 'qoder']]), ts, nonce, Buffer.from(got.body)));
+    assert.equal(mac, bridgeMac(reg.key, reg, 'POST', '/mcp', new Map([['x-baryc-harness', 'qoder']]), ts, nonce, Buffer.from(got.body)));
     assert.equal(JSON.parse(got.body).params._meta['com.qoder/turnContext'].sessionId, S1, 'the body is relayed unchanged');
     assert.ok(!JSON.stringify(seen).includes(reg.key));
   } finally {
@@ -403,12 +403,12 @@ test('qoder plugin: self-contained, no fetch, identity only in _meta, stops rule
   // Node modules and its own copy of the shared discovery module (test/hub-discovery-client.test.ts checks the copy).
   for (const m of relaySource.matchAll(/from\s+['"]([^'"]+)['"]/g)) assert.ok(m[1].startsWith('node:') || m[1] === './hub-discovery.mjs', `only node: modules, not ${m[1]}`);
   assert.ok(!/\bfetch\s*\(/.test(relaySource));
-  assert.ok(!relaySource.includes('x-orrery-session'), 'the relay never names a conversation');
-  assert.equal(JSON.parse(readFileSync(join(PLUGIN, '.qoder-plugin', 'plugin.json'), 'utf8')).name, 'orrery');
-  const entry = JSON.parse(readFileSync(join(PLUGIN, '.mcp.json'), 'utf8')).mcpServers.orrery;
+  assert.ok(!relaySource.includes('x-baryc-session'), 'the relay never names a conversation');
+  assert.equal(JSON.parse(readFileSync(join(PLUGIN, '.qoder-plugin', 'plugin.json'), 'utf8')).name, 'baryc');
+  const entry = JSON.parse(readFileSync(join(PLUGIN, '.mcp.json'), 'utf8')).mcpServers.baryc;
   assert.deepEqual([entry.command, entry.args], ['node', ['${QODER_PLUGIN_ROOT}/mcp.mjs']]);
-  assert.ok(existsSync(join(PLUGIN, 'skills', 'orrery', 'SKILL.md')));
-  const skill = readFileSync(join(PLUGIN, 'skills', 'orrery', 'SKILL.md'), 'utf8');
+  assert.ok(existsSync(join(PLUGIN, 'skills', 'baryc', 'SKILL.md')));
+  const skill = readFileSync(join(PLUGIN, 'skills', 'baryc', 'SKILL.md'), 'utf8');
   assert.match(skill, /不要重新运行/);
   assert.match(skill, /输出文件/);
 });

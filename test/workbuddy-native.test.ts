@@ -22,7 +22,7 @@ import { ticketFor, ticketSession, waitCommand } from '../src/mcp/workbuddy.ts';
 import { WAIT_SCRIPT } from '../src/mcp/wait-core.ts';
 import { startTestHub, tempDir, waitFor, openSse, registryEnv, writeRegistry } from './helpers.ts';
 
-const BRIDGE = join(REPO_ROOT, 'plugins', 'workbuddy-orrery', 'bridge.mjs');
+const BRIDGE = join(REPO_ROOT, 'plugins', 'workbuddy-baryc', 'bridge.mjs');
 const { processInfo, resolveSessionId, sessionIdFromParent } = await import(pathToFileURL(BRIDGE).href);
 const S1 = '11111111-1111-4111-8111-111111111111';
 const S2 = '22222222-2222-4222-8222-222222222222';
@@ -175,7 +175,7 @@ async function rpc(app: WHub, method: string, params: unknown, session = S1) {
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-      'x-orrery-bridge': app.secret, 'x-orrery-harness': 'workbuddy', 'x-orrery-session': session },
+      'x-baryc-bridge': app.secret, 'x-baryc-harness': 'workbuddy', 'x-baryc-session': session },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
   return (await res.json()).result;
@@ -189,7 +189,7 @@ const deliveriesOf = async (app: WHub, clusterId: string, memberId: string) =>
 
 /** A fake wait.mjs: holds GET /bridge/workbuddy-wait and collects its SSE events. */
 function openWait(url: string, ticket: string) {
-  return openSse(`${url}/bridge/workbuddy-wait`, { 'x-orrery-ticket': ticket });
+  return openSse(`${url}/bridge/workbuddy-wait`, { 'x-baryc-ticket': ticket });
 }
 const ack = (app: WHub, session: string, deliveryId: string) => fetch(`${app.url}/bridge/workbuddy-ack`, {
   method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket: ticketFor(app.secret, session, app.registry.hubId), deliveryId }),
@@ -198,7 +198,7 @@ const ack = (app: WHub, session: string, deliveryId: string) => fetch(`${app.url
 /** The real command as WorkBuddy would run it: through the shell, with a registry that names another Hub. */
 function runWait(registry: string, ticket: string, url: string) {
   const child = spawn(process.execPath, [WAIT_SCRIPT, ticket, url, 'workbuddy', 'WorkBuddy.exe'], {
-    env: { ...process.env, ORRERY_REGISTRY: registry }, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, BARYC_REGISTRY: registry }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let out = '';
   child.stdout.setEncoding('utf8').on('data', (c) => { out += c; });
@@ -338,7 +338,7 @@ test('bridge: a parent with --session-id that is not WorkBuddy.exe gives no id, 
   await new Promise<void>((ok) => fake.listen(0, '127.0.0.1', ok));
   const home = join(tempDir(), 'registry');
   writeRegistry(home, `http://127.0.0.1:${(fake.address() as { port: number }).port}`);
-  const b = startBridge({ CODEBUDDY_SESSION_ID: undefined, ORRERY_REGISTRY: home }, ['--session-id', S1]);
+  const b = startBridge({ CODEBUDDY_SESSION_ID: undefined, BARYC_REGISTRY: home }, ['--session-id', S1]);
   try {
     // Sent at once, before the startup lookup can have finished: they wait for it and are still answered.
     const [init, listed] = await Promise.all([b.rpc('initialize', { protocolVersion: '2025-06-18' }), b.rpc('tools/list')]);
@@ -377,7 +377,7 @@ test('bridge: identity is only CODEBUDDY_SESSION_ID from the process environment
   try {
     const { cluster, w1, w2 } = await wbCluster(app);
     const init = await b1.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'WorkBuddy', version: '0' } });
-    assert.equal(init.result.serverInfo.name, 'orrery');
+    assert.equal(init.result.serverInfo.name, 'baryc');
     assert.equal(init.result.protocolVersion, '2025-06-18');
     assert.equal(init.result.instructions, undefined, 'an id is present');
     const tools = (await b1.rpc('tools/list')).result.tools.map((t: any) => t.name);
@@ -406,10 +406,10 @@ test('bridge: without CODEBUDDY_SESSION_ID nothing is sent to the Hub and no too
   await new Promise<void>((ok) => fake.listen(0, '127.0.0.1', ok));
   const home = join(tempDir(), 'registry');
   writeRegistry(home, `http://127.0.0.1:${(fake.address() as { port: number }).port}`);
-  const env: Record<string, string | undefined> = { ...process.env, ORRERY_REGISTRY: home };
+  const env: Record<string, string | undefined> = { ...process.env, BARYC_REGISTRY: home };
   delete env.CODEBUDDY_SESSION_ID;
   const b = startBridge(env);
-  const empty = startBridge({ CODEBUDDY_SESSION_ID: '', ORRERY_REGISTRY: home });
+  const empty = startBridge({ CODEBUDDY_SESSION_ID: '', BARYC_REGISTRY: home });
   try {
     for (const [name, bridge] of [['missing', b], ['empty', empty]] as const) {
       const init = await bridge.rpc('initialize', { protocolVersion: '2025-06-18' });
@@ -439,15 +439,15 @@ test('bridge: requests are signed over the harness, the conversation and the bod
   await new Promise<void>((ok) => fake.listen(0, '127.0.0.1', ok));
   const registry = join(tempDir(), 'registry');
   const reg = writeRegistry(registry, `http://127.0.0.1:${(fake.address() as { port: number }).port}`);
-  const b = startBridge({ CODEBUDDY_SESSION_ID: S1, ORRERY_REGISTRY: registry });
+  const b = startBridge({ CODEBUDDY_SESSION_ID: S1, BARYC_REGISTRY: registry });
   try {
     await b.rpc('tools/call', { name: 'list_agents', arguments: {} });
     const [got] = seen;
-    assert.equal(got.headers['x-orrery-bridge'], undefined);
-    const [, hubId, claim, ts, nonce, mac] = String(got.headers['x-orrery-sig']).split(' ');
-    assert.deepEqual([hubId, claim, got.headers['x-orrery-session']], [reg.hubId, reg.claim, S1]);
+    assert.equal(got.headers['x-baryc-bridge'], undefined);
+    const [, hubId, claim, ts, nonce, mac] = String(got.headers['x-baryc-sig']).split(' ');
+    assert.deepEqual([hubId, claim, got.headers['x-baryc-session']], [reg.hubId, reg.claim, S1]);
     const { bridgeMac } = await import('../src/bridge-protocol.ts');
-    assert.equal(mac, bridgeMac(reg.key, reg, 'POST', '/mcp', new Map([['x-orrery-harness', 'workbuddy'], ['x-orrery-session', S1]]), ts, nonce, Buffer.from(got.body)));
+    assert.equal(mac, bridgeMac(reg.key, reg, 'POST', '/mcp', new Map([['x-baryc-harness', 'workbuddy'], ['x-baryc-session', S1]]), ts, nonce, Buffer.from(got.body)));
     assert.ok(!JSON.stringify(seen).includes(reg.key) && !b.stderr().includes(reg.key));
   } finally {
     b.stop();
@@ -466,7 +466,7 @@ test('bridge: an environment id that is no member is refused, not joined', async
     for (const name of ['send_message', 'wait_for_messages']) {
       const r = await b.rpc('tools/call', { name, arguments: { body: 'spoof' } });
       assert.equal(r.result.isError, true);
-      assert.equal(r.result.content[0].text, '这个对话还不是任何 orrery 集群的成员', name);
+      assert.equal(r.result.content[0].text, '这个对话还不是任何 baryc 集群的成员', name);
     }
     assert.equal((await app.messages(cluster.id)).length, count, 'nothing written');
   } finally {
@@ -486,7 +486,7 @@ test('workbuddy wait: the real command prints the envelope only, acks, exits; a 
     const { cluster, w1 } = await wbCluster(app);
     const got = JSON.parse((await call(app, 'wait_for_messages')).content[0].text);
     assert.equal(got.command, waitCommand(ticketFor(app.secret, S1, app.registry.hubId), app.url));
-    assert.deepEqual([got.run_in_background, got.description, got.running], [true, 'orrery：等群消息', 0]);
+    assert.deepEqual([got.run_in_background, got.description, got.running], [true, 'baryc：等群消息', 0]);
     assert.equal(await openWait(app.url, 'w1.bad').status, 403);
     assert.equal(await openWait(app.url, ticketFor('another secret', S1, app.registry.hubId)).status, 403);
 

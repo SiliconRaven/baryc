@@ -21,7 +21,7 @@ export function normalize(u: any): TokenTotals | null {
   };
 }
 
-/** The get_usage windows orrery shows, in display order. */
+/** The get_usage windows baryc shows, in display order. */
 const USAGE_WINDOWS = [['five_hour', '5 小时'], ['seven_day', '每周'], ['seven_day_opus', '每周 Opus'], ['seven_day_sonnet', '每周 Sonnet']];
 
 /**
@@ -52,7 +52,7 @@ const GET_USAGE_ARGS = [
   '--tools', '', '--setting-sources', '', '--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: {} }),
   '--settings', JSON.stringify({ disableAllHooks: true }), '--permission-mode', 'dontAsk', '--no-session-persistence',
 ];
-const USAGE_REQUEST_ID = 'orrery-usage';
+const USAGE_REQUEST_ID = 'baryc-usage';
 const USAGE_OUTPUT_MAX = 1024 * 1024;
 
 /**

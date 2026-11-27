@@ -4,7 +4,7 @@
 // another id works too: tables x_<id>_…, routes /api/x/<id>/…, the action <id>.note and the tool <id>_note.
 import { readFileSync } from 'node:fs';
 
-const { id } = JSON.parse(readFileSync(new URL('../orrery-plugin.json', import.meta.url), 'utf8'));
+const { id } = JSON.parse(readFileSync(new URL('../baryc-plugin.json', import.meta.url), 'utf8'));
 const name = id.replaceAll('-', '_');
 const TABLE = `x_${name}_notes`;
 const MAX_NOTE = 500;

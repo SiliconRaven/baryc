@@ -170,7 +170,7 @@ function themeContext(storage: { getItem(k: string): string | null; setItem(k: s
   };
   context.globalThis = context;
   runInNewContext(read('theme.js'), context);
-  return { theme: () => attrs.get('data-theme') ?? null, api: context.orreryTheme, fire: (key: string | null) => listeners.forEach((fn) => fn({ key })) };
+  return { theme: () => attrs.get('data-theme') ?? null, api: context.barycTheme, fire: (key: string | null) => listeners.forEach((fn) => fn({ key })) };
 }
 const memory = (initial: Record<string, string> = {}) => {
   const data = new Map(Object.entries(initial));
@@ -178,10 +178,10 @@ const memory = (initial: Record<string, string> = {}) => {
 };
 
 test('theme: a stored light or dark wins; anything else, or storage that throws, follows the system', () => {
-  assert.equal(themeContext(memory({ 'orrery.theme': 'dark' })).theme(), 'dark');
-  assert.equal(themeContext(memory({ 'orrery.theme': 'light' })).theme(), 'light');
-  assert.equal(themeContext(memory({ 'orrery.theme': 'orrery' })).theme(), 'orrery');
-  for (const value of ['system', 'DARK', 'Orrery', 'blue', '']) assert.equal(themeContext(memory({ 'orrery.theme': value })).theme(), null, value);
+  assert.equal(themeContext(memory({ 'baryc.theme': 'dark' })).theme(), 'dark');
+  assert.equal(themeContext(memory({ 'baryc.theme': 'light' })).theme(), 'light');
+  assert.equal(themeContext(memory({ 'baryc.theme': 'baryc' })).theme(), 'baryc');
+  for (const value of ['system', 'DARK', 'Baryc', 'blue', '']) assert.equal(themeContext(memory({ 'baryc.theme': value })).theme(), null, value);
   assert.equal(themeContext(memory()).theme(), null);
   const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); }, removeItem: () => { throw new Error('blocked'); } };
   const blocked = themeContext(broken);
@@ -193,18 +193,18 @@ test('theme: a stored light or dark wins; anything else, or storage that throws,
   const store = memory();
   const page = themeContext(store);
   assert.equal(page.api.set('light'), 'light');
-  assert.equal(store.data.get('orrery.theme'), 'light');
+  assert.equal(store.data.get('baryc.theme'), 'light');
   assert.equal(page.theme(), 'light');
-  assert.equal(page.api.set('orrery'), 'orrery');
-  assert.equal(store.data.get('orrery.theme'), 'orrery');
-  assert.equal(page.theme(), 'orrery');
-  assert.equal(page.api.current(), 'orrery');
+  assert.equal(page.api.set('baryc'), 'baryc');
+  assert.equal(store.data.get('baryc.theme'), 'baryc');
+  assert.equal(page.theme(), 'baryc');
+  assert.equal(page.api.current(), 'baryc');
   assert.equal(page.api.set('nonsense'), 'system');
-  assert.equal(store.data.has('orrery.theme'), false, 'following the system stores nothing');
+  assert.equal(store.data.has('baryc.theme'), false, 'following the system stores nothing');
   assert.equal(page.theme(), null);
   // Another tab chose dark: the storage event brings this page along.
-  store.data.set('orrery.theme', 'dark');
-  page.fire('orrery.theme');
+  store.data.set('baryc.theme', 'dark');
+  page.fire('baryc.theme');
   assert.equal(page.theme(), 'dark');
   page.fire('something.else');
   store.data.clear();
@@ -245,7 +245,7 @@ test('theme: an explicit choice decides color-scheme; no stylesheet or script re
   assert.match(style, /:root\[data-theme="light"\] \{ color-scheme: light; \}/);
   assert.match(style, /:root\[data-theme="dark"\] \{ color-scheme: dark; \}/);
   // 星仪 is a dark palette; following the system never picks it (no attribute: light-dark() decides light or dark).
-  assert.match(style, /:root\[data-theme="orrery"\] \{\s*color-scheme: dark;/);
+  assert.match(style, /:root\[data-theme="baryc"\] \{\s*color-scheme: dark;/);
   for (const file of readdirSync(pub).filter((f) => f.endsWith('.css'))) {
     const css = read(file);
     // Themed colours use light-dark(); a prefers-color-scheme block would ignore the user's choice unless it is
@@ -264,7 +264,7 @@ test('theme: an explicit choice decides color-scheme; no stylesheet or script re
   }
   // The choice is in the dialog as three real radios.
   const dialog = html.slice(html.indexOf('<dialog id="settings-dialog"'), html.indexOf('</dialog>', html.indexOf('<dialog id="settings-dialog"')));
-  assert.deepEqual([...dialog.matchAll(/<input type="radio" name="theme" value="(\w+)">/g)].map((m) => m[1]), ['system', 'light', 'dark', 'orrery']);
+  assert.deepEqual([...dialog.matchAll(/<input type="radio" name="theme" value="(\w+)">/g)].map((m) => m[1]), ['system', 'light', 'dark', 'baryc']);
 });
 
 test('settings dialog: every element app.js looks up by id still exists, the settings ones inside the dialog', () => {

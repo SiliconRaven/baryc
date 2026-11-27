@@ -43,9 +43,9 @@ export interface StartOptions {
   limits?: Partial<Limits>;
   /** Default: one of each native factory. Tests pass only what they need. */
   nativeAdapters?: Record<string, NativeAdapter>;
-  /** Also register the demo harness `mock` in the default registry (ORRERY_MOCK=1). Ignored with `nativeAdapters`. */
+  /** Also register the demo harness `mock` in the default registry (BARYC_MOCK=1). Ignored with `nativeAdapters`. */
   withMock?: boolean;
-  /** Where the bridge secret and the discovery file hub.json live. Default: .orrery in the user's home directory. */
+  /** Where the bridge secret and the discovery file hub.json live. Default: .baryc in the user's home directory. */
   home?: string;
   registryDir: string;        // CLI defaults to the account registry; tests pass an isolated directory
   secondary?: boolean;
@@ -62,17 +62,17 @@ export interface StartOptions {
   appEnv?: Record<string, string | undefined>;
   /** Optional fixture directory for listing and serving preset avatars. */
   avatarDir?: string;
-  /** The web API token (ORRERY_API_TOKEN). Absent: <home>/api-token, made on the first start. Never logged. */
+  /** The web API token (BARYC_API_TOKEN). Absent: <home>/api-token, made on the first start. Never logged. */
   apiToken?: string;
   /** The registered plugins. Default: the official registry (tests add their own). */
   plugins?: OfficialPlugin[];
-  /** Plugin ids switched off by ORRERY_DISABLED_PLUGINS, on top of <home>/plugins.json. Their tables stay; see docs/plugins.md. */
+  /** Plugin ids switched off by BARYC_DISABLED_PLUGINS, on top of <home>/plugins.json. Their tables stay; see docs/plugins.md. */
   disabledPlugins?: string[];
-  /** How the database is opened (ORRERY_DB_JOURNAL, ORRERY_TEST_DB_SYNC). Absent: WAL with every commit flushed to disk. */
+  /** How the database is opened (BARYC_DB_JOURNAL, BARYC_TEST_DB_SYNC). Absent: WAL with every commit flushed to disk. */
   dbMode?: DbMode;
   /** Plugin command run limits (docs/external-plugins.md「命令」); tests shorten them. Absent: COMMAND_LIMITS. */
   pluginCommandLimits?: Partial<CommandLimits>;
-  /** ORRERY_SAFE_MODE=1: import no full-trust plugin this start (docs/external-plugins.md「完全信任的插件」). */
+  /** BARYC_SAFE_MODE=1: import no full-trust plugin this start (docs/external-plugins.md「完全信任的插件」). */
   safeMode?: boolean;
   /** Tests inject providers. The CLI opts into background network checks on startup. */
   updateChecker?: UpdateChecker;
@@ -146,7 +146,7 @@ function removeDiscovery(home: string, url: string): void {
  * Keeps websites in the user's browser out of the local API: a wrong Host means DNS rebinding,
  * a foreign Origin or a non-JSON write means a cross-site request (JSON forces a CORS preflight we never answer).
  * The one raw-body write, POST /api/files, takes application/octet-stream only: not a CORS-safelisted type either,
- * so it needs the same preflight (and its x-orrery-filename header does too).
+ * so it needs the same preflight (and its x-baryc-filename header does too).
  * A plugin UI's files (GET /plugin-ui/...) with `Origin: null` are the one exception to the Origin check: the frame is a
  * sandboxed, opaque-origin document, so its module scripts and fonts arrive with exactly that. They need no login,
  * change nothing and are reachable only by an unguessable frame id (docs/external-plugins.md「网页界面」); the Host check
@@ -216,7 +216,7 @@ export function listenLoopback(server: NetServer, requested: number): Promise<nu
 }
 
 export async function startHub(opts: StartOptions) {
-  const home = resolve(opts.home ?? join(homedir(), '.orrery'));
+  const home = resolve(opts.home ?? join(homedir(), '.baryc'));
   const dbPath = resolve(opts.dbPath);
   const registryDir = resolve(opts.registryDir);
   let registration: Awaited<ReturnType<typeof registerHub>> | undefined;
@@ -276,7 +276,7 @@ export async function startHub(opts: StartOptions) {
     const build = <T>(factories: Record<string, () => T>) => Object.fromEntries(Object.entries(factories).map(([k, make]) => [k, make()]));
     const nativeAdapters = opts.nativeAdapters ?? build(registries(opts.withMock ?? false));
     mkdirSync(home, { recursive: true });
-    registration = await registerHub(registryDir, { home, url, name: opts.name ?? 'Orrery', secondary: opts.secondary });
+    registration = await registerHub(registryDir, { home, url, name: opts.name ?? 'Baryc', secondary: opts.secondary });
     const { secret, record, keyPath } = registration;
     const apiToken = opts.apiToken ?? loadSecret(join(home, 'api-token'), API_TOKEN_RE, () => randomBytes(32).toString('base64url'));
     const builtins = opts.plugins ?? officialPlugins;
@@ -337,7 +337,7 @@ export async function startHub(opts: StartOptions) {
       return made;
     }, done: () => { upgradeReady = !keptOut; } });
     if (store.journalWarning) console.error(store.journalWarning);
-    // Attachments live in <home>/files; native members attach only what they put in <home>/outbox, never orrery's
+    // Attachments live in <home>/files; native members attach only what they put in <home>/outbox, never baryc's
     // own files under any name (docs/files.md).
     const files = {
       dir: join(home, 'files'), outbox: join(home, 'outbox'),
@@ -355,7 +355,7 @@ export async function startHub(opts: StartOptions) {
         // A start or restart by the user reads the registration and manifest again (docs/security.md); a plugin
         // registered after this start is not among the slots: it needs a Hub restart.
         reread: (id, directory) => readExternalPlugin(home, officialIds, id, directory),
-        startRefusal: (id) => (envDisabled.includes(id) ? '这个插件由环境变量 ORRERY_DISABLED_PLUGINS 禁用，不能在页面上启动。' : null),
+        startRefusal: (id) => (envDisabled.includes(id) ? '这个插件由环境变量 BARYC_DISABLED_PLUGINS 禁用，不能在页面上启动。' : null),
         officialRunning: pluginHost.enabled.filter((p) => officialIds.includes(p.id)).map((p) => p.id),
         switches: pluginsFile,
         saveSwitches: (next) => writePluginsFile(home, next),
@@ -374,10 +374,10 @@ export async function startHub(opts: StartOptions) {
     let allowLegacy = store.getSavedNumber('allow_plaintext_bridge') !== 0;
     const settingsStore = store;
     const control: WebControl = {
-      health: () => ({ app: 'orrery', pid: process.pid, instance, state: closing ? 'stopping' : 'running', home, db: dbPath, executable: process.execPath }),
+      health: () => ({ app: 'baryc', pid: process.pid, instance, state: closing ? 'stopping' : 'running', home, db: dbPath, executable: process.execPath }),
       shutdown: opts.onShutdown,
       // Cookies are not port-scoped: the port in the name keeps two Hubs open in one browser apart.
-      auth: { token: apiToken, cookie: `orrery_${port}` },
+      auth: { token: apiToken, cookie: `baryc_${port}` },
       bridgeSettings: {
         snapshot: () => ({ role: record.role, allowLegacy, nativeDelivery: hub.nativeDeliveryEnabled(), keyMigrated: registration!.keyMigrated }),
         setAllowLegacy: (enabled) => {
@@ -446,7 +446,7 @@ export async function startHub(opts: StartOptions) {
         server.closeAllConnections();
         await new Promise<void>((ok) => server.close(() => ok()));
         removeDiscovery(home, url);
-        await registration!.close().catch((e) => console.error('Orrery registry cleanup failed:', e instanceof Error ? e.message : e));
+        await registration!.close().catch((e) => console.error('Baryc registry cleanup failed:', e instanceof Error ? e.message : e));
       })();
       return closing;
     },
@@ -455,11 +455,11 @@ export async function startHub(opts: StartOptions) {
 
 if (import.meta.main) {
   const config = resolveConfig(process.env);
-  const packagedHome = process.env.APPDATA ? join(process.env.APPDATA, 'Orrery Beta', 'hub') : '';
+  const packagedHome = process.env.APPDATA ? join(process.env.APPDATA, 'Baryc Beta', 'hub') : '';
   const pathKey = (value: string) => process.platform === 'win32' ? value.toLowerCase() : value;
   if (pathKey(config.registryDir) === pathKey(defaultRegistryDir())
-    && ![join(homedir(), '.orrery'), packagedHome].some((p) => pathKey(p) === pathKey(config.home))) {
-    console.warn('Using the default Orrery registry with a custom home. Set ORRERY_REGISTRY to an isolated directory for development or tests.');
+    && ![join(homedir(), '.baryc'), packagedHome].some((p) => pathKey(p) === pathKey(config.home))) {
+    console.warn('Using the default Baryc registry with a custom home. Set BARYC_REGISTRY to an isolated directory for development or tests.');
   }
   let app: Awaited<ReturnType<typeof startHub>> | undefined;
   let stopRequested = false;
@@ -470,16 +470,16 @@ if (import.meta.main) {
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
-  const queueWarnMinutes = intEnv(process.env, 'ORRERY_QUEUE_WARN_MINUTES');
+  const queueWarnMinutes = intEnv(process.env, 'BARYC_QUEUE_WARN_MINUTES');
   app = await startHub({
     dbPath: config.dbPath,
     port: config.port,
     home: config.home,
     registryDir: config.registryDir,
-    secondary: process.env.ORRERY_SECONDARY === '1',
-    name: pathKey(config.home) === pathKey(packagedHome) ? 'orrery' : 'Orrery',
+    secondary: process.env.BARYC_SECONDARY === '1',
+    name: pathKey(config.home) === pathKey(packagedHome) ? 'baryc' : 'Baryc',
     apiToken: config.apiToken,
-    withMock: process.env.ORRERY_MOCK === '1',
+    withMock: process.env.BARYC_MOCK === '1',
     enableUpdateChecks: updateChecksOf(process.env),
     skillsDir: skillsDirOf(process.env),
     appHome: homedir(),
@@ -488,15 +488,15 @@ if (import.meta.main) {
     safeMode: safeModeOf(process.env),
     dbMode: dbModeOf(process.env),
     limits: {
-      maxHops: intEnv(process.env, 'ORRERY_MAX_HOPS'),
-      maxTurnsPerChain: intEnv(process.env, 'ORRERY_MAX_TURNS_PER_CHAIN'),
-      maxTurnsPerHour: intEnv(process.env, 'ORRERY_MAX_TURNS_PER_HOUR'),
-      maxCoordinatorTurnsPerHour: intEnv(process.env, 'ORRERY_MAX_COORDINATOR_TURNS_PER_HOUR'),
-      maxNoticeBatchesPerHour: intEnv(process.env, 'ORRERY_MAX_NOTICE_BATCHES_PER_HOUR'),
+      maxHops: intEnv(process.env, 'BARYC_MAX_HOPS'),
+      maxTurnsPerChain: intEnv(process.env, 'BARYC_MAX_TURNS_PER_CHAIN'),
+      maxTurnsPerHour: intEnv(process.env, 'BARYC_MAX_TURNS_PER_HOUR'),
+      maxCoordinatorTurnsPerHour: intEnv(process.env, 'BARYC_MAX_COORDINATOR_TURNS_PER_HOUR'),
+      maxNoticeBatchesPerHour: intEnv(process.env, 'BARYC_MAX_NOTICE_BATCHES_PER_HOUR'),
       queueWarnMs: queueWarnMinutes === undefined ? undefined : queueWarnMinutes * 60_000,
     },
     onShutdown: stop,
   });
-  console.log(`orrery hub listening on ${app.url}`);
+  console.log(`baryc hub listening on ${app.url}`);
   if (stopRequested) stop();
 }

@@ -15,7 +15,7 @@ export function qoderSession(meta: Record<string, unknown> | undefined): string 
 }
 
 /** The rules of the wait live here and in the skill, never in the delivered envelope (Qoder's security plugin may flag those). */
-export const QODER_WAIT_TOOL = 'Join your orrery cluster chat from this Qoder conversation: returns a command to run with Bash (or PowerShell) in the background '
+export const QODER_WAIT_TOOL = 'Join your baryc cluster chat from this Qoder conversation: returns a command to run with Bash (or PowerShell) in the background '
   + '(run_in_background: true); then end your turn without waiting for it. It prints nothing while it waits. When cluster messages arrive it prints them and exits, '
   + 'which starts a turn here. The notification has no content: read the command\'s output file, handle each message once (by messageId), '
   + 'then run the same command again in the background (call this tool again if you no longer have it). Only one at a time. '
@@ -27,6 +27,6 @@ export function qoderWaitReply(hub: Hub, secret: string, sessionId: string, hubU
   return {
     command: core.waitCommand(QODER_WAIT, core.ticketFor(QODER_WAIT, secret, sessionId, hub.bridgeHubId), hubUrl),
     run_in_background: true, description: core.WAIT_DESCRIPTION, running,
-    ...(running ? { instructions: `这个对话现在已经有 ${running} 条这样的命令连着 orrery：不要再运行，照常结束这一轮。` } : {}),
+    ...(running ? { instructions: `这个对话现在已经有 ${running} 条这样的命令连着 baryc：不要再运行，照常结束这一轮。` } : {}),
   };
 }

@@ -16,7 +16,7 @@ const SOURCES = files(PUB).map((p) => ({ file: relative(PUB, p).replace(/\\/g, '
 
 test('brand: the sprite keeps the original single-orbit mark and themed filled stars', () => {
   const html = SOURCES.find((s) => s.file === 'index.html')!.text;
-  const source = readFileSync(join(REPO_ROOT, 'desktop', 'assets', 'orrery-mark.svg'), 'utf8');
+  const source = readFileSync(join(REPO_ROOT, 'desktop', 'assets', 'baryc-mark.svg'), 'utf8');
   const symbol = /<symbol id="i-orbit"[^>]*>([\s\S]*?)<\/symbol>/.exec(html)![1];
   assert.ok(symbol.includes(`d="${/<path d="([^"]+)"/.exec(source)![1]}"`));
   assert.match(symbol, /stroke-linecap="round"/);
@@ -25,7 +25,7 @@ test('brand: the sprite keeps the original single-orbit mark and themed filled s
   for (const star of stars) assert.ok(symbol.includes(`${star[1]} fill="currentColor" stroke="none"`));
   assert.doesNotMatch(symbol, /ellipse|#[0-9a-f]{3,8}/i);
   assert.match(html, /class="brand-mark"[^>]*><use href="#i-orbit"/);
-  assert.match(html, /name="theme" value="orrery"><svg[^>]*><use href="#i-orbit"/);
+  assert.match(html, /name="theme" value="baryc"><svg[^>]*><use href="#i-orbit"/);
 });
 
 /** The text without comments; a comment's line breaks stay, so line numbers still match the file. */

@@ -2,8 +2,8 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const RELEASES = 'https://api.github.com/repos/SiliconRaven/orrery/releases?per_page=100';
-const RELEASE_PAGE = 'https://github.com/SiliconRaven/orrery/releases/tag/';
+const RELEASES = 'https://api.github.com/repos/SiliconRaven/baryc/releases?per_page=100';
+const RELEASE_PAGE = 'https://github.com/SiliconRaven/baryc/releases/tag/';
 const INTERVAL = 6 * 60 * 60 * 1000;
 type UpdateError = 'not-found' | 'rate-limited' | 'timeout' | 'network' | 'invalid-response';
 type Release = { tag: string; prerelease: boolean };

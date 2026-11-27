@@ -21,7 +21,7 @@ class Element {
   all(): Element[] { return [this, ...this.kids.flatMap((kid) => typeof kid === 'string' ? [] : kid.all())]; }
 }
 const available = { currentVersion: '0.10.0-beta.1', channel: 'beta', autoCheck: true, status: 'available', latestVersion: '0.10.0-beta.2',
-  releaseUrl: 'https://github.com/SiliconRaven/orrery/releases/tag/v0.10.0-beta.2', checkedAt: 1_800_000_000_000, error: null };
+  releaseUrl: 'https://github.com/SiliconRaven/baryc/releases/tag/v0.10.0-beta.2', checkedAt: 1_800_000_000_000, error: null };
 function replaceGlobal(t: any, name: string, value: unknown) {
   const before = Object.getOwnPropertyDescriptor(globalThis, name);
   Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });

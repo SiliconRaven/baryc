@@ -14,16 +14,16 @@ export interface Config {
   registryDir: string;
   port: number;
   dbPath: string;
-  /** ORRERY_API_TOKEN: the web API token (docs/security.md). Absent: the Hub makes one in <home>/api-token. */
+  /** BARYC_API_TOKEN: the web API token (docs/security.md). Absent: the Hub makes one in <home>/api-token. */
   apiToken?: string;
 }
 
 export type Env = Record<string, string | undefined>;
 
-export const defaultRegistryDir = (): string => join(homedir(), '.orrery', 'registry');
+export const defaultRegistryDir = (): string => join(homedir(), '.baryc', 'registry');
 
-/** ORRERY_UPDATE_CHECKS=0 disables background release checks for this CLI process. */
-export const updateChecksOf = (env: Env): boolean => env.ORRERY_UPDATE_CHECKS !== '0';
+/** BARYC_UPDATE_CHECKS=0 disables background release checks for this CLI process. */
+export const updateChecksOf = (env: Env): boolean => env.BARYC_UPDATE_CHECKS !== '0';
 
 /** A non-negative integer variable, or undefined when unset or empty. */
 export function intEnv(env: Env, name: string): number | undefined {
@@ -34,37 +34,37 @@ export function intEnv(env: Env, name: string): number | undefined {
   return n;
 }
 
-/** The user's shared skills folder the `$` picker lists (docs/files.md): ORRERY_SKILLS_DIR, else ~/.agents/skills. */
+/** The user's shared skills folder the `$` picker lists (docs/files.md): BARYC_SKILLS_DIR, else ~/.agents/skills. */
 export function skillsDirOf(env: Env): string {
-  return resolve(env.ORRERY_SKILLS_DIR || join(homedir(), '.agents', 'skills'));
+  return resolve(env.BARYC_SKILLS_DIR || join(homedir(), '.agents', 'skills'));
 }
 
 /**
- * How the Hub opens its database (docs/architecture.md, storage). ORRERY_DB_JOURNAL: wal (default) or delete, the
- * old rollback journal (a WAL file is switched back when no other connection has it open). ORRERY_TEST_DB_SYNC: test
+ * How the Hub opens its database (docs/architecture.md, storage). BARYC_DB_JOURNAL: wal (default) or delete, the
+ * old rollback journal (a WAL file is switched back when no other connection has it open). BARYC_TEST_DB_SYNC: test
  * Hubs only; off skips every flush to disk, so a power loss can lose commits; unset or full is the product's setting.
  * Unknown values throw, so a typo stops the start instead of being ignored.
  */
 export function dbModeOf(env: Env): { journal: 'wal' | 'delete'; synchronous: 'full' | 'off' } {
-  const journal = (env.ORRERY_DB_JOURNAL || 'wal').toLowerCase();
-  if (journal !== 'wal' && journal !== 'delete') throw new Error(`ORRERY_DB_JOURNAL must be wal or delete, not ${JSON.stringify(env.ORRERY_DB_JOURNAL)}`);
-  const synchronous = (env.ORRERY_TEST_DB_SYNC || 'full').toLowerCase();
-  if (synchronous !== 'full' && synchronous !== 'off') throw new Error(`ORRERY_TEST_DB_SYNC must be full or off, not ${JSON.stringify(env.ORRERY_TEST_DB_SYNC)}`);
+  const journal = (env.BARYC_DB_JOURNAL || 'wal').toLowerCase();
+  if (journal !== 'wal' && journal !== 'delete') throw new Error(`BARYC_DB_JOURNAL must be wal or delete, not ${JSON.stringify(env.BARYC_DB_JOURNAL)}`);
+  const synchronous = (env.BARYC_TEST_DB_SYNC || 'full').toLowerCase();
+  if (synchronous !== 'full' && synchronous !== 'off') throw new Error(`BARYC_TEST_DB_SYNC must be full or off, not ${JSON.stringify(env.BARYC_TEST_DB_SYNC)}`);
   return { journal, synchronous };
 }
 
-/** ORRERY_DISABLED_PLUGINS: comma-separated plugin ids, for the whole Hub. Adds to <home>/plugins.json and wins over it. */
+/** BARYC_DISABLED_PLUGINS: comma-separated plugin ids, for the whole Hub. Adds to <home>/plugins.json and wins over it. */
 export function disabledPluginsOf(env: Env): string[] {
-  return (env.ORRERY_DISABLED_PLUGINS ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+  return (env.BARYC_DISABLED_PLUGINS ?? '').split(',').map((id) => id.trim()).filter(Boolean);
 }
 
 /**
- * ORRERY_SAFE_MODE=1: this start imports no full-trust plugin at all (docs/external-plugins.md「完全信任的插件」), so a
+ * BARYC_SAFE_MODE=1: this start imports no full-trust plugin at all (docs/external-plugins.md「完全信任的插件」), so a
  * plugin that breaks the Hub can be turned off from the page. Anything else but unset, empty or 0 is refused.
  */
 export function safeModeOf(env: Env): boolean {
-  const v = env.ORRERY_SAFE_MODE ?? '';
-  if (v !== '' && v !== '0' && v !== '1') throw new Error(`ORRERY_SAFE_MODE must be 1, 0 or unset, not ${JSON.stringify(v)}`);
+  const v = env.BARYC_SAFE_MODE ?? '';
+  if (v !== '' && v !== '0' && v !== '1') throw new Error(`BARYC_SAFE_MODE must be 1, 0 or unset, not ${JSON.stringify(v)}`);
   return v === '1';
 }
 
@@ -150,16 +150,16 @@ export const API_TOKEN_RE = /^[A-Za-z0-9._~-]{32,}$/;
 
 /** Empty values count as unset. Every path comes back absolute. */
 export function resolveConfig(env: Env): Config {
-  const apiToken = env.ORRERY_API_TOKEN || undefined;
+  const apiToken = env.BARYC_API_TOKEN || undefined;
   // Never echo the value: it is a password.
   if (apiToken !== undefined && !API_TOKEN_RE.test(apiToken)) {
-    throw new Error('ORRERY_API_TOKEN must be at least 32 characters of A-Z a-z 0-9 . _ ~ - (the value is not shown)');
+    throw new Error('BARYC_API_TOKEN must be at least 32 characters of A-Z a-z 0-9 . _ ~ - (the value is not shown)');
   }
   return {
-    home: resolve(env.ORRERY_HOME || join(homedir(), '.orrery')),
-    registryDir: resolve(env.ORRERY_REGISTRY || defaultRegistryDir()),
-    port: intEnv(env, 'ORRERY_PORT') ?? DEFAULT_PORT,
-    dbPath: resolve(env.ORRERY_DB || join(REPO_ROOT, '.tmp', 'orrery.db')),
+    home: resolve(env.BARYC_HOME || join(homedir(), '.baryc')),
+    registryDir: resolve(env.BARYC_REGISTRY || defaultRegistryDir()),
+    port: intEnv(env, 'BARYC_PORT') ?? DEFAULT_PORT,
+    dbPath: resolve(env.BARYC_DB || join(REPO_ROOT, '.tmp', 'baryc.db')),
     ...(apiToken ? { apiToken } : {}),
   };
 }

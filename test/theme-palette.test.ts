@@ -1,4 +1,4 @@
-// The 星仪 palette (style.css :root[data-theme="orrery"]) overrides every colour token :root defines, and its text pairs
+// The 星仪 palette (style.css :root[data-theme="baryc"]) overrides every colour token :root defines, and its text pairs
 // meet WCAG AA (4.5:1). Light and dark are measured too, but only reported (t.diagnostic), not enforced.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,13 +20,13 @@ const isColour = (value: string) => /#[0-9a-f]{3,8}\b|light-dark\(|rgba?\(|hsla?
 const INHERITS_DARK: string[] = [];
 
 const root = tokens(':root');
-const orrery = tokens(':root[data-theme="orrery"]');
+const baryc = tokens(':root[data-theme="baryc"]');
 
 test('星仪 overrides exactly the colour tokens :root defines, no parallel set', () => {
   const colours = [...root].filter(([, v]) => isColour(v)).map(([k]) => k).filter((k) => !INHERITS_DARK.includes(k));
   assert.ok(colours.length >= 10, 'found the colour tokens');
-  assert.deepEqual([...orrery.keys()].sort(), colours.sort());
-  for (const [k, v] of orrery) assert.match(v, /^#[0-9a-f]{6}$/i, `${k} is a plain hex colour`);
+  assert.deepEqual([...baryc.keys()].sort(), colours.sort());
+  for (const [k, v] of baryc) assert.match(v, /^#[0-9a-f]{6}$/i, `${k} is a plain hex colour`);
 });
 
 function luminance(hex: string): number {
@@ -41,9 +41,9 @@ function contrast(a: string, b: string): number {
 const PAIRS = [['--text', '--bg'], ['--text', '--surface'], ['--text', '--surface-2'], ['--muted', '--bg'], ['--muted', '--surface'], ['--muted', '--surface-2'],
   ['--on-accent', '--accent'], ['--warn-text', '--warn-bg']] as const;
 /** A theme's value of a token: 星仪's own, or one side of :root's light-dark(light, dark). */
-function palette(theme: 'light' | 'dark' | 'orrery') {
+function palette(theme: 'light' | 'dark' | 'baryc') {
   return (name: string) => {
-    if (theme === 'orrery') return orrery.get(name)!;
+    if (theme === 'baryc') return baryc.get(name)!;
     const m = /^light-dark\(\s*(#[0-9a-f]{6})\s*,\s*(#[0-9a-f]{6})\s*\)$/i.exec(root.get(name) ?? '');
     assert.ok(m, `${name} is light-dark(#hex, #hex)`);
     return theme === 'light' ? m[1] : m[2];
@@ -51,10 +51,10 @@ function palette(theme: 'light' | 'dark' | 'orrery') {
 }
 
 test('星仪 text pairs reach 4.5:1', (t) => {
-  const value = palette('orrery');
+  const value = palette('baryc');
   for (const [fg, bg] of PAIRS) {
     const ratio = contrast(value(fg), value(bg));
-    t.diagnostic(`orrery ${fg} on ${bg}: ${ratio.toFixed(2)}`);
+    t.diagnostic(`baryc ${fg} on ${bg}: ${ratio.toFixed(2)}`);
     assert.ok(ratio >= 4.5, `${fg} on ${bg} is ${ratio.toFixed(2)}:1`);
   }
 });

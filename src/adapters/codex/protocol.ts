@@ -65,7 +65,7 @@ export interface ApprovalDecision {
 }
 
 /**
- * Server→client requests during an orrery-run operation (the native init turn needs no tools): every one is declined
+ * Server→client requests during a baryc-run operation (the native init turn needs no tools): every one is declined
  * in the shape its generated *Response type expects. Throws for requests we do not know (sent back as an error).
  */
 export function decideServerRequest(method: string, params: Record<string, unknown>): ApprovalDecision {
@@ -84,10 +84,10 @@ export function decideServerRequest(method: string, params: Record<string, unkno
     case 'item/tool/call':
       return { result: { contentItems: [], success: false }, declined: `dynamic tool ${String(p.tool)}` };
     case 'execCommandApproval':
-      return { result: { decision: { denied: { rejection: 'declined by orrery' } } }, declined: `command: ${Array.isArray(p.command) ? p.command.join(' ') : '?'}` };
+      return { result: { decision: { denied: { rejection: 'declined by baryc' } } }, declined: `command: ${Array.isArray(p.command) ? p.command.join(' ') : '?'}` };
     case 'applyPatchApproval':
-      return { result: { decision: { denied: { rejection: 'declined by orrery' } } }, declined: 'patch' };
+      return { result: { decision: { denied: { rejection: 'declined by baryc' } } }, declined: 'patch' };
     default:
-      throw new Error(`orrery does not handle ${method}`);
+      throw new Error(`baryc does not handle ${method}`);
   }
 }

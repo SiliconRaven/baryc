@@ -78,11 +78,11 @@ function unwrapCursorUser(raw: string): { body: string; timestamp?: string } {
 }
 
 function cursorCandidate(body: string): NonNullable<TranscriptSource['candidate']> | undefined {
-  const m = body.match(/^\[orrery(?: · [^\r\n]*?)? · #([0-9a-f]{8})\]\r?\n([\s\S]*)$/);
+  const m = body.match(/^\[baryc(?: · [^\r\n]*?)? · #([0-9a-f]{8})\]\r?\n([\s\S]*)$/);
   if (!m) return undefined;
   const handout = m[1]!;
   const payload = m[2]!;
-  if (payload.startsWith('[orrery] cluster=')) {
+  if (payload.startsWith('[baryc] cluster=')) {
     return { envelope: payload.split(/\r?\n/, 1)[0]! };
   }
   // Cursor timestamps lack seconds, so omit `at` to avoid false `created_at <= at` mismatches; use body + 8-hex prefix.

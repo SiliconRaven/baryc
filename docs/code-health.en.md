@@ -21,7 +21,7 @@ npm run check:exports
 
 ## Entrypoints & Config
 
-Knip automatically picks up `package.json` `main`/`exports`/`scripts` and CI commands; dynamic entrypoints and workspace boundaries live in `knip.json` across root `"."`, `desktop`, and `dsh-orrery`:
+Knip automatically picks up `package.json` `main`/`exports`/`scripts` and CI commands; dynamic entrypoints and workspace boundaries live in `knip.json` across root `"."`, `desktop`, and `dsh-baryc`:
 
 - **Root Node**: Hub, launcher, backup, Claude bridge, and `package.json`/CI dev scripts.
 - **Web**: `index.html` (`app.js`, classic `theme.js`) and the dynamically loaded web entrypoints for Bookmarks, Coordinator, Star Map, and Tasks.

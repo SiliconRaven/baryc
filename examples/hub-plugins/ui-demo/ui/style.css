@@ -1,4 +1,4 @@
-/* The colours come from the host page (orrery.init / orrery.theme), set on :root by app.js. */
+/* The colours come from the host page (baryc.init / baryc.theme), set on :root by app.js. */
 :root { color-scheme: light dark; --bg: Canvas; --text: CanvasText; --muted: GrayText; --accent: #4f5bd5; --on-accent: #fff; --line: GrayText; }
 html, body { height: 100%; margin: 0; }
 body { display: grid; place-items: center; background: var(--bg); color: var(--text);

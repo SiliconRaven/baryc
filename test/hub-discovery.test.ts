@@ -20,7 +20,7 @@ const portOf = (url: string) => Number(url.split(':').at(-1));
 test('v1 canonical form agrees with the published client vector', () => {
   const target = { hubId: TEST_HUB_ID, claim: '0'.repeat(32), url: 'http://127.0.0.1:1234' };
   const signature = signBridgeRequest(keyA, target, 'GET', whoami, new Map(), Buffer.alloc(0), '1795090000000', 'a'.repeat(32));
-  assert.equal(signature.split(' ').at(-1), '5b0aa96dcf183daaf5af47e8e1cd839be55aba9087430c0b4f52d8084462cb7d');
+  assert.equal(signature.split(' ').at(-1), 'b1ea5529f0a22a650edbffa9bde739d83570f957b1ae24feb303a576775b0c7b');
 });
 
 function http(url: string, path: string, headers: string[], method = 'GET', body?: string, host = url.slice(7)) {
@@ -79,9 +79,9 @@ test('shared registry: first key, one active Hub, secondary settings and Hub-sco
       m.deliveries.some((d) => d.state === 'done')), 'opt-in permits native delivery');
 
     const crossed = ticketFor(ZCODE_WAIT, keyA, 'fixture-session', a.registry.hubId);
-    const oldTag = createHmac('sha256', keyA).update('orrery-zcode-wait\nfixture-session').digest('hex');
+    const oldTag = createHmac('sha256', keyA).update('baryc-zcode-wait\nfixture-session').digest('hex');
     for (const ticket of [crossed, 'z1.fixture-session.' + oldTag]) {
-      assert.equal((await http(b.url, '/bridge/zcode-wait', ['x-orrery-ticket', ticket])).status, 403);
+      assert.equal((await http(b.url, '/bridge/zcode-wait', ['x-baryc-ticket', ticket])).status, 403);
       assert.equal((await http(b.url, '/bridge/zcode-ack', ['content-type', 'application/json'], 'POST',
         JSON.stringify({ ticket, deliveryId: 'example' }))).status, 403);
     }
@@ -94,7 +94,7 @@ test('shared registry: first key, one active Hub, secondary settings and Hub-sco
   }
   assert.equal(existsSync(join(registryDir, 'active.json')), false);
   writeFileSync(join(registryDir, 'bridge-secret'), 'malformed');
-  await assert.rejects(startTestHub({ registryDir }), /Invalid Orrery registry key/);
+  await assert.rejects(startTestHub({ registryDir }), /Invalid Baryc registry key/);
 });
 
 test('normal lock serializes concurrent starts; a living but unresponsive record remains active', async () => {
@@ -130,12 +130,12 @@ test('signed MCP: binds every identity field and exact body before posting; reje
     const secret = hubSecret(a.home);
     const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call',
       params: { name: 'send_message', arguments: { clusterId: cluster.id, body: 'signed message' } } });
-    const headers = { 'x-orrery-harness': 'mock', 'x-orrery-session': members[0].workerSessionId, 'x-orrery-fixture': 'audit' };
+    const headers = { 'x-baryc-harness': 'mock', 'x-baryc-session': members[0].workerSessionId, 'x-baryc-fixture': 'audit' };
     const path = '/mcp';
     const sign = (target = a.registry, route = path, ts?: string) =>
       signBridgeRequest(secret, target, 'POST', route, new Map(Object.entries(headers)), Buffer.from(body), ts);
     const send = (sig: string, fields = Object.entries(headers).flat(), raw = body, route = path) =>
-      http(a.url, route, ['x-orrery-sig', sig, 'Content-Type', 'application/json',
+      http(a.url, route, ['x-baryc-sig', sig, 'Content-Type', 'application/json',
         'Accept', 'application/json, text/event-stream', ...fields], 'POST', raw);
     for (const name of Object.keys(headers)) {
       const altered = Object.entries({ ...headers, [name]: 'wrong' }).flat();
@@ -155,7 +155,7 @@ test('signed MCP: binds every identity field and exact body before posting; reje
     assert.equal((await send(once)).data.reason, 'replay');
     assert.equal((await a.messages(cluster.id)).length, 1);
     const probe = signBridgeRequest(secret, a.registry, 'GET', whoami);
-    const wrongHost = await http(a.url, whoami, ['x-orrery-sig', probe], 'GET', undefined, 'localhost:' + portOf(a.url));
+    const wrongHost = await http(a.url, whoami, ['x-baryc-sig', probe], 'GET', undefined, 'localhost:' + portOf(a.url));
     assert.equal(wrongHost.data.reason, 'host');
   } finally { await a.close(); }
 });
@@ -166,7 +166,7 @@ test('claim refresh, explicit key reveal and persistent legacy compatibility set
   const key = hubSecret(a.home);
   const old = signBridgeRequest(key, a.registry, 'GET', whoami);
   try {
-    const legacy = ['x-orrery-bridge', key];
+    const legacy = ['x-baryc-bridge', key];
     assert.equal((await http(a.url, whoami, legacy)).status, 401);
     assert.equal((await http(a.url, '/bridge/not-a-route', legacy)).status, 404, 'plain is allowed by default');
     assert.equal((await fetch(a.url + '/api/bridge-settings/reveal', { method: 'POST', headers: {
@@ -180,15 +180,15 @@ test('claim refresh, explicit key reveal and persistent legacy compatibility set
     assert.ok(!JSON.stringify(await a.api('GET', '/api/bridge-settings')).includes(key));
     await a.api('PATCH', '/api/bridge-settings', { allowLegacy: false });
     assert.equal((await http(a.url, '/bridge/not-a-route', legacy)).status, 401);
-    assert.equal((await http(a.url, whoami, ['x-orrery-sig', old])).status, 200);
+    assert.equal((await http(a.url, whoami, ['x-baryc-sig', old])).status, 200);
   } finally { await a.close(); }
   const b = await startTestHub({ dir });
   try {
     assert.equal(b.registry.hubId, a.registry.hubId);
     assert.notEqual(b.registry.claim, a.registry.claim);
-    assert.equal((await http(b.url, whoami, ['x-orrery-sig', old])).data.reason, 'claim');
+    assert.equal((await http(b.url, whoami, ['x-baryc-sig', old])).data.reason, 'claim');
     assert.equal((await b.api('GET', '/api/bridge-settings')).allowLegacy, false);
-    assert.equal((await http(b.url, whoami, ['x-orrery-sig', signBridgeRequest(key, b.registry, 'GET', whoami)])).status, 200);
+    assert.equal((await http(b.url, whoami, ['x-baryc-sig', signBridgeRequest(key, b.registry, 'GET', whoami)])).status, 200);
   } finally { await b.close(); }
 });
 

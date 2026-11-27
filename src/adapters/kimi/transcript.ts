@@ -1,4 +1,4 @@
-// Kimi Code owns this on-disk format. Hub resolves any Orrery attribution after reading the bound session.
+// Kimi Code owns this on-disk format. Hub resolves any Baryc attribution after reading the bound session.
 import { emptyTranscriptPage, truncateTranscriptText, type TranscriptItem, type TranscriptPage, type TranscriptRequest, type TranscriptSource } from '../../core/types.ts';
 import { confinedFile, inspectTranscriptPrefix, readTranscriptPage, type TranscriptDraft } from '../shared/transcript.ts';
 import { SESSION_ID_RE } from './store.ts';

@@ -1,6 +1,6 @@
 # 把插件嵌入星图（开发者教程）
 
-从 Orrery `0.10.0-beta.4`（星图 `2.0.0`）起，星图不再只是一个只读窗口，而是一个**全屏工作界面**：内置的任务系统（`tasks`）、协调员（`coordinator`）、收藏（`bookmarks`）以及你自己的第三方插件，全部通过同一套**星图面板托盘（HUD Dock）+ 悬浮窗容器**嵌入星图，零特权、零硬编码。
+从 Baryc `0.10.0-beta.4`（星图 `2.0.0`）起，星图不再只是一个只读窗口，而是一个**全屏工作界面**：内置的任务系统（`tasks`）、协调员（`coordinator`）、收藏（`bookmarks`）以及你自己的第三方插件，全部通过同一套**星图面板托盘（HUD Dock）+ 悬浮窗容器**嵌入星图，零特权、零硬编码。
 
 本文用两个完整可运行的示例带你把任意插件嵌入星图，并自动适配暗月（Luna）、群星（Astra）、炽阳（Sol）三套主题。
 
@@ -8,15 +8,15 @@
 
 ## 1. 先选对接入方式
 
-Orrery 有两种插件安全档位，对应两种星图嵌入方式：
+Baryc 有两种插件安全档位，对应两种星图嵌入方式：
 
 | 维度 | 方式 A：受限插件 `positions: ["starmap"]`（推荐默认） | 方式 B：完全信任插件 `panel` 插槽 |
 |---|---|---|
 | **适合场景** | 95% 的第三方插件：计数器、看板、日志查看器、CI/部署状态、检索面板、图表工具 | 需要同页复用宿主组件、或需要全局范围（跨所有群）常驻面板的深度扩展 |
 | **渲染载体** | 悬浮窗内嵌 `<iframe sandbox="allow-scripts">`（不透明源、严 CSP、无 Cookie / 存储访问） | 同页 DOM（挂在 `.smw-panel` 容器中），直接共享页面变量与 `panelCtx` |
-| **主题适配** | 通过 `orrery.init` / `orrery.theme` 收到 14 个标准色值令牌 + `theme.starmap.theme` | 直接继承 `--starmap-*` 与重映射后的 `--bg` / `--surface` / `--accent` 变量，并可订阅 `panelCtx.onThemeChange` |
+| **主题适配** | 通过 `baryc.init` / `baryc.theme` 收到 14 个标准色值令牌 + `theme.starmap.theme` | 直接继承 `--starmap-*` 与重映射后的 `--bg` / `--surface` / `--accent` 变量，并可订阅 `panelCtx.onThemeChange` |
 | **可见范围** | 按群授权（仅在用户授权了 `starmap` 的群里出现） | 可声明 `scope: 'cluster'`（当前群）或 `scope: 'global'`（宇宙 / 星系 / 群三层均可用） |
-| **安全边界** | 走 `postMessage` ↔ Hub ↔ 插件进程；窗口头强制保留不可移除的「第三方插件」标识 | 与 Orrery 同页同权限，须用户在「设置 → 插件」显式确认信任；窗口头同样保留「第三方插件」标识 |
+| **安全边界** | 走 `postMessage` ↔ Hub ↔ 插件进程；窗口头强制保留不可移除的「第三方插件」标识 | 与 Baryc 同页同权限，须用户在「设置 → 插件」显式确认信任；窗口头同样保留「第三方插件」标识 |
 | **参考示例** | [`examples/hub-plugins/ui-demo/`](../examples/hub-plugins/ui-demo/) | [`examples/hub-plugins/trusted-demo/`](../examples/hub-plugins/trusted-demo/) |
 
 > 如无必要，**优先选择方式 A（受限插件）**：代码更简单、页面隔离最严密，而且无需用户授予完全信任。
@@ -27,7 +27,7 @@ Orrery 有两种插件安全档位，对应两种星图嵌入方式：
 
 受限插件只需要 3 步就能出现在星图底部插件栏（Dock）的悬浮窗里。
 
-### 第一步：在 `orrery-plugin.json` 里声明 `"starmap"`
+### 第一步：在 `baryc-plugin.json` 里声明 `"starmap"`
 
 在现有受限插件清单的 `permissions` 中包含 `"ui.show"`，并在 `ui.positions` 中加入 `"starmap"`：
 
@@ -50,12 +50,12 @@ Orrery 有两种插件安全档位，对应两种星图嵌入方式：
 
 ### 第二步：在用户授权里勾选 `starmap`
 
-用户必须在安装确认页，或在 `ORRERY_HOME/external-plugins.json` 中显式授予 `"starmap"` 位置与目标群 ID（**旧已安装插件不会自动获得星图授权**）：
+用户必须在安装确认页，或在 `BARYC_HOME/external-plugins.json` 中显式授予 `"starmap"` 位置与目标群 ID（**旧已安装插件不会自动获得星图授权**）：
 
 ```json
 {
   "plugins": [{
-    "manifest": "C:/plugins/ui-demo/orrery-plugin.json",
+    "manifest": "C:/plugins/ui-demo/baryc-plugin.json",
     "permissions": ["ui.show"],
     "ui": ["titlebar", "workbench", "starmap"],
     "clusterIds": ["<完整群-ID>"]
@@ -65,7 +65,7 @@ Orrery 有两种插件安全档位，对应两种星图嵌入方式：
 
 重启 Hub 后，在「设置 → 插件」卡片上可以看到「星图面板（在星图悬浮窗里显示）」已授予，并可通过「显示网页界面」总开关随时启停。
 
-### 第三步：在 `ui/app.js` 响应 `orrery.init` 与 `orrery.theme`
+### 第三步：在 `ui/app.js` 响应 `baryc.init` 与 `baryc.theme`
 
 星图悬浮窗复用与 `titlebar` / `workbench` 完全相同的 `postMessage` 协议：
 
@@ -84,20 +84,20 @@ function applyTheme(theme) {
 addEventListener('message', (event) => {
   if (event.source !== parent) return;
   const msg = event.data;
-  if (msg?.type === 'orrery.init') {
+  if (msg?.type === 'baryc.init') {
     // msg.position === 'starmap'，msg.clusterId 为当前群 ID
     applyTheme(msg.theme);
-    parent.postMessage({ type: 'orrery.request', id: 'init-1', data: { action: 'get' } }, '*');
-  } else if (msg?.type === 'orrery.theme') {
+    parent.postMessage({ type: 'baryc.request', id: 'init-1', data: { action: 'get' } }, '*');
+  } else if (msg?.type === 'baryc.theme') {
     // 用户在星图里切换暗月 Luna / 群星 Astra / 炽阳 Sol 时实时推送
     applyTheme(msg.theme);
-  } else if (msg?.type === 'orrery.push') {
+  } else if (msg?.type === 'baryc.push') {
     // 插件后端通过 host.ui.push 主动推来的实时数据
     renderCount(msg.data.count);
   }
 });
 
-parent.postMessage({ type: 'orrery.ready' }, '*');
+parent.postMessage({ type: 'baryc.ready' }, '*');
 ```
 
 你的 `ui/style.css` 只要继续使用标准 14 个 CSS 变量（`--bg`、`--surface`、`--surface-2`、`--line`、`--text`、`--muted`、`--accent`、`--accent-soft`、`--on-accent`、`--running`、`--done`、`--failed`、`--warn-bg`、`--warn-text`），打开星图并在三套主题间切换时就会自动换肤。
@@ -205,13 +205,13 @@ export function register({ api, ui, onDispose }) {
 ## 4. 安全约束与排障检查表
 
 1. **受限插件不出现在星图 Dock？**
-   - 检查 `orrery-plugin.json` 的 `permissions` 包含 `"ui.show"` 且 `ui.positions` 包含 `"starmap"`；
+   - 检查 `baryc-plugin.json` 的 `permissions` 包含 `"ui.show"` 且 `ui.positions` 包含 `"starmap"`；
    - 检查用户授权（`external-plugins.json` 或安装向导）的 `ui` 数组里也明确包含 `"starmap"`，且 `clusterIds` 包含当前群 ID；
    - 检查设置页插件卡片上的「显示网页界面」开关是否打开、插件进程状态是否为 `ready`；
    - 注意：只有飞进某个群（恒星系统层）后，群范围的受限插件才会出现在底部 Dock。
 2. **受限插件面板里一片空白或提示超时？**
    - 确认插件目录存在 `ui/index.html` 且所有静态资源都在 `ui/` 内（受严 CSP 限制，禁止加载外链脚本或图片）；
-   - 确认脚本加载完成后向 `parent` 发送了 `{ type: 'orrery.ready' }`；
+   - 确认脚本加载完成后向 `parent` 发送了 `{ type: 'baryc.ready' }`；
    - 浏览器开发者工具里查看 Console 是否有 CSP 报错。
 3. **完全信任插件 `panel` 没注册上？**
    - 宿主在加载阶段会严格校验 `panel` 描述符形状：任意未知字段、非法 `id`、重复 `id`、不在白名单内的 `icon`、非法 `scope`、返回 Promise 都会导致整套插槽被拒绝并在控制台打印原因；

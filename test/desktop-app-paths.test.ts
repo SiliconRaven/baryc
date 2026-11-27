@@ -286,7 +286,7 @@ test('desktop update: trusted settings sends only actions and confirms through t
   assert.match(install, /defaultId: 0, cancelId: 0/);
   assert.match(install, /response === 1 && !closing && await updater\.install\(\)\) quit\('quit'\);/);
   assert.match(fnBody(shell, 'updateState'), /return \{ currentVersion, status, latestVersion, percent, error \};/);
-  assert.match(main, /else if \(app\.isPackaged && process\.platform === 'win32'\) \{\n  const previousData = join\(app\.getPath\('appData'\), 'Orrery Beta'\);\n  mkdirSync\(previousData, \{ recursive: true \}\);\n  app\.setPath\('userData', previousData\);/);
+  assert.match(main, /else if \(app\.isPackaged && process\.platform === 'win32'\) \{\n  const previousData = join\(app\.getPath\('appData'\), 'Baryc Beta'\);\n  mkdirSync\(previousData, \{ recursive: true \}\);\n  app\.setPath\('userData', previousData\);/);
   assert.match(main, /if \(userData\) app\.setPath\('userData', userData\);\nelse if/);
   assert.ok(main.indexOf("app.setPath('userData', previousData)") < main.indexOf('runtimeConfig({'));
   assert.ok(main.indexOf("app.setPath('userData', previousData)") < main.indexOf('app.requestSingleInstanceLock()'));

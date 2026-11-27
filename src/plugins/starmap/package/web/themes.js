@@ -5,7 +5,7 @@
 // prefers-reduced-motion still wins over any theme (no orbit, no twinkle, no breathing). `label`, `sub` and `note` are
 // msgids (i18n/en.json), translated where they are shown; `en` is a name and stays as it is.
 
-export const THEME_KEY = 'orrery.starmapTheme';
+export const THEME_KEY = 'baryc.starmapTheme';
 export const THEME_ORDER = ['luna', 'astra', 'sol'];
 
 export const THEMES = {
@@ -136,7 +136,7 @@ export const THEMES = {
   },
 };
 
-/** Snapshot sent to restricted third-party `position: 'starmap'` iframes in `orrery.init` / `orrery.theme`. */
+/** Snapshot sent to restricted third-party `position: 'starmap'` iframes in `baryc.init` / `baryc.theme`. */
 export function starmapThemeSnapshot(name) {
   const id = Object.hasOwn(THEMES, name) ? name : 'luna';
   const c = THEMES[id].css;

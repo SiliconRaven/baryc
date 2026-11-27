@@ -32,8 +32,8 @@ function sync<T>(value: T, what: string): T {
 }
 /** How long commandAsync waits for an action's plugin `prepare` step (Collaboration.prepareTimeoutMs; tests shorten it). */
 export const PREPARE_TIMEOUT_MS = 5000;
-/** What every orrery tool answers a hidden member (docs/cluster-members.md「隐身」); it names nobody else. */
-export const HIDDEN_TOOL_TEXT = '你已被设为隐身，暂时不在这个群里：orrery 工具不会执行任何操作，也不会发出消息。等用户或协调员取消隐身后再使用。';
+/** What every baryc tool answers a hidden member (docs/cluster-members.md「隐身」); it names nobody else. */
+export const HIDDEN_TOOL_TEXT = '你已被设为隐身，暂时不在这个群里：baryc 工具不会执行任何操作，也不会发出消息。等用户或协调员取消隐身后再使用。';
 /** Core actions that take the generation pre-check; plugins declare theirs (OfficialPlugin.managementActions). */
 const MANAGEMENT_ACTIONS = new Set(['role.create', 'role.edit', 'role.delete', 'role.ensure_defaults', 'member.roles', 'cluster.pause', 'member.hidden']);
 /** Who did the work, across memberships: the same app conversation is the same participant (independent review). */
@@ -126,7 +126,7 @@ export class Collaboration {
   }
 
   actor(actor: CollaborationActor, clusterId: string): string {
-    if (!this.store.getCluster(clusterId)) return fail('OUT_OF_SCOPE', 'unknown cluster; use a clusterId from the orrery envelope');
+    if (!this.store.getCluster(clusterId)) return fail('OUT_OF_SCOPE', 'unknown cluster; use a clusterId from the baryc envelope');
     if (actor?.kind === 'user') return 'user';
     if (actor?.kind === 'system') return 'system';
     if (actor?.kind === 'member') {

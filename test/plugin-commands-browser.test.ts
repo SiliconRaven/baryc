@@ -3,7 +3,7 @@
 // shows the header chip and is cancelled from it, another cluster shows none of it, the chat gets no message, and at
 // 375 px the menu and the form span the composer.
 // Uses the shared profile slots, like the other browser tests; a supported browser must be installed unless
-// ORRERY_REQUIRE_BROWSER=1.
+// BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { startTestHub, tempDir, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 
 /** Clusters `cmd-one` (granted to the fixture plugin) and `cmd-two` (not), each with one native mock member. */
 function setup(): string {
@@ -29,12 +29,12 @@ function setup(): string {
   const plugin = join(dir, 'plugins', 'command-demo');
   cpSync(join(REPO_ROOT, 'test', 'fixtures', 'command-demo'), plugin, { recursive: true });
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [{
-    manifest: join(plugin, 'orrery-plugin.json'), permissions: ['clusters.read'], clusterIds: ['cmd-one'] }] }));
+    manifest: join(plugin, 'baryc-plugin.json'), permissions: ['clusters.read'], clusterIds: ['cmd-one'] }] }));
   return dir;
 }
 
 test('browser: "/" lists commands, the form runs one, notices and the run chip stay with their cluster, nothing is sent', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const app = await startTestHub({ dir: setup() });
   let browser: Browser | null = null;
   let step = 'setup';
@@ -128,11 +128,11 @@ test('browser: "/" lists commands, the form runs one, notices and the run chip s
     step = 'themes and widths';
     await page.waitFor(`document.getElementById('plugin-runs').hidden`, 'the earlier run ended');
     await page.evaluate(`[...document.querySelectorAll('#run-notices button')].forEach((button) => button.click())`);
-    for (const theme of ['light', 'dark', 'orrery']) {
+    for (const theme of ['light', 'dark', 'baryc']) {
       for (const width of [1440, 375]) {
         await page.send('Emulation.setDeviceMetricsOverride', { width, height: width === 375 ? 812 : 900, deviceScaleFactor: 1, mobile: false });
         if (width === 375) await page.waitFor(`document.getElementById('sidebar').getBoundingClientRect().right <= 1`, 'the sidebar resize transition');
-        await page.evaluate(`globalThis.orreryTheme.set('${theme}'); ${input}.value = ''; ${input}.dispatchEvent(new Event('input', { bubbles: true }))`);
+        await page.evaluate(`globalThis.barycTheme.set('${theme}'); ${input}.value = ''; ${input}.dispatchEvent(new Event('input', { bubbles: true }))`);
         await page.type(input, '/', 'the command menu');
         await page.waitFor(`${menuRows}.length === 3`, 'the commands');
         await screenshot(`${theme}-${width}-menu`);
@@ -156,11 +156,11 @@ test('browser: "/" lists commands, the form runs one, notices and the run chip s
     await page.waitFor(`!document.getElementById('plugin-runs').hidden`, 'the running command');
     await page.click(`document.getElementById('plugin-run-chip')`, 'open the run panel');
     assert.ok(await page.evaluate(`(() => { const r = document.getElementById('plugin-run-panel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()`), 'the run panel stays inside the viewport');
-    await screenshot('orrery-375-running');
+    await screenshot('baryc-375-running');
     await page.waitFor(cancelBtn, 'mobile cancel button enabled');
     await page.click(cancelBtn, 'cancel');
     await page.waitFor(`document.getElementById('plugin-runs').hidden`, 'the run ended');
-    await screenshot('orrery-375-result');
+    await screenshot('baryc-375-result');
 
     step = 'command drafts survive composition and a Hub update';
     await page.type(input, '/greet', 'another command');

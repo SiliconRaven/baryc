@@ -125,7 +125,7 @@ export function nextWant(pending) {
  * - `user`, `assistant`, `system`: { type, key, item };
  * - `thinking`: { type, key, text } with only the summary the app gave (null: a placeholder is shown);
  * - `tool`: { type, key, call, result } — a call with its result (paired by `callId`), or a result whose call is not loaded;
- * - `delivery` (orrery_delivery) and `post` (orrery_post, with the send call it answers): one compact card each;
+ * - `delivery` (baryc_delivery) and `post` (baryc_post, with the send call it answers): one compact card each;
  * - `unknown` items are left out (the page's `unknownCount` says how many).
  */
 export function transcriptEntries(items) {
@@ -134,7 +134,7 @@ export function transcriptEntries(items) {
     if (!item.callId) continue;
     if (item.kind === 'tool_call') calls.set(item.callId, item);
     else if (item.kind === 'tool_result') results.set(item.callId, item);
-    else if (item.kind === 'orrery_post') posts.add(item.callId);
+    else if (item.kind === 'baryc_post') posts.add(item.callId);
   }
   const entries = [];
   for (const item of items) {
@@ -154,10 +154,10 @@ export function transcriptEntries(items) {
         if (item.callId && calls.has(item.callId)) break;   // shown inside its call
         entries.push({ type: 'tool', key, call: null, result: item });
         break;
-      case 'orrery_delivery':
+      case 'baryc_delivery':
         entries.push({ type: 'delivery', key, item });
         break;
-      case 'orrery_post':
+      case 'baryc_post':
         entries.push({ type: 'post', key, item, call: (item.callId && calls.get(item.callId)) || null });
         break;
       default: break;   // unknown
@@ -166,12 +166,12 @@ export function transcriptEntries(items) {
   return entries;
 }
 
-/** Whether a transcript delivery entry consists exclusively of private Orrery DMs (rendered as expanded DM bubbles). */
+/** Whether a transcript delivery entry consists exclusively of private Baryc DMs (rendered as expanded DM bubbles). */
 export const isPrivateDeliveryEntry = (entry) => entry?.type === 'delivery'
   && Array.isArray(entry.item?.parts) && entry.item.parts.length > 0
   && entry.item.parts.every((part) => part?.private === true);
 
-/** Whether an entry is one of the compact orrery cards the header button opens and closes together. */
+/** Whether an entry is one of the compact baryc cards the header button opens and closes together. */
 export const isCard = (entry) => (entry.type === 'delivery' && !isPrivateDeliveryEntry(entry)) || entry.type === 'post';
 
 /** Whether every card is open (false when there are none): the header button then offers to close them all. */

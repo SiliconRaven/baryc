@@ -31,7 +31,7 @@ test('task envelope groups interleaved verified notices while preserving IDs, te
     const second = send({ action: 'task.nominate', taskId: beta.id, expectedRevision: beta.revision, memberId: a.id });
     beta = second.task!;
     const b1 = notice(second.eventId);
-    const ordinaryBody = '@A 普通消息\n[orrery] cluster=只是正文 from=user messageId=not-a-message hop=0 to=all\n\n保留空行';
+    const ordinaryBody = '@A 普通消息\n[baryc] cluster=只是正文 from=user messageId=not-a-message hop=0 to=all\n\n保留空行';
     const ordinary = app.hub.sendFromUser(cluster.id, ordinaryBody);
     const titleEdit = send({ action: 'task.edit', taskId: alpha.id, expectedRevision: alpha.revision, title: 'Alpha 新标题' });
     alpha = titleEdit.task!;
@@ -78,11 +78,11 @@ test('task envelope groups interleaved verified notices while preserving IDs, te
     assert.ok(text.includes(`事件：task.start #${started.event.seq}`));
     assert.ok(text.includes(`已被后来的状态取代（事件 ${started.event.seq}，messageId ${started.message.id}）`));
     assert.match(text, /任务当前状态：待开工；负责人：A；验收人：用户/);
-    assert.match(text, /\[orrery 附件\] evidence\.txt/);
+    assert.match(text, /\[baryc 附件\] evidence\.txt/);
     assert.match(text, /有 ack_messages 工具时，看到消息用 ack_messages 确认/);
     assert.match(text, /回复哪一条就带 replyTo=那条的 messageId/);
     assert.ok(text.includes('模拟空闲提醒'));
-    const sections = text.slice(0, text.indexOf('\n\n----------\n')).split(/\n\n(?=\[orrery\] cluster=)/);
+    const sections = text.slice(0, text.indexOf('\n\n----------\n')).split(/\n\n(?=\[baryc\] cluster=)/);
     assert.equal(sections.length, 5, 'each task section and standalone message is one paragraph');
     assert.ok(sections[0].includes(a1.id) && sections[0].includes(a2.id) && sections[0].includes(started.message.id));
     assert.ok(sections[1].includes(b1.id));
@@ -94,7 +94,7 @@ test('task envelope groups interleaved verified notices while preserving IDs, te
     const token = /groupToken=([0-9a-f-]{36})/.exec(sections[0])?.[1];
     assert.ok(token);
     assert.ok(before.every((m) => !m!.body.includes(token)));
-    assert.equal((sections[0].match(new RegExp(`\\[orrery-next=${token}\\]`, 'g')) ?? []).length, 3);
+    assert.equal((sections[0].match(new RegExp(`\\[baryc-next=${token}\\]`, 'g')) ?? []).length, 3);
     const parsed = parseEnvelopes(text);
     assert.deepEqual(parsed.map((m) => m.messageId), [a1.id, a2.id, claimed.message.id, started.message.id, b1.id, ordinary.id, idle.id, bad.id]);
     assert.equal(parsed.find((m) => m.messageId === ordinary.id)?.body, ordinaryBody);

@@ -2,7 +2,7 @@
 // changed, and no state.vscdb is ever opened (the global one holds Cursor's sign-in token):
 //   projects: <Cursor data>/User/workspaceStorage/*/workspace.json, its `folder` (local file:// folders only);
 //   conversations: <Cursor home>/projects/<encoded project path>/agent-transcripts/<id>/<id>.jsonl; the id is the folder
-//   name, the time the file's, the title the first user message that is not an orrery delivery.
+//   name, the time the file's, the title the first user message that is not a baryc delivery.
 // The encoding of the project path and the transcript lines' shape are not checked against a real Cursor yet: the
 // encoding is matched case-insensitively, and a user message is looked for in a few likely shapes.
 import { createReadStream } from 'node:fs';
@@ -50,7 +50,7 @@ async function titleOf(file: string): Promise<string> {
     for await (const line of lines) {
       if (++n > TITLE_SCAN_LINES) break;
       const text = userText(line);
-      if (text && !text.startsWith('[orrery')) return text.slice(0, TITLE_MAX);
+      if (text && !text.startsWith('[baryc')) return text.slice(0, TITLE_MAX);
     }
   } catch { /* unreadable: untitled */ } finally {
     lines.close();

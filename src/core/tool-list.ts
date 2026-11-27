@@ -32,7 +32,7 @@ export function toolChanges(before: Record<string, string[]>, after: Record<stri
 export function toolHintText(items: string[]): string {
   if (!items.length) return '';
   const list = items.length > MAX_ITEMS ? `${items.slice(0, MAX_ITEMS).join('；')}，等 ${items.length} 项` : items.join('；');
-  return `orrery 工具在 Hub 重启后有更新：${list}。如果你的工具说明里没有这些，说明你的会话还在用旧的工具清单：新参数可以试着直接传，或请用户重连 orrery、重新打开对话。`;
+  return `baryc 工具在 Hub 重启后有更新：${list}。如果你的工具说明里没有这些，说明你的会话还在用旧的工具清单：新参数可以试着直接传，或请用户重连 baryc、重新打开对话。`;
 }
 
 function parse(text: string): ToolListFile | null {

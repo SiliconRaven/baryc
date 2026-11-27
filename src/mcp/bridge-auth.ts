@@ -15,7 +15,7 @@ function signedHeaders(req: IncomingMessage): Map<string, string> | null {
   const headers = new Map<string, string>();
   for (let i = 0; i < req.rawHeaders.length; i += 2) {
     const name = req.rawHeaders[i].toLowerCase();
-    if (name !== 'host' && !name.startsWith('x-orrery-')) continue;
+    if (name !== 'host' && !name.startsWith('x-baryc-')) continue;
     const value = req.rawHeaders[i + 1];
     if (headers.has(name) || value !== req.headers[name] || !/^[\x20-\x7e]+$/.test(value)
       || value !== value.trim() || value.includes(',')) return null;

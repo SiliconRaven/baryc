@@ -1,4 +1,4 @@
-// The parked-hook route, for a harness whose app runs orrery's hooks at the start and end of every turn (Cursor,
+// The parked-hook route, for a harness whose app runs baryc's hooks at the start and end of every turn (Cursor,
 // docs/adapters/cursor.md). Both routes sit behind the bridge secret (./bridge.ts dispatches them after its check):
 //   POST /bridge/<h>-turn  { sessionId, event: start|end, generationId, handout?, status?, usage? }  → { park }
 //        a turn started (beforeSubmitPrompt) or ended (stop). Validated field by field, other fields dropped, handed to

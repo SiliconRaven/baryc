@@ -175,8 +175,8 @@ test('claude store: the cut-record scanner reads only top-level fields', () => {
   assert.equal(cutRecordHead(rec.replace('"isSidechain":false', '"isSidechain":true').slice(0, 120)),
     null, 'a sidechain record yields no model (and nothing else is left)');
   assert.equal(cutRecordTail(JSON.stringify({ a: { cwd: '/nested', customTitle: 't' } }).slice(1)), null, 'nested only');
-  assert.deepEqual(cutRecordTail('le":"orrery: x","sessionId":"s"}'), null, 'the title key itself is cut off');
-  assert.deepEqual(cutRecordTail('x","customTitle":"orrery: x","sessionId":"s"}'), { type: 'custom-title', customTitle: 'orrery: x' });
+  assert.deepEqual(cutRecordTail('le":"baryc: x","sessionId":"s"}'), null, 'the title key itself is cut off');
+  assert.deepEqual(cutRecordTail('x","customTitle":"baryc: x","sessionId":"s"}'), { type: 'custom-title', customTitle: 'baryc: x' });
   assert.equal(cutRecordHead('{"text":"a \\"cwd\\":\\"/esc\\" b'), null, 'an escaped key inside a string');
 });
 
@@ -332,7 +332,7 @@ test('claude stopHelper: a helper that ignores SIGTERM is force-killed (POSIX)',
 test('claude helpers: CLI environment and CLI resolution', () => {
   const env = cliEnv({
     Path: 'p', SystemRoot: 'r', OS: 'Windows_NT', LC_ALL: 'l', HTTPS_PROXY: 'x', ANTHROPIC_MODEL: 'm',
-    CLAUDECODE: '1', CLAUDE_CODE_SESSION_ID: 's', CLAUDE_CODE_PLUGIN_DIRS: 'evil', ORRERY_MCP_TOKEN: 'inherited',
+    CLAUDECODE: '1', CLAUDE_CODE_SESSION_ID: 's', CLAUDE_CODE_PLUGIN_DIRS: 'evil', BARYC_MCP_TOKEN: 'inherited',
     AWS_SECRET_ACCESS_KEY: 'k', ANTHROPIC_API_KEY: 'k', CLAUDE_CONFIG_DIR: '/x',
   }, join(homedir(), '.claude'));
   assert.deepEqual(env, { Path: 'p', SystemRoot: 'r', OS: 'Windows_NT', LC_ALL: 'l', HTTPS_PROXY: 'x', ANTHROPIC_MODEL: 'm',

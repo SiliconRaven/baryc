@@ -1,6 +1,6 @@
 // Third-party plugin marks in the real page (headless, test/browser.ts; docs/external-plugins.md「标记」): on a message
 // (at most two, the rest behind "+N", which lists them all), on a member in the member list (one) and on a task card and
-// the task detail (two, after orrery's own labels). Each mark carries the host's third-party icon and an accessible name
+// the task detail (two, after baryc's own labels). Each mark carries the host's third-party icon and an accessible name
 // starting with 第三方插件：; hovering it or focusing it by keyboard shows the plugin's name and the tip; plugin strings that
 // look like HTML stay text; clicking a mark does nothing (a task card stays closed); marks follow the plugin live. All
 // three places in the three themes at 1440 and 375 px. Uses the shared profile slots (test/browser-slots.ts), so
@@ -15,7 +15,7 @@ import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { insertMessageWithEvent, startTestHub, tempDir, TEST_TOKEN, waitFor, type TestHub } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 const SHOTS = join(REPO_ROOT, '.tmp', 'plugin-ui-shots');
 const PLUGINS: Record<string, string> = { 'mark-alpha': 'Alpha 标记', 'mark-beta': 'Beta 标记', 'mark-gamma': 'Gamma 标记' };
 
@@ -35,11 +35,11 @@ function setup(): string {
   const entries = Object.entries(PLUGINS).map(([id, name]) => {
     const folder = join(dir, 'plugins', id);
     cpSync(join(REPO_ROOT, 'test', 'fixtures', 'ui-probe'), folder, { recursive: true });
-    const manifest = JSON.parse(readFileSync(join(folder, 'orrery-plugin.json'), 'utf8'));
+    const manifest = JSON.parse(readFileSync(join(folder, 'baryc-plugin.json'), 'utf8'));
     Object.assign(manifest, { id, name });
     manifest.ui.positions.push('marks');
-    writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify(manifest));
-    return { manifest: join(folder, 'orrery-plugin.json'), permissions: ['ui.show'], ui: ['marks'], clusterIds: ['c1'] };
+    writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify(manifest));
+    return { manifest: join(folder, 'baryc-plugin.json'), permissions: ['ui.show'], ui: ['marks'], clusterIds: ['c1'] };
   });
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: entries }));
   return dir;
@@ -52,7 +52,7 @@ const mark = async (app: TestHub, plugin: string, target: string, targetId: stri
 };
 
 test('browser: plugin marks on messages, members and tasks', { skip, timeout: 240_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const app = await startTestHub({ dir: setup() });
   let browser: Browser | null = null;
   let step = 'setup';
@@ -265,8 +265,8 @@ test('browser: plugin marks on messages, members and tasks', { skip, timeout: 24
       await page.navigate(`${app.url}/?width=${width}#c=c1`);
       await page.waitFor(`${marksIn(msg3)}.length === 2`, 'the message marks at this width');
       await waitClusterSettled(0);
-      for (const theme of ['light', 'dark', 'orrery']) {
-        await page.evaluate(`globalThis.orreryTheme.set('${theme}')`);
+      for (const theme of ['light', 'dark', 'baryc']) {
+        await page.evaluate(`globalThis.barycTheme.set('${theme}')`);
         await page.evaluate(`${msg3}.scrollIntoView({ block: 'center' })`);
         const box = await page.evaluate<{ left: number; right: number; viewport: number }>(`(() => { const r = ${msg3}.getBoundingClientRect(); return { left: r.left, right: r.right, viewport: innerWidth }; })()`);
         assert.ok(box.left >= 0 && box.right <= box.viewport, `${theme} ${width}: the message marks are on screen (${JSON.stringify(box)})`);
@@ -288,7 +288,7 @@ test('browser: plugin marks on messages, members and tasks', { skip, timeout: 24
       }
     }
     await size(1440);
-    await page.evaluate(`globalThis.orreryTheme.set('system')`);
+    await page.evaluate(`globalThis.barycTheme.set('system')`);
 
     step = 'marks follow the plugin live: set, clear, stop';
     await mark(app, 'mark-gamma', 'message', 'msg-1', '新来的', 'info');

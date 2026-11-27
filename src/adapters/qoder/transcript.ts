@@ -1,7 +1,7 @@
 // Qoder owns this format (docs/adapters/qoder.md, "读对话原文"): <Qoder app data>/main.sqlite, table
 // chat_session_messages, one row per user prompt, assistant turn or hook activity, ordered by `sequence` (unique per
 // session), JSON in `payload_json` whose `parts` are text, thinking, tool (call and response in one part) and hook.
-// Read in place through the shared read-only reader. The Hub links orrery evidence after the read:
+// Read in place through the shared read-only reader. The Hub links baryc evidence after the read:
 // - a delivery: the wait command prints only the envelope (or a direct message's body) into its background task's
 //   output file; the turn the finished task starts is an assistant row naming that task (`backgroundTaskId`). Only a
 //   whole-file Read of `<that task>.output` in that row, where the task is a background shell command of this session
@@ -9,7 +9,7 @@
 //   never a tool result, so it is never a candidate;
 // - a post: a successful send_message through Qoder's mcp_call (or a direct MCP tool name), its server as recorded in
 //   `mcp__<server>__send_message`, and the messageId it returned.
-// Every returned text has orrery tickets masked (../shared/wait-ticket.ts): the wait command shown holds this session's
+// Every returned text has baryc tickets masked (../shared/wait-ticket.ts): the wait command shown holds this session's
 // reusable ticket. The evidence above is taken from the raw row.
 import { join } from 'node:path';
 import { emptyTranscriptPage, type TranscriptPage, type TranscriptRequest, type TranscriptSource } from '../../core/types.ts';
@@ -23,7 +23,7 @@ const TASK_RE = /^[A-Za-z0-9_-]{1,128}$/;
 /** How many earlier assistant rows are searched for the shell command that started a delivery turn's task. */
 // shortcut: a wait started more than this many assistant turns before its delivery stays unlinked; widen if seen.
 const WAIT_ROWS = 16;
-const ENVELOPE = '[orrery] cluster=';
+const ENVELOPE = '[baryc] cluster=';
 /** Row and tool statuses after which Qoder no longer changes the record. Anything else is read again later. */
 const DONE = new Set(['completed', 'interrupted', 'failed', 'error', 'cancelled', 'canceled', 'aborted']);
 
@@ -66,7 +66,7 @@ export function waitOutput(output: string): Candidate | undefined {
 
 function postId(output: string | undefined): string | undefined {
   if (!output) return undefined;
-  // orrery answers with one JSON line, sometimes followed by an unread hint.
+  // baryc answers with one JSON line, sometimes followed by an unread hint.
   for (const text of [output, output.split('\n', 1)[0]!]) {
     try {
       const value = object(JSON.parse(text));

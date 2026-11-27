@@ -2,9 +2,9 @@
 // the desktop settings, back and forth, takes effect at once everywhere (tab bar, "+" panel, settings view,
 // collaboration page) without loading any page again, keeps the page's draft, is saved, and is the language of the
 // next start. Only the bound Hub page's main frame with zh or en is listened to. Run in desktop/: `npm run test:language`.
-// The shell runs for real against a real test Hub (temporary ORRERY_HOME / ORRERY_DB, a free port other than 4317,
+// The shell runs for real against a real test Hub (temporary BARYC_HOME / BARYC_DB, a free port other than 4317,
 // the demo mock harness), with the recording fake of the Win32 layer. Its windows are shown inactive and off-screen:
-// nothing comes to the front. ORRERY_LANGUAGE_SHOTS=<folder> also saves screenshots (capturePage) there.
+// nothing comes to the front. BARYC_LANGUAGE_SHOTS=<folder> also saves screenshots (capturePage) there.
 import { BrowserWindow, app, ipcMain } from 'electron';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -14,9 +14,9 @@ import { runEnsure, startShell } from '../shell.mjs';
 import { createFakeFfi } from './fake-ffi.mjs';
 import { checkTempDir } from './temp-dir.mjs';
 
-const dir = checkTempDir('orrery-desktop-language-');
+const dir = checkTempDir('baryc-desktop-language-');
 app.setPath('userData', join(dir, 'shell'));
-const SHOTS = process.env.ORRERY_LANGUAGE_SHOTS || null;
+const SHOTS = process.env.BARYC_LANGUAGE_SHOTS || null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 let failed = 0;
 const check = (ok, what, detail = '') => {
@@ -72,13 +72,13 @@ const expectAll = (s, lang) => {
 };
 
 app.whenReady().then(async () => {
-  console.log(`orrery desktop language checks, Electron ${process.versions.electron}`);
+  console.log(`baryc desktop language checks, Electron ${process.versions.electron}`);
   const port = await freePort();
   // Everything of this Hub in the check's own temporary folder, the Hub registry too: never the user's own home,
-  // database, port or registry (an inherited or default ORRERY_REGISTRY would be the user's).
-  const env = { ...process.env, ORRERY_HOME: join(dir, 'home'), ORRERY_DB: join(dir, 'hub.db'), ORRERY_PORT: String(port),
-    ORRERY_REGISTRY: join(dir, 'registry'), ORRERY_API_TOKEN: API_TOKEN, ORRERY_MOCK: '1', ORRERY_UPDATE_CHECKS: '0',
-    ORRERY_SKILLS_DIR: join(dir, 'skills') };
+  // database, port or registry (an inherited or default BARYC_REGISTRY would be the user's).
+  const env = { ...process.env, BARYC_HOME: join(dir, 'home'), BARYC_DB: join(dir, 'hub.db'), BARYC_PORT: String(port),
+    BARYC_REGISTRY: join(dir, 'registry'), BARYC_API_TOKEN: API_TOKEN, BARYC_MOCK: '1', BARYC_UPDATE_CHECKS: '0',
+    BARYC_SKILLS_DIR: join(dir, 'skills') };
   let hubOrigin = null;
   try {
     const ensured = await runEnsure({ env });
@@ -134,7 +134,7 @@ app.whenReady().then(async () => {
         JSON.stringify(await snapshot(h)));
       if (round === 1) { await shot(h.collab, '2-page-en-from-page'); await shot(h.settingsPage, '2-desktop-settings-en'); await shot(h.tabs, '2-tabbar-en'); }
       // The desktop settings view's select: its real IPC, from the settings page.
-      await js(h.settingsPage, "window.orrery.language('zh'); true");
+      await js(h.settingsPage, "window.baryc.language('zh'); true");
       check(await until(async () => expectAll(await snapshot(h), 'zh')), `round ${round}: the desktop settings → 中文: everything switches back, and it is saved`,
         JSON.stringify(await snapshot(h)));
       if (round === 1) { await shot(h.collab, '3-page-zh-from-desktop'); await shot(h.settingsPage, '3-desktop-settings-zh'); }
@@ -170,10 +170,10 @@ app.whenReady().then(async () => {
     await sleep(500);
     s = await snapshot(h);
     check(s.saved === 'zh' && s.tabs === 'zh-CN' && s.page === 'zh-CN', 'an invalid uiLang written by the page is ignored; the page stays Chinese', JSON.stringify(s));
-    await js(h.settingsPage, "window.orrery.language('en'); true");
+    await js(h.settingsPage, "window.baryc.language('en'); true");
     check(await until(async () => expectAll(await snapshot(h), 'en')), 'after it, the desktop settings → English still switches the page (its address is valid again)',
       JSON.stringify(await snapshot(h)));
-    await js(h.settingsPage, "window.orrery.language('zh'); true");
+    await js(h.settingsPage, "window.baryc.language('zh'); true");
     check(await until(async () => expectAll(await snapshot(h), 'zh')), 'and back to Chinese');
 
     console.log('\n[language] the member page keeps unsaved edits and its scroll position');
@@ -195,7 +195,7 @@ app.whenReady().then(async () => {
         fileName: form.querySelector('[data-role=file-name]').textContent, label: form.querySelector('[data-i18n="名字"]')?.textContent }; })()`);
     const before = await events();
     for (const [lang, from] of [['en', 'desktop'], ['zh', 'page'], ['en', 'page'], ['zh', 'desktop']]) {
-      if (from === 'desktop') await js(h.settingsPage, `window.orrery.language('${lang}'); true`);
+      if (from === 'desktop') await js(h.settingsPage, `window.baryc.language('${lang}'); true`);
       else await js(h.collab, `(() => { const s = document.getElementById('ui-language'); s.value = '${lang}'; s.dispatchEvent(new Event('change')); return true; })()`);
       check(await until(async () => expectAll(await snapshot(h), lang)), `→ ${lang} from the ${from}`);
       await sleep(300);
@@ -214,15 +214,15 @@ app.whenReady().then(async () => {
     const ask = () => js(h.collab, `(() => { const d = document.querySelector('dialog.ask[open]');
       return d ? { title: d.querySelector('h2')?.textContent ?? '', buttons: [...d.querySelectorAll('button')].map((b) => b.textContent) } : null; })()`);
     js(h.collab, "document.getElementById('quit').click(); true");
-    check(await until(async () => (await ask())?.title === '退出 orrery？'), 'the quit confirmation is open in Chinese', JSON.stringify(await ask()));
-    await js(h.settingsPage, "window.orrery.language('en'); true");
-    check(await until(async () => JSON.stringify(await ask()) === JSON.stringify({ title: 'Quit Orrery?', buttons: ['Cancel', 'Quit'] })),
+    check(await until(async () => (await ask())?.title === '退出 baryc？'), 'the quit confirmation is open in Chinese', JSON.stringify(await ask()));
+    await js(h.settingsPage, "window.baryc.language('en'); true");
+    check(await until(async () => JSON.stringify(await ask()) === JSON.stringify({ title: 'Quit Baryc?', buttons: ['Cancel', 'Quit'] })),
       'still open, now in English: title and buttons', JSON.stringify(await ask()));
     await js(h.collab, "document.querySelector('dialog.ask[open] button[value=cancel]').click(); true");
     check(await until(async () => (await ask()) === null) && !h.win.isDestroyed(), 'cancelled: nothing quit');
     await js(h.collab, "import('/ui.js').then((ui) => { ui.noticeDialog(ui.lt('恢复失败'), ui.lt('没有完成')); return true; })");
     check(await until(async () => (await ask())?.title === 'Could not complete the action'), 'a notice opens in English', JSON.stringify(await ask()));
-    await js(h.settingsPage, "window.orrery.language('zh'); true");
+    await js(h.settingsPage, "window.baryc.language('zh'); true");
     check(await until(async () => JSON.stringify(await ask()) === JSON.stringify({ title: '没有完成', buttons: ['确定'] })), 'and follows to Chinese', JSON.stringify(await ask()));
     await js(h.collab, "document.querySelector('dialog.ask[open] button[value=confirm]').click(); true");
     await until(async () => (await ask()) === null);
@@ -243,7 +243,7 @@ app.whenReady().then(async () => {
     const han = /\p{Script=Han}/u;
     const oneLanguage = (a, lang) => !!a && [a.title, a.message, ...a.buttons].every((text) => (lang === 'zh') === han.test(text));
     check(await until(async () => oneLanguage(await deleting(), 'zh')), 'the delete confirmation is open, all Chinese', JSON.stringify(await deleting()));
-    await js(h.settingsPage, "window.orrery.language('en'); true");
+    await js(h.settingsPage, "window.baryc.language('en'); true");
     check(await until(async () => oneLanguage(await deleting(), 'en') && /Old plan/.test((await deleting()).message)),
       'after a switch to English: title, warning and buttons all English, the task named as before', JSON.stringify(await deleting()));
     await js(h.collab, "(() => { const s = document.getElementById('ui-language'); s.value = 'zh'; s.dispatchEvent(new Event('change')); return true; })()");
@@ -263,7 +263,7 @@ app.whenReady().then(async () => {
     check(await until(async () => { const f = await form(); return f?.title === 'New task' && f.label === 'Title' && f.typed === 'typed title'
       && f.priority.includes('Normal') && JSON.stringify(f.buttons) === JSON.stringify(['Cancel', 'Save']); }),
     'the open task form is now English (title, labels, choices, buttons); what was typed stays', JSON.stringify(await form()));
-    await js(h.settingsPage, "window.orrery.language('zh'); true");
+    await js(h.settingsPage, "window.baryc.language('zh'); true");
     check(await until(async () => (await form())?.title === '新建任务' && (await form())?.typed === 'typed title'), 'and back to Chinese', JSON.stringify(await form()));
     await js(h.collab, "(() => { const d = [...document.querySelectorAll('dialog[open]')].find((x) => x.querySelector('form.workbench-form')); d.close(); document.querySelector('dialog.workbench')?.close(); return true; })()");
 
@@ -278,7 +278,7 @@ app.whenReady().then(async () => {
     check(expectAll(s, 'en') && new URL(h.collab.getURL()).searchParams.get('uiLang') === 'en', 'it opens in English: the page address carries uiLang=en, every page is English',
       JSON.stringify(s));
     await shot(h.collab, '4-page-en-after-restart');
-    await js(h.settingsPage, "window.orrery.language('zh'); true");
+    await js(h.settingsPage, "window.baryc.language('zh'); true");
     check(await until(async () => expectAll(await snapshot(h), 'zh')), 'switched to Chinese from the desktop settings');
     for (const w of [h.panel, h.settingsWin, h.win]) if (!w.isDestroyed()) w.destroy();
     h = startShell({ ffi, ensure: async () => ensured, sources, launchTarget });

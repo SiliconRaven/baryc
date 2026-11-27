@@ -1,8 +1,8 @@
-// Launch check (docs/desktop.md "启动应用"). Run in desktop/ with ORRERY_DESKTOP_WIN32=1: `npm run test:launch`.
+// Launch check (docs/desktop.md "启动应用"). Run in desktop/ with BARYC_DESKTOP_WIN32=1: `npm run test:launch`.
 // The real shell (shell.mjs) with the real Win32 layer starts a *test window* through its one launch function: the app
 // list holds one test app (image powershell.exe) and the start target is a shortcut in a temporary folder that opens
 // the repo's own test window (test-window.mjs) through wscript, hidden console, no real app. The click is the pages' own
-// IPC (the tab bar's window.orrery.add, then the "+" panel's pick). Checks: started once, its new window docked into a
+// IPC (the tab bar's window.baryc.add, then the "+" panel's pick). Checks: started once, its new window docked into a
 // new tab; the "+" panel opened again shows above that docked window, also after the shell was brought up, and leaves
 // nothing behind when closed; the window is put back and closed at the end. It refuses to run if any window of the test app's image is already listed, so that it can never
 // take one of the user's windows.
@@ -18,11 +18,11 @@ import { startShell } from '../shell.mjs';
 import { SCRIPT } from './test-window.mjs';
 import { checkTempDir } from './temp-dir.mjs';
 
-if (process.env.ORRERY_DESKTOP_WIN32 !== '1') {
-  console.log('Launch check skipped: set ORRERY_DESKTOP_WIN32=1 to run it (it starts and docks its own test window).');
+if (process.env.BARYC_DESKTOP_WIN32 !== '1') {
+  console.log('Launch check skipped: set BARYC_DESKTOP_WIN32=1 to run it (it starts and docks its own test window).');
   process.exit(0);
 }
-const dir = checkTempDir('orrery-desktop-launch-');   // deleted after this process exits (temp-dir.mjs)
+const dir = checkTempDir('baryc-desktop-launch-');   // deleted after this process exits (temp-dir.mjs)
 app.setPath('userData', join(dir, 'electron'));
 app.on('window-all-closed', () => { /* the check closes the shell itself */ });
 const APPS = [{ id: 'test', name: 'launch test window', exe: 'powershell.exe' }];
@@ -37,9 +37,9 @@ const ps = (s) => `'${String(s).replaceAll("'", "''")}'`;
 /** The test window as something to start without arguments: a shortcut to wscript running a hidden PowerShell. */
 function testApp() {
   const nonce = randomBytes(4).toString('hex');
-  const title = `orrery-desktop-test ${nonce}`;
-  const vars = { ORRERY_TEST_TITLE: title, ORRERY_TEST_TEXT: `unsaved input ${nonce}`, ORRERY_TEST_CMD: join(dir, `cmd-${nonce}.txt`),
-    ORRERY_TEST_STATE: 'Normal', ORRERY_TEST_STRICT: '0' };
+  const title = `baryc-desktop-test ${nonce}`;
+  const vars = { BARYC_TEST_TITLE: title, BARYC_TEST_TEXT: `unsaved input ${nonce}`, BARYC_TEST_CMD: join(dir, `cmd-${nonce}.txt`),
+    BARYC_TEST_STATE: 'Normal', BARYC_TEST_STRICT: '0' };
   const ps1 = join(dir, `window-${nonce}.ps1`);
   const out = join(dir, `out-${nonce}.txt`);
   writeFileSync(ps1, `\uFEFF${Object.entries(vars).map(([k, v]) => `$env:${k} = ${ps(v)}`).join('\n')}
@@ -53,7 +53,7 @@ ${SCRIPT}`);
 }
 
 app.whenReady().then(async () => {
-  console.log(`orrery desktop launch check, Electron ${process.versions.electron}`);
+  console.log(`baryc desktop launch check, Electron ${process.versions.electron}`);
   const before = listCandidates(ffi, { apps: APPS });
   if (before.length) {
     console.log(`Launch check not run: ${before.length} window(s) of ${APPS[0].exe} are open, and the check must not take any of them.`);
@@ -74,9 +74,9 @@ app.whenReady().then(async () => {
     await until(() => h.hub.status === 'ready' && !h.tabs.isLoading(), 10_000);
     await sleep(500);
     await until(() => !h.strips.isLoading());
-    await h.tabs.executeJavaScript('window.orrery.add(60); true');
+    await h.tabs.executeJavaScript('window.baryc.add(60); true');
     check(await until(() => h.strip?.[0]?.status === 'launch' && h.panel.isVisible()), 'the + panel shows the test app as not running, startable', JSON.stringify(h.strip));
-    await h.strips.executeJavaScript("window.orrery.pick('test'); true");
+    await h.strips.executeJavaScript("window.baryc.pick('test'); true");
     check(await until(() => opened.length === 1), 'a pick from the + panel starts it once, through the one launch call', JSON.stringify(opened));
     check(await until(() => h.state.tabs.length === 1 && !!h.state.tabs[0].binding, 20_000), 'its new window went into a new tab');
     const b = h.state.tabs[0]?.binding;
@@ -96,7 +96,7 @@ app.whenReady().then(async () => {
       const d = ffi.getExtendedFrameBounds(b.hwnd);
       return !!p && !!d && p.left < d.right && d.left < p.right && p.top < d.bottom && d.top < p.bottom;
     };
-    await h.tabs.executeJavaScript('window.orrery.add(60); true');
+    await h.tabs.executeJavaScript('window.baryc.add(60); true');
     check(await until(() => h.panel.isVisible()), 'the + panel opens again');
     await sleep(400);
     const [p1, d1, s1] = stack();
@@ -106,7 +106,7 @@ app.whenReady().then(async () => {
     const [p2, d2, s2] = stack();
     const topmost = (Number(ffi.getWindowLongPtr(panelH, -20)) & 0x8) !== 0;   // WS_EX_TOPMOST, read only
     check(p2 >= 0 && p2 < d2 && d2 < s2 && topmost, 'after the shell was brought up: still panel, docked window, shell; the panel still topmost', `z ${[p2, d2, s2]}, topmost ${topmost}`);
-    await h.strips.executeJavaScript('window.orrery.close(); true');
+    await h.strips.executeJavaScript('window.baryc.close(); true');
     check(await until(() => !h.panel.isVisible() && !ffi.isWindowVisible(panelH)), 'closed: the panel window is hidden, nothing left on screen');
     const [, d3, s3] = stack();
     check(d3 < s3 && opened.length === 1, 'the docked window is still above the shell; nothing was started', `z ${[d3, s3]}`);

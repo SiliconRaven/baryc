@@ -37,7 +37,7 @@ type DockedPosition = (ffi: unknown, shell: number, docked: number | number[], a
  * implementation); otherwise the test sets what it says with `h.position` / `h.below`.
  */
 function harness(wins: Record<string, unknown>[], opts: { rect?: Rect | null; gap?: number; focused?: boolean; zorder?: boolean | DockedPosition } = {}) {
-  const ffi = createFakeFfi([...wins, fakeWindow({ hwnd: OWN, pid: 9000, exePath: 'C:\\orrery\\desktop\\electron.exe', title: 'orrery' })]);
+  const ffi = createFakeFfi([...wins, fakeWindow({ hwnd: OWN, pid: 9000, exePath: 'C:\\baryc\\desktop\\electron.exe', title: 'baryc' })]);
   const w = writerMod.createWriter(ffi, { ownWindow: () => OWN });
   let state = dock.initialState();
   const notices: string[] = [];
@@ -149,7 +149,7 @@ test('desktop A: a window that was not picked (B) never gets a write, through ev
   h.add(0xa);
   h.below = true;
   for (const e of ['bounds', 'focus', 'restack', 'minimize', 'restack', 'restore', 'bounds', 'restack']) h.dispatch({ type: e });
-  h.dispatch({ type: 'select', id: dock.ORRERY });
+  h.dispatch({ type: 'select', id: dock.BARYC });
   h.dispatch({ type: 'select', id: 't1' });
   h.dispatch({ type: 'close', id: 't1' });
   h.dispatch({ type: 'quit' });
@@ -164,7 +164,7 @@ test('desktop A: when A is gone, the only other window of the same app is not ta
   const b = fakeWindow({ hwnd: 0xb, pid: 4100, title: 'Claude (new process)' });
   const h = harness([a, b]);
   h.add(0xa);
-  h.dispatch({ type: 'select', id: dock.ORRERY });
+  h.dispatch({ type: 'select', id: dock.BARYC });
   const before = calls(h).length;
   a.destroyed = true;   // e.g. the app updated and restarted with a new window
   h.dispatch({ type: 'select', id: 't1' });
@@ -239,7 +239,7 @@ test('desktop A: one window cannot be bound to two tabs', () => {
   assert.equal(calls(h).length, n);
 });
 
-test('desktop A: DIP to pixels at 100 %, 150 % and 200 %; a maximized orrery window; a display to the left', () => {
+test('desktop A: DIP to pixels at 100 %, 150 % and 200 %; a maximized baryc window; a display to the left', () => {
   const at = (scale: number, dipW: number, dipH: number) => ({ dip: { x: 0, y: 0, width: dipW, height: dipH }, px: { x: 0, y: 0, width: dipW * scale, height: dipH * scale }, scale });
   // The window has no separate title bar: its content area starts at the top, the 44-DIP tab row is the title row.
   assert.equal(geometry.TAB_BAR_HEIGHT, 44);
@@ -305,7 +305,7 @@ test('desktop A: the state file keeps only app, image file name and last title; 
 
 // --- B: ordering --------------------------------------------------------------------------------------------------
 
-test('desktop B: switching tabs minimizes the old window and docks the new one; the orrery tab minimizes it', () => {
+test('desktop B: switching tabs minimizes the old window and docks the new one; the baryc tab minimizes it', () => {
   const h = harness([fakeWindow({ hwnd: 0xa }), fakeWindow({ hwnd: 0xb, pid: 4100 })]);
   h.add(0xa);
   assert.deepEqual(calls(h).map((c) => [c.fn, c.hwnd, c.tag]), [['SetWindowPos', 0xa, 'add'], ['SetForegroundWindow', 0xa, 'add'], ['SetWindowPos', OWN, 'add']],
@@ -313,11 +313,11 @@ test('desktop B: switching tabs minimizes the old window and docks the new one; 
   h.ffi.calls.length = 0;
   h.add(0xb);
   h.dispatch({ type: 'select', id: 't1' });
-  h.dispatch({ type: 'select', id: dock.ORRERY });
+  h.dispatch({ type: 'select', id: dock.BARYC });
   assert.deepEqual(calls(h).map((c) => [c.fn, c.hwnd, c.cmd ?? '']), [
     ['SetWindowPos', 0xb, ''], ['SetForegroundWindow', 0xb, ''], ['SetWindowPos', OWN, ''], ['ShowWindow', 0xa, 7],   // add B, then A minimized
     ['ShowWindow', 0xa, 9], ['SetWindowPos', 0xa, ''], ['SetForegroundWindow', 0xa, ''], ['SetWindowPos', OWN, ''], ['ShowWindow', 0xb, 7],   // back to A
-    ['ShowWindow', 0xa, 7],                                                                                 // orrery tab
+    ['ShowWindow', 0xa, 7],                                                                                 // baryc tab
   ]);
 });
 
@@ -416,7 +416,7 @@ function busySession() {
   for (const e of script) h.dispatch({ type: e });
   h.dispatch({ type: 'select', id: 't1' });
   for (const e of script) h.dispatch({ type: e });
-  h.dispatch({ type: 'select', id: dock.ORRERY });
+  h.dispatch({ type: 'select', id: dock.BARYC });
   h.dispatch({ type: 'bounds' });
   h.dispatch({ type: 'select', id: 't2' });
   h.dispatch({ type: 'close', id: 't1' });
@@ -651,11 +651,11 @@ test('desktop: the pure modules import nothing but each other; Hub and shell dep
 
 // --- D / E, the parts that are plain functions -------------------------------------------------------------------
 
-test('desktop: renderer accessibility is off unless ORRERY_DESKTOP_ACCESSIBILITY is 1, true or on', () => {
+test('desktop: renderer accessibility is off unless BARYC_DESKTOP_ACCESSIBILITY is 1, true or on', () => {
   const off = ['disable-renderer-accessibility'];
   assert.deepEqual(startup.chromiumSwitches({}), off, 'unset');
-  for (const v of ['', '0', 'false', 'off', 'yes', '2', 'enabled']) assert.deepEqual(startup.chromiumSwitches({ ORRERY_DESKTOP_ACCESSIBILITY: v }), off, v);
-  for (const v of ['1', 'true', 'TRUE', 'True', 'on', 'ON', 'On']) assert.deepEqual(startup.chromiumSwitches({ ORRERY_DESKTOP_ACCESSIBILITY: v }), [], v);
+  for (const v of ['', '0', 'false', 'off', 'yes', '2', 'enabled']) assert.deepEqual(startup.chromiumSwitches({ BARYC_DESKTOP_ACCESSIBILITY: v }), off, v);
+  for (const v of ['1', 'true', 'TRUE', 'True', 'on', 'ON', 'On']) assert.deepEqual(startup.chromiumSwitches({ BARYC_DESKTOP_ACCESSIBILITY: v }), [], v);
 });
 
 test('desktop D: the --ensure answer must be loopback HTTP with a port and nothing else but the token fragment', () => {
@@ -690,7 +690,7 @@ test('desktop D: the collaboration page may only go to the exact Hub origin; app
   assert.equal(nav.allowNavigation(null, `${hub}/`, true), false, 'nothing before the Hub is known');
 });
 
-test('desktop E: only POST /api/shutdown answered 202 by the Hub counts as "退出 orrery"', () => {
+test('desktop E: only POST /api/shutdown answered 202 by the Hub counts as "退出 baryc"', () => {
   const hub = 'http://127.0.0.1:4395';
   const ok = { method: 'POST', url: `${hub}/api/shutdown`, statusCode: 202 };
   assert.equal(nav.isHubShutdown(hub, ok), true);
@@ -712,29 +712,29 @@ function captureLog(t: TestContext): string[] {
   return lines;
 }
 
-test('desktop: npm run shortcut writes "orrery 桌面版.lnk" with every path in environment variables (fake runner)', async (t) => {
+test('desktop: npm run shortcut writes "baryc 桌面版.lnk" with every path in environment variables (fake runner)', async (t) => {
   const printed = captureLog(t);
   const calls: { script: string; vars: Record<string, string> }[] = [];
-  const run = async (script: string, vars: Record<string, string>) => { calls.push({ script, vars }); return { code: 0, stdout: 'created|C:\\Users\\someone\\Desktop\\orrery 桌面版.lnk\r\n' }; };
+  const run = async (script: string, vars: Record<string, string>) => { calls.push({ script, vars }); return { code: 0, stdout: 'created|C:\\Users\\someone\\Desktop\\baryc 桌面版.lnk\r\n' }; };
   const electron = 'C:\\repo\\desktop\\node_modules\\electron\\dist\\electron.exe';
   assert.equal(await shortcut.createDesktopShortcut({ electron, node: 'C:\\Program Files\\nodejs\\node.exe', desktopDir: 'C:\\repo\\desktop', run, platform: 'win32' }), 0);
-  assert.match(printed[0], /^已在桌面创建快捷方式：C:\\Users\\someone\\Desktop\\orrery 桌面版\.lnk$/);
+  assert.match(printed[0], /^已在桌面创建快捷方式：C:\\Users\\someone\\Desktop\\baryc 桌面版\.lnk$/);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].script, shortcut.SHORTCUT_SCRIPT);
   assert.deepEqual(calls[0].vars, {
-    ORRERY_SHORTCUT_NAME: 'orrery 桌面版.lnk',
-    ORRERY_SHORTCUT_TARGET: electron,
-    ORRERY_SHORTCUT_ARGUMENTS: '"C:\\repo\\desktop" "--orrery-node=C:\\Program Files\\nodejs\\node.exe"',
-    ORRERY_SHORTCUT_DIR: 'C:\\repo\\desktop',
-    ORRERY_SHORTCUT_DESCRIPTION: 'orrery desktop',
-    ORRERY_SHORTCUT_ICON: join('C:\\repo\\desktop', 'assets', 'orrery-icon.ico'),
+    BARYC_SHORTCUT_NAME: 'baryc 桌面版.lnk',
+    BARYC_SHORTCUT_TARGET: electron,
+    BARYC_SHORTCUT_ARGUMENTS: '"C:\\repo\\desktop" "--baryc-node=C:\\Program Files\\nodejs\\node.exe"',
+    BARYC_SHORTCUT_DIR: 'C:\\repo\\desktop',
+    BARYC_SHORTCUT_DESCRIPTION: 'baryc desktop',
+    BARYC_SHORTCUT_ICON: join('C:\\repo\\desktop', 'assets', 'baryc-icon.ico'),
   });
   for (const v of Object.values(calls[0].vars)) assert.ok(!calls[0].script.includes(v.replaceAll('"', '')), 'no value inside the script');
   assert.match(calls[0].script, /GetFolderPath\('Desktop'\)/);
-  assert.doesNotMatch(calls[0].script, /ExecutionPolicy|RunAs|HKCU|HKLM|Startup|orrery\.lnk/i, 'only its own shortcut, nothing else');
+  assert.doesNotMatch(calls[0].script, /ExecutionPolicy|RunAs|HKCU|HKLM|Startup|baryc\.lnk/i, 'only its own shortcut, nothing else');
   assert.equal(await shortcut.createDesktopShortcut({ electron, run, platform: 'linux' }), 1);
   assert.equal(calls.length, 1, 'Windows only');
-  assert.equal(printed.at(-1), 'orrery 桌面版只支持 Windows。');
+  assert.equal(printed.at(-1), 'baryc 桌面版只支持 Windows。');
   const src = readFileSync(join(DESKTOP, 'shortcut.mjs'), 'utf8');
   assert.deepEqual([...src.matchAll(/spawn\('powershell\.exe', (\[[^\]]*\])/g)].map((m) => m[1]), ["['-NoProfile', '-NonInteractive', '-Command', script]"]);
 });
@@ -745,21 +745,21 @@ test('desktop: the shortcut script writes a working .lnk (Windows; a temp folder
   mkdirSync(dir);
   const desktop = "[Environment]::GetFolderPath('Desktop')";
   assert.ok(shortcut.SHORTCUT_SCRIPT.includes(desktop));
-  const run = (script: string, vars: Record<string, string>) => shortcut.runPowerShell(script.replace(desktop, '$env:ORRERY_TEST_DESKTOP'), { ...vars, ORRERY_TEST_DESKTOP: dir });
+  const run = (script: string, vars: Record<string, string>) => shortcut.runPowerShell(script.replace(desktop, '$env:BARYC_TEST_DESKTOP'), { ...vars, BARYC_TEST_DESKTOP: dir });
   const electron = join(DESKTOP, 'node_modules', 'electron', 'dist', 'electron.exe');
   assert.equal(await shortcut.createDesktopShortcut({ electron, node: process.execPath, run, platform: 'win32' }), 0);
   assert.equal(await shortcut.createDesktopShortcut({ electron, node: process.execPath, run, platform: 'win32' }), 0, 'replaced');
-  assert.deepEqual(readdirSync(dir), ['orrery 桌面版.lnk'], 'one shortcut, under its Chinese name');
-  assert.match(printed.find((l) => l.startsWith('已覆盖'))!, /orrery 桌面版\.lnk$/, 'replaced');
+  assert.deepEqual(readdirSync(dir), ['baryc 桌面版.lnk'], 'one shortcut, under its Chinese name');
+  assert.match(printed.find((l) => l.startsWith('已覆盖'))!, /baryc 桌面版\.lnk$/, 'replaced');
   // Read it back through an ASCII-named copy (the same ANSI limit applies to reading).
   const read = await shortcut.runPowerShell([
     '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
-    "$copy = Join-Path $env:ORRERY_TEST_DESKTOP 'readback.lnk'",
-    'Copy-Item -LiteralPath (Join-Path $env:ORRERY_TEST_DESKTOP $env:ORRERY_SHORTCUT_NAME) -Destination $copy',
+    "$copy = Join-Path $env:BARYC_TEST_DESKTOP 'readback.lnk'",
+    'Copy-Item -LiteralPath (Join-Path $env:BARYC_TEST_DESKTOP $env:BARYC_SHORTCUT_NAME) -Destination $copy',
     '$s = (New-Object -ComObject WScript.Shell).CreateShortcut($copy)',
     '$s.TargetPath; $s.Arguments; $s.WorkingDirectory; $s.Description; $s.IconLocation',
-  ].join('; '), { ORRERY_TEST_DESKTOP: dir, ORRERY_SHORTCUT_NAME: shortcut.SHORTCUT_NAME });
-  assert.deepEqual(read.stdout.trim().split(/\r?\n/), [electron, `"${DESKTOP}" "--orrery-node=${process.execPath}"`, DESKTOP, 'orrery desktop', `${join(DESKTOP, 'assets', 'orrery-icon.ico')},0`]);
+  ].join('; '), { BARYC_TEST_DESKTOP: dir, BARYC_SHORTCUT_NAME: shortcut.SHORTCUT_NAME });
+  assert.deepEqual(read.stdout.trim().split(/\r?\n/), [electron, `"${DESKTOP}" "--baryc-node=${process.execPath}"`, DESKTOP, 'baryc desktop', `${join(DESKTOP, 'assets', 'baryc-icon.ico')},0`]);
 });
 
 // --- review desktop-tabs r1 ---------------------------------------------------------------------------------------
@@ -834,7 +834,7 @@ test('desktop B: when the shell comes up over the docked window, the shell goes 
   h.dispatch({ type: 'restack' });
   assert.deepEqual(calls(h).slice(n).map((c) => [c.fn, c.hwnd, c.after, c.flags, c.tag]), [['SetWindowPos', OWN, 0xa, 0x13, 'restack']],
     'the shell\'s own window, inserted after the docked window: SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE; the app window gets no write');
-  // Nothing on the orrery tab, while the shell is minimized, for a window the user minimized or maximized, or after quitting.
+  // Nothing on the baryc tab, while the shell is minimized, for a window the user minimized or maximized, or after quitting.
   const quiet = (setup: (x: ReturnType<typeof harness>, w: Record<string, unknown>) => void, what: string) => {
     const w = fakeWindow({ hwnd: 0xa });
     const x = harness([w]);
@@ -845,7 +845,7 @@ test('desktop B: when the shell comes up over the docked window, the shell goes 
     x.dispatch({ type: 'restack' });
     assert.equal(calls(x).length, m, what);
   };
-  quiet((x) => x.dispatch({ type: 'select', id: dock.ORRERY }), 'orrery tab');
+  quiet((x) => x.dispatch({ type: 'select', id: dock.BARYC }), 'baryc tab');
   quiet((x) => x.dispatch({ type: 'minimize' }), 'shell minimized');
   quiet((_x, w) => { w.iconic = true; }, 'minimized by the user');
   quiet((_x, w) => { w.zoomed = true; }, 'maximized by the user');
@@ -859,7 +859,7 @@ test('desktop B: when the shell comes up over the docked window, the shell goes 
   assert.equal(h.state.tabs[0].binding, null);
 });
 
-// --- one top row: the orrery mark, the tabs and the system caption buttons -----------------------------------------
+// --- one top row: the baryc mark, the tabs and the system caption buttons -----------------------------------------
 
 test('desktop: the tab row is the title row: system caption buttons, drag on empty space, clickable parts no-drag', () => {
   const shell = readFileSync(join(DESKTOP, 'shell.mjs'), 'utf8');
@@ -1664,7 +1664,7 @@ test('desktop launch: the auto-added window goes through the normal pick: identi
 // --- review desktop-tabs r3 ---------------------------------------------------------------------------------------
 
 test('desktop B: dockedPosition reads the z-order: front, under, or hidden behind a window between them', () => {
-  const S = () => fakeWindow({ hwnd: OWN, pid: 9000, exePath: 'C:\\orrery\\desktop\\electron.exe', title: 'orrery' });
+  const S = () => fakeWindow({ hwnd: OWN, pid: 9000, exePath: 'C:\\baryc\\desktop\\electron.exe', title: 'baryc' });
   const A = () => fakeWindow({ hwnd: 0xa });
   const C = (over: Record<string, unknown> = {}) => fakeWindow({ hwnd: 0xc, pid: 4300, exePath: 'C:\\Windows\\notepad.exe', title: 'C', ...over });
   const at = (wins: Record<string, unknown>[], area: Rect | null = RECT) => windows.dockedPosition(createFakeFfi(wins), OWN, 0xa, area);
@@ -1712,7 +1712,7 @@ test('desktop B: three windows: the shell brought back is not lowered behind a w
 
 test('desktop C: lowering the shell is refused for any trigger but a tab action, activation or a z-order check', () => {
   const a = fakeWindow({ hwnd: 0xa });
-  const ffi = createFakeFfi([a, fakeWindow({ hwnd: OWN, pid: 9000, exePath: 'C:\\orrery\\desktop\\electron.exe', title: 'orrery' })]);
+  const ffi = createFakeFfi([a, fakeWindow({ hwnd: OWN, pid: 9000, exePath: 'C:\\baryc\\desktop\\electron.exe', title: 'baryc' })]);
   const w = writerMod.createWriter(ffi, { ownWindow: () => OWN });
   const binding = { id: 1, hwnd: 0xa, pid: a.pid, exePath: a.exePath, className: a.className };
   for (const trigger of ['bounds', 'minimize', 'restore', 'close', 'quit', 'shutdown', 'menu', '']) {
@@ -1788,18 +1788,18 @@ test('desktop B: changing the layout: growing keeps the content and activates th
   // The collaboration page dropped from a pane is just not shown; an emptied single pane shows it again.
   const g = harness([], { gap: GAP });
   g.dispatch({ type: 'layout', layout: 'grid' });
-  assert.deepEqual([paneIds(g), g.state.active], ['orrery,,,', 1]);
-  g.dispatch({ type: 'select', id: dock.ORRERY });   // already in pane 0: only makes it active
+  assert.deepEqual([paneIds(g), g.state.active], ['baryc,,,', 1]);
+  g.dispatch({ type: 'select', id: dock.BARYC });   // already in pane 0: only makes it active
   g.dispatch({ type: 'activate', pane: 3 });
   g.dispatch({ type: 'layout', layout: 'columns' });
-  assert.deepEqual([paneIds(g), g.state.active], ['orrery,', 1], 'the active pane was empty: the first empty pane is active');
-  g.dispatch({ type: 'select', id: dock.ORRERY });
+  assert.deepEqual([paneIds(g), g.state.active], ['baryc,', 1], 'the active pane was empty: the first empty pane is active');
+  g.dispatch({ type: 'select', id: dock.BARYC });
   g.dispatch({ type: 'activate', pane: 1 });
-  g.dispatch({ type: 'select', id: dock.ORRERY });   // into the active pane? It is already in pane 0: that one becomes active
-  assert.deepEqual([paneIds(g), g.state.active], ['orrery,', 0]);
+  g.dispatch({ type: 'select', id: dock.BARYC });   // into the active pane? It is already in pane 0: that one becomes active
+  assert.deepEqual([paneIds(g), g.state.active], ['baryc,', 0]);
   g.state = { ...g.state, panes: [null, null], active: 1 };
   g.dispatch({ type: 'layout', layout: 'single' });
-  assert.deepEqual([paneIds(g), g.state.active], ['orrery', 0]);
+  assert.deepEqual([paneIds(g), g.state.active], ['baryc', 0]);
   assert.deepEqual(calls(g), []);
 });
 
@@ -1824,12 +1824,12 @@ test('desktop B: a tab click goes into the active pane; a tab already in a pane 
     [['ShowWindow', 0xb, 9], ['SetWindowPos', 0xb, ''], ['SetForegroundWindow', 0xb, ''], ['ShowWindow', 0xa, 7]], 'B docked first, then A minimized');
   // The collaboration page into the active pane replaces B; then a click on the tab of C, already shown, moves nothing else.
   n = calls(h).length;
-  h.dispatch({ type: 'select', id: dock.ORRERY });
-  assert.deepEqual([paneIds(h), h.state.active, dock.view(h.state).selected], ['orrery,t3', 0, dock.ORRERY]);
+  h.dispatch({ type: 'select', id: dock.BARYC });
+  assert.deepEqual([paneIds(h), h.state.active, dock.view(h.state).selected], ['baryc,t3', 0, dock.BARYC]);
   assert.deepEqual(calls(h).slice(n).map((x) => [x.fn, x.hwnd, x.cmd]), [['ShowWindow', 0xb, 7]]);
   h.dispatch({ type: 'select', id: 't3' });
-  assert.deepEqual([paneIds(h), h.state.active], ['orrery,t3', 1]);
-  for (const id of ['t1', 't2', dock.ORRERY, 't3', 't1']) {
+  assert.deepEqual([paneIds(h), h.state.active], ['baryc,t3', 1]);
+  for (const id of ['t1', 't2', dock.BARYC, 't3', 't1']) {
     h.dispatch({ type: 'select', id });
     const shown = h.state.panes.filter((p: string | null) => p !== null);
     assert.equal(new Set(shown).size, shown.length, `no tab in two panes after selecting ${id}`);
@@ -1852,7 +1852,7 @@ test('desktop B: closing a tab in a pane empties that pane (not refilled); in a 
   const s = harness([claude(0xa)]);
   s.add(0xa);
   s.dispatch({ type: 'close', id: 't1' });
-  assert.equal(paneIds(s), 'orrery');
+  assert.equal(paneIds(s), 'baryc');
 });
 
 test('desktop B: following, minimizing, restoring and quitting cover every pane; the active pane\'s window is restored last', () => {
@@ -2018,7 +2018,7 @@ test('desktop A: the state file keeps layout and divider positions, not what the
   const saved = JSON.parse(JSON.stringify(dock.savedState(h.state)));
   assert.deepEqual(saved, { version: 1, layout: 'grid', ratios: { x: 0.3, y: 0.6 }, tabs: [{ app: 'claude', exe: 'Claude.exe', title: 'Claude a' }] });
   const again = dock.initialState(dock.loadTabs(saved), dock.loadLayout(saved));
-  assert.deepEqual([again.layout, again.ratios, again.panes, again.active], ['grid', { x: 0.3, y: 0.6 }, [dock.ORRERY, null, null, null], 0],
+  assert.deepEqual([again.layout, again.ratios, again.panes, again.active], ['grid', { x: 0.3, y: 0.6 }, [dock.BARYC, null, null, null], 0],
     'after a restart: the collaboration page in the first pane, the others empty');
   const def = { layout: 'single', ratios: { x: 0.5, y: 0.5 } };
   for (const bad of [null, {}, { version: 2, layout: 'grid' }, { version: 1, layout: 'rows' }, { version: 1, layout: 'constructor' }]) {
@@ -2034,7 +2034,7 @@ test('desktop A: unbound and lost windows get no write in split view, whatever t
   // A restarted shell: tabs from the file, all unbound, saved grid layout.
   const r = harness([claude(0xa), claude(0xb)], { gap: GAP, zorder: true });
   r.state = dock.initialState([{ app: 'claude', exe: 'Claude.exe', title: 'Claude a' }, { app: 'claude', exe: 'Claude.exe', title: 'Claude b' }], { layout: 'grid', ratios: { x: 0.5, y: 0.5 } });
-  for (const e of [{ type: 'activate', pane: 2 }, { type: 'select', id: 't1' }, { type: 'select', id: dock.ORRERY }, { type: 'ratios', x: 0.3, y: 0.3 },
+  for (const e of [{ type: 'activate', pane: 2 }, { type: 'select', id: 't1' }, { type: 'select', id: dock.BARYC }, { type: 'ratios', x: 0.3, y: 0.3 },
     { type: 'layout', layout: 'columns' }, { type: 'layout', layout: 'grid' }, { type: 'focus' }, { type: 'restack' }, { type: 'bounds' },
     { type: 'minimize' }, { type: 'restore' }, { type: 'close', id: 't2' }, { type: 'quit' }]) r.dispatch(e);
   assert.deepEqual(calls(r), []);
@@ -2064,7 +2064,7 @@ test('desktop C: split view adds no write: allowed calls, flags and triggers onl
   for (const e of script) h.dispatch(e);
   h.dispatch({ type: 'layout', layout: 'columns' });   // B (pane 1) kept with F (active)… C, D dropped: minimized once each
   for (const e of script) h.dispatch(e);
-  h.dispatch({ type: 'select', id: dock.ORRERY });
+  h.dispatch({ type: 'select', id: dock.BARYC });
   for (const e of script) h.dispatch(e);
   h.dispatch({ type: 'close', id: 't2' });
   h.dispatch({ type: 'quit' });

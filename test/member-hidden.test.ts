@@ -19,8 +19,8 @@ type Schema = { type?: string; enum?: unknown[]; items?: Schema; minItems?: numb
 async function rpc(app: App, session: string, method: string, params: Record<string, unknown>) {
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
   const res = await fetch(`${app.url}/mcp`, { method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret,
-      'x-orrery-session': session, 'x-orrery-harness': 'mock' },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret,
+      'x-baryc-session': session, 'x-baryc-harness': 'mock' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
   return (await res.json()) as { result: any };
 }
@@ -158,7 +158,7 @@ test('other members neither see nor learn of a hidden member; the user and the c
   } finally { await app.close(); }
 });
 
-test('every orrery tool a hidden member calls answers the explanation and executes nothing', async () => {
+test('every baryc tool a hidden member calls answers the explanation and executes nothing', async () => {
   const { app, cluster, hidey } = await fixture();
   try {
     const other = await app.hub.createCluster('elsewhere', [{ harness: 'mock', mode: 'native', sessionId: 'sb', name: 'Hidey' }]);

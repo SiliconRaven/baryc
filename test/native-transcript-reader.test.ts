@@ -11,7 +11,7 @@ import { TRANSCRIPT_MAX_ITEMS, TRANSCRIPT_TEXT_BYTES, type TranscriptRequest } f
 import { junction } from './extensions-fixture.ts';
 
 async function fixture(t: TestContext) {
-  const dir = await mkdtemp(join(tmpdir(), 'orrery-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'baryc-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const root = join(dir, 'sessions');
   await mkdir(root);

@@ -7,7 +7,7 @@ import { t, translateStatic } from '../../shared/i18n/index.js';
 import { translateDesktopPage } from './language.mjs';
 
 translateStatic(document);
-const api = window.orrery;
+const api = window.baryc;
 const $ = (id) => document.getElementById(id);
 const list = $('rows');
 let current = null;

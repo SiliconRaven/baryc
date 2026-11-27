@@ -6,7 +6,7 @@ import { t, language, onLanguageChange } from './i18n.js';
 import { chatRowState, emptyState, h, icon, isSystemMessage, lt } from './ui.js';
 import { SYSTEM_CATEGORY_LABELS, WARNING_LEVEL_LABELS, systemClass } from './system-kinds.js';
 
-export const FIXED_SENDERS = Object.freeze([{ value: 'user', get label() { return t("你"); } }, { value: 'system', get label() { return t("Orrery 系统"); } }]);
+export const FIXED_SENDERS = Object.freeze([{ value: 'user', get label() { return t("你"); } }, { value: 'system', get label() { return t("Baryc 系统"); } }]);
 
 /**
  * The members of cluster `cid` as sender choices `{ value, label, removed, hidden }`, by identity: current names, the
@@ -29,7 +29,7 @@ export function senderChoices(members, cid, appName = (harness) => harness) {
   return choices.map((c, i) => (seen.get(c.label) > 1 ? { ...c, label: label(list[i].name, [...extras(list[i]), `#${c.value.slice(0, 6)}`]) } : c));
 }
 
-/** A result's or a filter's sender in words: 你, Orrery 系统, 插件 x, or the member's choice label. */
+/** A result's or a filter's sender in words: 你, Baryc 系统, 插件 x, or the member's choice label. */
 export function senderLabel(from, choices) {
   const fixed = FIXED_SENDERS.find((s) => s.value === from);
   if (fixed) return fixed.label;

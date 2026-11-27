@@ -1,4 +1,4 @@
-// Entry of the orrery desktop shell (docs/desktop.md). Order: the single-instance lock first (a second shell only
+// Entry of the baryc desktop shell (docs/desktop.md). Order: the single-instance lock first (a second shell only
 // brings the first to the front: it starts no Hub and loads no FFI), then the window and the Hub (`--ensure`), and only
 // then windows the user picks. Closing the window leaves the Hub running.
 import { app, dialog, shell as electronShell } from 'electron';
@@ -13,20 +13,20 @@ import { runtimeConfig, stopInstalledHub } from './lib/runtime.mjs';
 const userData = app.commandLine.getSwitchValue('user-data-dir');
 if (userData) app.setPath('userData', userData);
 else if (app.isPackaged && process.platform === 'win32') {
-  const previousData = join(app.getPath('appData'), 'Orrery Beta');
+  const previousData = join(app.getPath('appData'), 'Baryc Beta');
   mkdirSync(previousData, { recursive: true });
   app.setPath('userData', previousData);
 }
 // Chromium reads these only before 'ready'.
 for (const s of chromiumSwitches(process.env)) app.commandLine.appendSwitch(s);
 const runtime = runtimeConfig({ packaged: app.isPackaged, resourcesPath: process.resourcesPath,
-  userData: app.getPath('userData'), node: app.commandLine.getSwitchValue('orrery-node') });
+  userData: app.getPath('userData'), node: app.commandLine.getSwitchValue('baryc-node') });
 
-if (app.isPackaged && app.commandLine.hasSwitch('orrery-quit-for-update')) {
+if (app.isPackaged && app.commandLine.hasSwitch('baryc-quit-for-update')) {
   // Before the single-instance lock and Win32 loading: the installer may run this alongside the existing GUI.
   stopInstalledHub(runtime).then(() => app.exit(0), (e) => { console.error(e.message); app.exit(1); });
 } else if (process.platform !== 'win32') {
-  app.whenReady().then(() => { dialog.showErrorBox('orrery', 'orrery 桌面版只支持 Windows。'); app.exit(1); });
+  app.whenReady().then(() => { dialog.showErrorBox('baryc', 'baryc 桌面版只支持 Windows。'); app.exit(1); });
 } else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {

@@ -14,7 +14,7 @@ const SOL = 'Reviewed-by: sol (task bbbb2222, r2, pass, 2222222)';
 
 /**
  * main checked out in `root` and pushed to a bare origin; develop checked out in its own worktree, two commits ahead,
- * carrying Reviewed-by lines (one of them twice); orrery.shipBranch is develop.
+ * carrying Reviewed-by lines (one of them twice); baryc.shipBranch is develop.
  */
 function repo(t: TestContext, code = 'require("fs").appendFileSync(process.argv[1], "x")', arg?: string) {
   const dir = tempDir();
@@ -44,7 +44,7 @@ function repo(t: TestContext, code = 'require("fs").appendFileSync(process.argv[
   g('push', '-q', 'origin', 'main');
   g('branch', 'develop');
   g('worktree', 'add', '-q', develop, 'develop');
-  g('config', 'orrery.shipBranch', 'develop');
+  g('config', 'baryc.shipBranch', 'develop');
   write(develop, 'one.txt', '1\n');
   commit(develop, `[a] feat: One\n\n${KIMI}\nCo-Authored-By: A <a@example.invalid>\n`);
   write(develop, 'two.txt', '2\n');

@@ -1,4 +1,4 @@
-// The orrery desktop shell (docs/desktop.md), Electron main process: one window whose first tab is the collaboration
+// The baryc desktop shell (docs/desktop.md), Electron main process: one window whose first tab is the collaboration
 // page and whose other tabs are app windows the user picked. The dock area is one pane, two columns or a 2 × 2 grid
 // (split view); each app window shown in a pane stays a separate top-level window docked over its pane; it is never
 // re-parented, restyled or given an owner.
@@ -20,7 +20,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { APP_PATHS_FILE, MAX_APP_PATHS_BYTES, confirmOffer, isUseRequest, issueOffers, parseAppPaths, serializeAppPaths, settingsBounds, settingsRow } from './lib/app-paths.mjs';
 import { APPS } from './lib/apps.mjs';
-import { LAYOUTS, ORRERY, afterOps, initialState, liveIn, loadLayout, loadTabs, runOps, savedState, step, view } from './lib/dock.mjs';
+import { LAYOUTS, BARYC, afterOps, initialState, liveIn, loadLayout, loadTabs, runOps, savedState, step, view } from './lib/dock.mjs';
 import { PANE_GAP, TAB_BAR_HEIGHT, dockArea, paneRects, toPhysical } from './lib/geometry.mjs';
 import { createWatch, startApp } from './lib/launch.mjs';
 import { MAX_MANIFEST_BYTES, checkProgram, programNames, startTarget } from './lib/locate.mjs';
@@ -40,12 +40,12 @@ export const SETTINGS_PAGE = pathToFileURL(join(HERE, 'ui', 'settings.html')).hr
 const PRELOAD = join(HERE, 'preload.cjs');
 const STRIP_PRELOAD = join(HERE, 'strip-preload.cjs');
 const SETTINGS_PRELOAD = join(HERE, 'settings-preload.cjs');
-/** Height of the single top row (orrery mark, tabs, +, system caption buttons) in DIP; ui/tabs.css uses the same. */
+/** Height of the single top row (baryc mark, tabs, +, system caption buttons) in DIP; ui/tabs.css uses the same. */
 export const BAR = TAB_BAR_HEIGHT;
 /** The caption buttons (minimize, maximize, close) are the system's own overlay, coloured like the tab row. */
 const TITLE_BAR_OVERLAY = { color: '#141518', symbolColor: '#e6e4e0', height: BAR };
 export const LAUNCHER = join(HERE, '..', 'src', 'launcher.ts');
-const HUB_PARTITION = 'persist:orrery-hub';
+const HUB_PARTITION = 'persist:baryc-hub';
 /** How often the windows of an app started from the strip are read while its new window is awaited. */
 const WATCH_TICK_MS = 400;
 
@@ -208,12 +208,12 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
   const starting = new Set();
   const watches = new Set();
   const ipc = { accepted: 0, rejected: 0 };
-  // Icons for the tab bar, as data URLs (the page loads nothing itself): the orrery icon for the collaboration tab, and
+  // Icons for the tab bar, as data URLs (the page loads nothing itself): the baryc icon for the collaboration tab, and
   // each app's icon, from the program file of one of its windows seen running, or of its install (locateApp) when it
   // is not running. First from the file's own resources (resourceIcon); else Electron's app.getFileIcon, unless that
   // gives the system's generic program icon (the same as for a file that does not exist: all apps would look alike);
   // else the tab bar shows the app name's first character. Each file is tried once per change stamp.
-  const icons = { [ORRERY]: nativeImage.createFromPath(join(HERE, 'assets', 'orrery-icon.png')).resize({ width: 64, quality: 'best' }).toDataURL() };
+  const icons = { [BARYC]: nativeImage.createFromPath(join(HERE, 'assets', 'baryc-icon.png')).resize({ width: 64, quality: 'best' }).toDataURL() };
   const iconTried = new Map();
   const generic = app.getFileIcon(join(app.getPath('userData'), 'no-such-program.exe'), { size: 'large' }).then((i) => i.toDataURL(), () => null);
   function learnIcon(appId, path) {
@@ -232,8 +232,8 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
   }
 
   const win = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 560, minHeight: 360, title: 'orrery', show: false, backgroundColor: '#1e1f23',
-    icon: join(HERE, 'assets', 'orrery-icon.ico'),
+    width: 1280, height: 860, minWidth: 560, minHeight: 360, title: 'baryc', show: false, backgroundColor: '#1e1f23',
+    icon: join(HERE, 'assets', 'baryc-icon.ico'),
     // No separate title bar: the tab row is the title row (drag, double-click to maximize), with the system buttons.
     titleBarStyle: 'hidden', titleBarOverlay: TITLE_BAR_OVERLAY,
     webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
@@ -247,7 +247,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
   // the Win32 layer.
   const panel = new BrowserWindow({
     show: false, frame: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, movable: false,
-    minimizable: false, maximizable: false, fullscreenable: false, width: 120, height: 60, title: 'orrery', backgroundColor: '#232428',
+    minimizable: false, maximizable: false, fullscreenable: false, width: 120, height: 60, title: 'baryc', backgroundColor: '#232428',
     webPreferences: { preload: STRIP_PRELOAD, contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
   });
   panel.removeMenu();
@@ -257,7 +257,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
   // no owner, no taskbar entry, positioned through Electron only), under the gear, hidden until it is clicked.
   const settingsWin = new BrowserWindow({
     show: false, frame: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, movable: false,
-    minimizable: false, maximizable: false, fullscreenable: false, width: 640, height: 400, title: t('orrery 桌面设置'), backgroundColor: '#232428',
+    minimizable: false, maximizable: false, fullscreenable: false, width: 640, height: 400, title: t('baryc 桌面设置'), backgroundColor: '#232428',
     webPreferences: { preload: SETTINGS_PRELOAD, contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false },
   });
   settingsWin.removeMenu();
@@ -294,7 +294,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
   // The same press closes the "+" panel and the settings view (a click elsewhere in the shell).
   wc.on('input-event', (_e, input) => {
     if (input.type === 'mouseDown') { panelEvent('press'); settingsEvent('press'); }
-    const i = state.panes.indexOf(ORRERY);
+    const i = state.panes.indexOf(BARYC);
     if (input.type === 'mouseDown' && i >= 0 && i !== state.active) dispatch({ type: 'activate', pane: i });
   });
   // F5 / Ctrl+R reload the collaboration page (the shell has no menu or address bar), e.g. to load new web code after
@@ -315,11 +315,11 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
   tabs.on('before-input-event', (e, input) => {
     if (!reloadKey(input)) return;
     e.preventDefault();   // the tab bar itself is never reloaded
-    if (state.panes[state.active] === ORRERY) reloadCollab();
+    if (state.panes[state.active] === BARYC) reloadCollab();
   });
   strips.on('before-input-event', (e, input) => { if (reloadKey(input)) e.preventDefault(); });   // never reloaded either
   settingsPage.on('before-input-event', (e, input) => { if (reloadKey(input)) e.preventDefault(); });
-  // "退出 orrery" in the page: only a POST /api/shutdown that the Hub answered with 202. Lost connections, SSE drops
+  // "退出 baryc" in the page: only a POST /api/shutdown that the Hub answered with 202. Lost connections, SSE drops
   // and a Hub restart are not a quit.
   wc.session.webRequest.onCompleted((d) => {
     if (d.webContentsId === wc.id && isHubShutdown(hubOrigin(), d)) quit('shutdown');
@@ -353,7 +353,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
     notice = null;
     for (const id of Object.keys(messages)) delete messages[id];
     persist();
-    settingsWin.setTitle(t('orrery 桌面设置'));
+    settingsWin.setTitle(t('baryc 桌面设置'));
     if (tellPage) tellPageLanguage();
     render();
     // The "+" panel and the settings view switch even while closed (render sends them state only while open), so they
@@ -401,7 +401,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
     if (win.isDestroyed()) return;
     const [w, h] = win.getContentSize();
     const area = { x: 0, y: BAR, width: w, height: Math.max(1, h - BAR) };
-    const i = state.panes.indexOf(ORRERY);
+    const i = state.panes.indexOf(BARYC);
     const r = i >= 0 ? paneRects(area, state.layout, state.ratios, PANE_GAP)[i] : area;
     collab.setBounds({ x: r.x, y: r.y, width: Math.max(0, r.width), height: Math.max(0, r.height) });
     collab.setVisible(i >= 0 && hub.status === 'ready');
@@ -445,7 +445,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
     const notices = [...r.notices, ...after.notices];
     for (const f of out.failures) {
       if (f.op === 'putBack') notices.push({ text: t('有一个窗口没能还原到原来的位置（{reason}{error}）。', { reason: f.reason, error: f.error ? t('，错误 {error}', { error: f.error }) : '' }) });
-      else if (f.status === 'refused') console.error('orrery desktop: refused window operation', f);
+      else if (f.status === 'refused') console.error('baryc desktop: refused window operation', f);
     }
     if (notices.length) notice = notices.at(-1).text;
     schedulePersist();
@@ -466,7 +466,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
       ...out.lost.map((l) => t('{tab}：窗口已经关了或身份变了（{reason}），没有去动它', { tab: l.tab, reason: l.reason })),
     ];
     if (problems.length && !win.isDestroyed()) {
-      dialog.showMessageBoxSync(win, { type: 'warning', title: 'orrery', message: t('有应用窗口没能还原到原来的位置'), detail: problems.join('\n'), buttons: [t('确定')] });
+      dialog.showMessageBoxSync(win, { type: 'warning', title: 'baryc', message: t('有应用窗口没能还原到原来的位置'), detail: problems.join('\n'), buttons: [t('确定')] });
     }
     void updater?.dispose().catch(() => {});   // the shell can close even if temporary-file cleanup is still running
     if (!panel.isDestroyed()) panel.destroy();
@@ -579,13 +579,13 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
     render();
     try {
       const { response } = await dialog.showMessageBox(settingsWin, {
-        type: 'warning', title: t('安装 orrery 更新'), message: t('现在安装 orrery 更新？'),
-        detail: t('请先保存草稿并确认当前工作可以暂停。安装会关闭 orrery 桌面，安装程序会停止 Hub。'),
+        type: 'warning', title: t('安装 baryc 更新'), message: t('现在安装 baryc 更新？'),
+        detail: t('请先保存草稿并确认当前工作可以暂停。安装会关闭 baryc 桌面，安装程序会停止 Hub。'),
         buttons: [t('取消'), t('安装更新')], defaultId: 0, cancelId: 0,
       });
       if (response === 1 && !closing && await updater.install()) quit('quit');
     } catch {
-      if (!closing) dialog.showErrorBox(t('安装 orrery 更新'), t('没能启动更新安装程序。'));
+      if (!closing) dialog.showErrorBox(t('安装 baryc 更新'), t('没能启动更新安装程序。'));
     } finally {
       dialogOpen = false;
       if (!closing) render();
@@ -783,7 +783,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
   const fromTabBar = (event) => fromPage(event, tabs, TABS_PAGE);
   const fromStrip = (event) => fromPage(event, strips, STRIP_PAGE);
   const fromSettings = (event) => fromPage(event, settingsPage, SETTINGS_PAGE);
-  const isTabId = (id) => typeof id === 'string' && (id === ORRERY || state.tabs.some((t) => t.id === id));
+  const isTabId = (id) => typeof id === 'string' && (id === BARYC || state.tabs.some((t) => t.id === id));
   // Split view: a pane number of the current layout; divider positions as { x, y }, two finite numbers and nothing else
   // (the reducer clamps them). Anything else is refused outright.
   const isPane = (i) => Number.isInteger(i) && i >= 0 && i < state.panes.length;
@@ -823,7 +823,7 @@ export function startShell({ ffi, ensure, apps = APPS, sources = systemSources, 
       if (tab && !tab.binding) { if (hub.status !== 'starting') chooseMenu(id); return; }
       userAction({ type: 'select', id });
     },
-    'tabs:close': (id) => { if (isTabId(id) && id !== ORRERY) dispatch({ type: 'close', id }); },
+    'tabs:close': (id) => { if (isTabId(id) && id !== BARYC) dispatch({ type: 'close', id }); },
     'tabs:add': (x) => { if (hub.status !== 'starting') panelEvent('plus', x); },
     'tabs:settings': (x) => settingsEvent('plus', x),
     'tabs:press': () => { panelEvent('press'); settingsEvent('press'); },

@@ -43,7 +43,7 @@ test('feature routes require user authentication, preserve installer grants and 
 
     await app.api('POST', '/api/plugin-installs/prepare', { source: 'demo@1.0.0' });
     const filename = '插件.zip';
-    const zip = await fetch(app.url + '/api/plugin-installs/prepare?manifestPath=sub%2Forrery-plugin.json', {
+    const zip = await fetch(app.url + '/api/plugin-installs/prepare?manifestPath=sub%2Fbaryc-plugin.json', {
       method: 'POST',
       headers: { 'content-type': 'application/octet-stream', 'x-file-name': encodeURIComponent(filename) },
       body: new Uint8Array([80, 75, 3, 4]),
@@ -51,7 +51,7 @@ test('feature routes require user authentication, preserve installer grants and 
     assert.equal(zip.status, 200);
     const payload = calls[1].value as { filename: string; manifestPath: string; bytes: Uint8Array };
     assert.equal(payload.filename, filename);
-    assert.equal(payload.manifestPath, 'sub/orrery-plugin.json');
+    assert.equal(payload.manifestPath, 'sub/baryc-plugin.json');
     assert.deepEqual([...payload.bytes], [80, 75, 3, 4]);
 
     const grants = { permissions: ['tools.provide', 'ui.show'], events: [], clusterIds: ['read'],
@@ -92,12 +92,12 @@ test('the settings page API keeps binary uploads, abort signals and errors intac
   assert.equal(request?.signal, signal);
   assert.equal(new Headers(request?.headers).get('x-file-name'), encodeURIComponent('插件.zip'));
   response = Response.json({
-    error: '请选择清单', code: 'MANIFEST_SELECTION_REQUIRED', manifestPaths: ['example/orrery-plugin.json'],
+    error: '请选择清单', code: 'MANIFEST_SELECTION_REQUIRED', manifestPaths: ['example/baryc-plugin.json'],
   }, { status: 400 });
   await assert.rejects(api('POST', '/api/plugin-installs/prepare', { source: 'npm:example' }), (error) => {
     assert.equal((error as Error).message, '请选择清单');
     assert.deepEqual((error as { data?: unknown }).data, {
-      error: '请选择清单', code: 'MANIFEST_SELECTION_REQUIRED', manifestPaths: ['example/orrery-plugin.json'],
+      error: '请选择清单', code: 'MANIFEST_SELECTION_REQUIRED', manifestPaths: ['example/baryc-plugin.json'],
     });
     return true;
   });

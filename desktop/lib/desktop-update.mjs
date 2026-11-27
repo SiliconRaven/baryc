@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
-const RELEASES = 'https://api.github.com/repos/SiliconRaven/orrery/releases?per_page=100';
-const ASSET_ROOT = 'https://github.com/SiliconRaven/orrery/releases/download/';
+const RELEASES = 'https://api.github.com/repos/SiliconRaven/baryc/releases?per_page=100';
+const ASSET_ROOT = 'https://github.com/SiliconRaven/baryc/releases/download/';
 const ASSET_REDIRECT = /^https:\/\/(?:release-assets\.githubusercontent\.com|objects\.githubusercontent\.com)\//i;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const MAX_INSTALLER_BYTES = 512 * 1024 * 1024;
@@ -68,7 +68,7 @@ function newestRelease(data, current) {
       || row.yanked === true || row.published_at === null || !Array.isArray(row.assets)) continue;
     const target = version(row.tag_name.slice(1));
     if (!target || (!current.pre.length && (row.prerelease === true || target.pre.length))) continue;
-    const name = `Orrery-${target.text}-Setup-x64.exe`;
+    const name = `Baryc-${target.text}-Setup-x64.exe`;
     const binary = asset(row.assets, name, MAX_INSTALLER_BYTES);
     if (!binary || (result && compare(target, result.target) <= 0)) continue;
     const checksum = asset(row.assets, name + '.sha256', 1024);
@@ -253,7 +253,7 @@ export function createDesktopUpdater({ currentVersion, tempRoot, fetchImpl = glo
           const hash = await expectedHash(fetchImpl, target, AbortSignal.any([signal, AbortSignal.timeout(METADATA_MS)]));
           signal.throwIfAborted();
           const root = await realpath(tempRoot);
-          const directory = await mkdtemp(join(root, 'orrery-desktop-update-'));
+          const directory = await mkdtemp(join(root, 'baryc-desktop-update-'));
           pending = { directory, path: join(directory, target.name), identity: await lstat(directory), hash, size: target.size };
           signal.throwIfAborted();
           const response = await itemResponse(fetchImpl, target, target.name, signal);

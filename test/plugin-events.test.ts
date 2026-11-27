@@ -45,12 +45,12 @@ function installPlugins(home: string, specs: PluginSpec[]): Record<string, strin
   const plugins = specs.map((spec) => {
     const directory = tempDir();
     folders[spec.id] = directory;
-    writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ id: spec.id, version: '1.0.0', apiVersion: 1, entry: 'main.mjs',
+    writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ id: spec.id, version: '1.0.0', apiVersion: 1, entry: 'main.mjs',
       permissions: spec.permissions, events: spec.events ?? [], ...(spec.publishes ? { publishes: spec.publishes } : {}),
       ...(spec.ui ? { ui: spec.ui } : {}),
       commands: [{ id: 'test', title: 'Test' }] }));
     writeFileSync(join(directory, 'main.mjs'), recorder);
-    return { manifest: join(directory, 'orrery-plugin.json'), permissions: spec.permissions, events: spec.events ?? [], clusterIds: ['one'], ...spec.grant };
+    return { manifest: join(directory, 'baryc-plugin.json'), permissions: spec.permissions, events: spec.events ?? [], clusterIds: ['one'], ...spec.grant };
   });
   writeFileSync(join(home, 'external-plugins.json'), JSON.stringify({ plugins }));
   return folders;

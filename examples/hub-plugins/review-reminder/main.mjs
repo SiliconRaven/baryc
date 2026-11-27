@@ -56,7 +56,7 @@ input.on('line', (line) => {
     send({ id: message.id, error: { code: -32601, message: 'method not supported' } });
   } else if (message.error && typeof message.id === 'string' && message.id.startsWith('reminder-')) {
     // A rejected send is final. Never retry a reminder whose result could be unknown.
-    process.stderr.write('Orrery declined a review reminder.\n');
+    process.stderr.write('Baryc declined a review reminder.\n');
   }
 });
 input.on('close', clearReminders);

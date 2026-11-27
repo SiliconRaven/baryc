@@ -1,6 +1,6 @@
 // The chat filter and explicit jumps, in the real page (headless, test/browser.ts): with 只看警告 on, a jump from the
 // 有问题的投递 dialog still shows its message, marked, with its receipts open; changing the filter ends that exception.
-// Skipped when no supported browser is installed, unless ORRERY_REQUIRE_BROWSER=1.
+// Skipped when no supported browser is installed, unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, request, type Server } from 'node:http';
@@ -10,10 +10,10 @@ import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { startTestHub, tempDir, TEST_TOKEN, waitFor } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 
 test('browser: with 只看警告 on, a jump from the delivery problems opens the hidden message and its receipts', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const dir = tempDir();
   const sessions = ['s1', 's2'].map((id) => ({ id, title: id, model: null, cwd: dir, updatedAt: null }));
   const native = createMockNativeAdapter({ harness: 'claude', sessions });
@@ -116,7 +116,7 @@ async function holdingProxy(target: string) {
 }
 
 async function cancelledJump(cold: boolean) {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const dir = tempDir();
   const sessions = ['s1', 's2'].map((id) => ({ id, title: id, model: null, cwd: dir, updatedAt: null }));
   const native = createMockNativeAdapter({ harness: 'claude', sessions });

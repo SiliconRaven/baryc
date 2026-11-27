@@ -2,7 +2,7 @@
 
 语言：**中文** | [English](README.en.md)
 
-完全信任插件的最小例子（随 `orrery v0.10.0-beta.3` Beta 测试版提供，接口仍可能变化）。它和 orrery 本身权限相同，在 Hub 进程里运行，规则见[第三方插件「完全信任的插件」](../../../docs/external-plugins.md#完全信任的插件)。整个目录可以复制到仓库外，不导入 orrery 源码、不需要 npm 依赖，不调用模型或网络。
+完全信任插件的最小例子（随 `baryc v0.10.0-beta.3` Beta 测试版提供，接口仍可能变化）。它和 baryc 本身权限相同，在 Hub 进程里运行，规则见[第三方插件「完全信任的插件」](../../../docs/external-plugins.md#完全信任的插件)。整个目录可以复制到仓库外，不导入 baryc 源码、不需要 npm 依赖，不调用模型或网络。
 
 它有：
 
@@ -17,10 +17,10 @@
 
 ## 安装
 
-1. 在自己选择的 `ORRERY_HOME` 下的 `external-plugins.json` 里登记 `orrery-plugin.json` 的绝对路径，并写明完全信任：
+1. 在自己选择的 `BARYC_HOME` 下的 `external-plugins.json` 里登记 `baryc-plugin.json` 的绝对路径，并写明完全信任：
 
    ```json
-   { "plugins": [{ "manifest": "<绝对路径>/trusted-demo/orrery-plugin.json", "trust": "full" }] }
+   { "plugins": [{ "manifest": "<绝对路径>/trusted-demo/baryc-plugin.json", "trust": "full" }] }
    ```
 
 2. 重启 Hub，打开设置的“插件”，在“完全信任示例：群便签”卡片上点“确认信任…”，看清对话框里的说明和入口文件路径后确认。

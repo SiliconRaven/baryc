@@ -52,4 +52,4 @@ desktop.ini
 .archify/
 
 # Antigravity 真机实验记录（hook-dump.mjs），万一直接在仓库里用这个文件夹
-plugins/antigravity-orrery/hook-payloads.jsonl
+plugins/antigravity-baryc/hook-payloads.jsonl

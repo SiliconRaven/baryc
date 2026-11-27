@@ -1,5 +1,5 @@
 name: Bug Report / 问题反馈
-description: Report a bug in Orrery (Hub, desktop app, web UI, Star Map, adapters, or official plugins) / 反馈 Orrery 的问题
+description: Report a bug in Baryc (Hub, desktop app, web UI, Star Map, adapters, or official plugins) / 反馈 Baryc 的问题
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -7,13 +7,13 @@ body:
     attributes:
       value: |
         Thanks for reporting a bug! Please fill in the environment fields so we can reproduce it quickly.
-        - **Security issue?** Do **not** open a public issue — use [Private Vulnerability Reporting](https://github.com/SiliconRaven/orrery/security/advisories/new) instead.
+        - **Security issue?** Do **not** open a public issue — use [Private Vulnerability Reporting](https://github.com/SiliconRaven/baryc/security/advisories/new) instead.
         - **Privacy:** Redact tokens, secrets, personal paths, and private conversation content before pasting logs or screenshots.
 
   - type: input
-    id: orrery_version
+    id: baryc_version
     attributes:
-      label: Orrery Version / Orrery 版本
+      label: Baryc Version / Baryc 版本
       description: Release version (e.g. `0.10.0-beta.4`) or git commit SHA, and whether you used the Windows installer or ran from source.
       placeholder: "e.g. 0.10.0-beta.4 (Windows installer)"
     validations:

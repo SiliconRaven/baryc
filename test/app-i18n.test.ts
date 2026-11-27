@@ -65,7 +65,7 @@ test('browser page: the language select switches in place, saves the choice and 
       choice.value = 'en';
       change();
       assert.deepEqual(seen, ['en'], 'one change event');
-      assert.equal(stored.get('orrery.language'), 'en');
+      assert.equal(stored.get('baryc.language'), 'en');
       assert.equal(t('设置'), 'Settings');
       assert.equal(reloads(), 0, 'no reload');
       assert.match(note.textContent, /changes right away/, 'the note follows the language');
@@ -88,7 +88,7 @@ test('desktop collaboration page: the select is usable and rewrites only uiLang 
     assert.equal(url.searchParams.get('uiLang'), 'en');
     assert.equal(url.searchParams.get('x'), '1');
     assert.equal(url.hash, '#c=cluster-1', 'the selection in the fragment stays');
-    assert.equal(stored.get('orrery.language'), undefined, 'the browser preference is not written');
+    assert.equal(stored.get('baryc.language'), undefined, 'the browser preference is not written');
     assert.equal(t('设置'), 'Settings');
     assert.equal(reloads(), 0);
     assert.match(note.textContent, /desktop settings/);
@@ -119,7 +119,7 @@ test('app.js: a language switch redraws in place, and takes the desktop shell\'s
   assert.ok(source.includes('const sig = `${S.identity}|${language()}|${S.skillsVersion}|'));
   assert.ok(source.includes('const key = `${target}|${uploadsVersion}|${language()}`;'));
   assert.doesNotMatch(source, /confirmLanguageReload|beforeLanguageChange/);
-  const desktop = /addEventListener\('orrery:desktop-language', \(event\) => \{([\s\S]*?)\n\}\);/.exec(source)![1];
+  const desktop = /addEventListener\('baryc:desktop-language', \(event\) => \{([\s\S]*?)\n\}\);/.exec(source)![1];
   assert.match(desktop, /languageInAddress\(\) && \(event\.detail === 'zh' \|\| event\.detail === 'en'\)/);
   // stableList compares the language as well as the signature, so every list it guards is drawn again.
   assert.ok(source.includes('const sig = `${language()}\\n${signature}`;'));

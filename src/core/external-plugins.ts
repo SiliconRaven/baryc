@@ -100,7 +100,7 @@ export interface LifecycleOptions {
    * last, to name the entry whose manifest cannot be read); absent: the one in memory is reused.
    */
   reread?: (id: string, directory: string) => ExternalInstallation;
-  /** Why the user may not start this plugin now (ORRERY_DISABLED_PLUGINS); null when it may. */
+  /** Why the user may not start this plugin now (BARYC_DISABLED_PLUGINS); null when it may. */
   startRefusal?: (id: string) => string | null;
   /** Official plugins enabled in this Hub: a requirement on one of them is met. */
   officialRunning?: readonly string[];
@@ -1382,7 +1382,7 @@ export class ExternalPlugins {
   }
 
   /**
-   * What the user's start or restart is refused for before anything is read or stopped: ORRERY_DISABLED_PLUGINS. Its
+   * What the user's start or restart is refused for before anything is read or stopped: BARYC_DISABLED_PLUGINS. Its
    * requirements are judged in launch, by the manifest read from disk then (a repaired manifest may have dropped one).
    */
   private refuseStart(slot: Slot): void {

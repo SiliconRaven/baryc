@@ -1,5 +1,5 @@
 // Native DeepSeek Harness (DSH): the member is a session the user sees in the DSH desktop app. The Hub delivers into
-// it through the orrery plugin (plugins/dsh-orrery) that the user installed in DSH: the plugin holds the harness's
+// it through the baryc plugin (plugins/dsh-baryc) that the user installed in DSH: the plugin holds the harness's
 // shared bridge stream, so online = that stream is connected (DSH is running with the plugin). Sessions are listed
 // from DSH's projection cache, read-only. No createSession: the user creates sessions in the app.
 // deliver stays busy until the turn the delivery starts has ended (the plugin's POST /bridge/done), so messages that

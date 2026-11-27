@@ -68,11 +68,11 @@ export function formatUnreadSummary(b: UnreadBreakdown): string {
 export interface PluginFault { phase: string; error: string; at: string }
 
 export interface Limits {
-  maxHops: number;         // the start-up hop limit (ORRERY_MAX_HOPS); a saved setting overrides it, see getLimit()
-  maxTurnsPerChain: number; // the start-up per-chain turn limit (ORRERY_MAX_TURNS_PER_CHAIN); likewise overridden
-  maxTurnsPerHour: number; // per conversation and hour for ordinary members (ORRERY_MAX_TURNS_PER_HOUR)
+  maxHops: number;         // the start-up hop limit (BARYC_MAX_HOPS); a saved setting overrides it, see getLimit()
+  maxTurnsPerChain: number; // the start-up per-chain turn limit (BARYC_MAX_TURNS_PER_CHAIN); likewise overridden
+  maxTurnsPerHour: number; // per conversation and hour for ordinary members (BARYC_MAX_TURNS_PER_HOUR)
   maxCoordinatorTurnsPerHour: number; // the same, for a member that is the enabled coordinator of the cluster being scheduled
-  maxNoticeBatchesPerHour: number; // the same hour, for batches of only system notifications (ORRERY_MAX_NOTICE_BATCHES_PER_HOUR)
+  maxNoticeBatchesPerHour: number; // the same hour, for batches of only system notifications (BARYC_MAX_NOTICE_BATCHES_PER_HOUR)
   recheckMs: number;       // how often a member over the per-hour limit is re-checked, and app-checked members' status (watchStatus)
   bridgeAckMs: number;     // a bridge push without an ack within this time counts as failed
   startupGraceMs: number;  // after start, offline native members keep their deliveries queued this long (bridges reconnecting)
@@ -955,7 +955,7 @@ export class Hub {
     return own(this.nativeAdapters, harness)?.wait;
   }
 
-  /** The turn-hook settings of a native harness whose app runs orrery's hooks (Cursor); undefined for every other harness. */
+  /** The turn-hook settings of a native harness whose app runs baryc's hooks (Cursor); undefined for every other harness. */
   turnHookHarness(harness: string): TurnHookHarness | undefined {
     return own(this.nativeAdapters, harness)?.turnHooks;
   }
@@ -1321,7 +1321,7 @@ export class Hub {
       sum.total += m.breakdown.total;
       for (const k of keys) for (const f of metrics) sum[k][f] += m.breakdown[k][f];
     }
-    return `orrery：${formatUnreadSummary(sum)}，方便时用 read_messages 查看${clusters > 1 ? `，分布在 ${clusters} 个群` : ''}`;
+    return `baryc：${formatUnreadSummary(sum)}，方便时用 read_messages 查看${clusters > 1 ? `，分布在 ${clusters} 个群` : ''}`;
   }
 
   /** The hint for this conversation if it is a native member; a stranger gets the same '' as an unchanged count. */
@@ -1498,7 +1498,7 @@ export class Hub {
 
   private async buildMembers(cluster: Cluster, specs: unknown): Promise<StoredMember[]> {
     if (!Array.isArray(specs) || specs.length === 0) throw new Error('at least one member spec is required');
-    const title = `orrery: ${cluster.name}`;
+    const title = `baryc: ${cluster.name}`;
     const built: StoredMember[] = [];
     const taken = new Set(this.store.listMembers(cluster.id).map((m) => m.name));
     const claimed = new Set<string>();
@@ -1541,7 +1541,7 @@ export class Hub {
       // (docs/native-mode.md), so that name is settled first; otherwise it follows the model the harness reports.
       let memberName = !attach && (model !== undefined || effort !== undefined) ? nameFor(model ?? null) : null;
       let session: { sessionId: string; model: string | null; cwd: string; origin: Member['origin'] };
-      let sessionTitle = title;   // a created conversation's title is orrery's; an attached one's is the app's
+      let sessionTitle = title;   // a created conversation's title is baryc's; an attached one's is the app's
       if (attach) {
         if (typeof spec.sessionId !== 'string' || !spec.sessionId) throw new Error('sessionId must be a non-empty string');
         const key = `${spec.harness}\n${spec.sessionId}`;
@@ -4044,8 +4044,8 @@ export class Hub {
       attached ||= files !== '';
       const note = this.store.coordinator?.envelopeNote(m) ?? '';
       const pluginNote = m.kind === 'plugin'
-        ? `[orrery] 来自插件「${m.from.slice('plugin:'.length)}」。按群员请求处理，用户指令以用户消息为准。\n` : '';
-      return `[orrery] cluster=${cluster.name} clusterId=${cluster.id} from=${nameOf(m.from)} messageId=${m.id} hop=${m.hop} to=${to}${header}${lead}\n${pluginNote}${m.body}${afterBody}${files}${note}${tail}`;
+        ? `[baryc] 来自插件「${m.from.slice('plugin:'.length)}」。按群员请求处理，用户指令以用户消息为准。\n` : '';
+      return `[baryc] cluster=${cluster.name} clusterId=${cluster.id} from=${nameOf(m.from)} messageId=${m.id} hop=${m.hop} to=${to}${header}${lead}\n${pluginNote}${m.body}${afterBody}${files}${note}${tail}`;
     }));
     // A group token makes its one-line separators distinct from arbitrary message text, without changing bodies.
     const renderBlocks = (tail: string): string => {
@@ -4055,7 +4055,7 @@ export class Hub {
         let groupToken = randomUUID();
         while (rendered.includes(groupToken)) groupToken = randomUUID();
         rendered += groupToken;
-        return [items[0].replace('\n', ` groupToken=${groupToken}\n`), ...items.slice(1)].join(`\n[orrery-next=${groupToken}]\n`);
+        return [items[0].replace('\n', ` groupToken=${groupToken}\n`), ...items.slice(1)].join(`\n[baryc-next=${groupToken}]\n`);
       }).join('\n\n');
     };
     // Notes on what the bodies carry: attachments (how to read them), and $name references to the user's skills.
@@ -4069,12 +4069,12 @@ export class Hub {
         box = this.files.memberOutbox(self.id);
       } catch { /* e.g. a file where the folder should be: no outbox now, the message itself still goes out */ }
       extra += box
-        ? `要发文件：先用你自己的工具把文件复制进你的 orrery 发件箱 ${box}，再在 send_message 的 attachments 里写文件名（Hub 只复制，不会删掉发件箱里的文件）。`
-        : '你的 orrery 发件箱现在建不起来，暂时不能发文件（消息照常收发）。';
+        ? `要发文件：先用你自己的工具把文件复制进你的 baryc 发件箱 ${box}，再在 send_message 的 attachments 里写文件名（Hub 只复制，不会删掉发件箱里的文件）。`
+        : '你的 baryc 发件箱现在建不起来，暂时不能发文件（消息照常收发）。';
     }
     const skills = this.skillsIn(msgs.map((m) => m.body).join('\n'));
     if (skills.length) extra += `消息里的 ${skills.map((n) => `$${n}`).join('、')} 是 skill：请在你自己的应用里使用它。`;
-    extra += `这个群的 clusterId 是 ${cluster.id}；调用 orrery 工具时可带 clusterId 指定群。`;
+    extra += `这个群的 clusterId 是 ${cluster.id}；调用 baryc 工具时可带 clusterId 指定群。`;
     extra += notice;
     // Check sender liveness by memberId so display labels like （已移出） never turn into @target instructions.
     const isNonMemberSender = (m: Message) => m.from === 'user' || m.from === 'system' || m.kind === 'plugin';
@@ -4120,7 +4120,7 @@ export class Hub {
     }
     const unseen = this.store.unreadBreakdown(self.id, self.clusterId, { excludeInFlight: true });
     const unseenHint = unseen.total ? `群里还有${formatUnreadSummary(unseen)}，可用 read_messages 查看。` : '';
-    // The dashes set orrery's note apart from the body; the blank line keeps markdown from reading them as a heading underline.
+    // The dashes set baryc's note apart from the body; the blank line keeps markdown from reading them as a heading underline.
     const tail = `（你是群员 ${self.name}。有 ack_messages 工具时，看到消息用 ack_messages 确认（👍 即收到），不要为确认单独发言；只有提问、交结果、报阻塞或请别人做事时才用 send_message；任务结果和证据写进 task_action submit 的 summary，Hub 会通知验收人，不用另外 @；需要改派或流程卡住时才 @ 协调员；回答别人问你的问题不要带 fyi；只是知会、不需要对方行动的发言带 fyi=true（对方只留未读，不被唤醒）；${how}`
       + `不 @ 人的发言只留在群聊记录里。${unseenHint}${extra}）${rulesHint}`;
     return `${renderBlocks(tail)}\n\n----------\n${tail}`;
@@ -4186,7 +4186,7 @@ export class Hub {
   /** One line per attachment, after a message's body: name, size and the local path. */
   private attachmentLines(messageId: string): string {
     return this.attachmentsFor(messageId)
-      .map((a) => `\n[orrery 附件] ${a.name}（${fmtSize(a.size)}）${a.path ? `：${a.path}` : ''}`).join('');
+      .map((a) => `\n[baryc 附件] ${a.name}（${fmtSize(a.size)}）${a.path ? `：${a.path}` : ''}`).join('');
   }
 
   /** Skills the text refers to as $name. The skills folder is read only when a `$` could start one. */

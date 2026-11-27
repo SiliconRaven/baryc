@@ -32,7 +32,7 @@ jobs:
         run: |
           $version = (Get-Content desktop/package.json -Raw | ConvertFrom-Json).version
           if ($env:RELEASE_TAG -ne "v$version") { throw 'Tag and package version differ' }
-          $exe = Get-Item "desktop/dist/Orrery-$version-Setup-x64.exe"
+          $exe = Get-Item "desktop/dist/Baryc-$version-Setup-x64.exe"
           $checksum = "$($exe.FullName).sha256"
           "$((Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower())  $($exe.Name)" | Set-Content $checksum -Encoding utf8
-          gh release create $env:RELEASE_TAG $exe.FullName $checksum --verify-tag --prerelease --title "Orrery $env:RELEASE_TAG" --notes "Windows x64 Beta installer. Includes the runtime; no system Node installation is required."
+          gh release create $env:RELEASE_TAG $exe.FullName $checksum --verify-tag --prerelease --title "Baryc $env:RELEASE_TAG" --notes "Windows x64 Beta installer. Includes the runtime; no system Node installation is required."

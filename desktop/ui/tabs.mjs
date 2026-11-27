@@ -12,7 +12,7 @@ import { t, translateStatic } from '../../shared/i18n/index.js';
 import { translateDesktopPage } from './language.mjs';
 
 translateStatic(document);
-const api = window.orrery;
+const api = window.baryc;
 const $ = (id) => document.getElementById(id);
 const panel = $('panel');
 const panes = [...panel.querySelectorAll('.pane')];
@@ -66,7 +66,7 @@ function tabElement(id) {
   pick.addEventListener('click', () => api.select(id));
   box.append(pick);
   let close = null;
-  if (id !== 'orrery') {
+  if (id !== 'baryc') {
     close = make('button', { type: 'button', className: 'close' }, '×');
     close.addEventListener('click', () => api.close(id));
     box.append(close);
@@ -105,7 +105,7 @@ function updateTab(el, tab, s) {
 }
 
 function renderTabs(s) {
-  const list = [{ id: 'orrery', app: 'orrery', name: t('协作页'), title: '', status: 'bound' }, ...s.tabs];
+  const list = [{ id: 'baryc', app: 'baryc', name: t('协作页'), title: '', status: 'bound' }, ...s.tabs];
   for (const [id, el] of tabEls) {
     if (!list.some((t) => t.id === id)) { el.box.remove(); tabEls.delete(id); }
   }
@@ -123,7 +123,7 @@ function paneKey(s, i) {
   const id = s.panes[i];
   if (id === undefined) return 'none';
   if (id === null) return `empty:${s.language}`;
-  if (id === 'orrery') return JSON.stringify(['orrery', s.hub, s.language]);
+  if (id === 'baryc') return JSON.stringify(['baryc', s.hub, s.language]);
   const tab = s.tabs.find((t) => t.id === id);
   return JSON.stringify(['tab', id, tab?.name, tab?.status, s.language]);
 }
@@ -136,10 +136,10 @@ function fillPane(pane, s, i) {
   if (id === undefined) return;
   if (id === null) {
     pane.append(make('div', {}, t('空栏')), make('div', { className: 'hint' }, t('点这里选中这一栏，再点上面的一个标签，把它放进来。')));
-  } else if (id === 'orrery') {
-    if (s.hub.status === 'starting') pane.append(make('div', {}, t('正在连接 orrery Hub…')));
+  } else if (id === 'baryc') {
+    if (s.hub.status === 'starting') pane.append(make('div', {}, t('正在连接 baryc Hub…')));
     if (s.hub.status === 'error') {
-      pane.append(make('div', {}, t('orrery Hub 没能启动')), make('div', { className: 'message' }, s.hub.message), button(t('重试'), () => api.retry()));
+      pane.append(make('div', {}, t('baryc Hub 没能启动')), make('div', { className: 'message' }, s.hub.message), button(t('重试'), () => api.retry()));
     }
   } else {
     const tab = s.tabs.find((t) => t.id === id);
@@ -147,7 +147,7 @@ function fillPane(pane, s, i) {
     if (tab.status === 'bound') {
       pane.append(make('div', {}, t('{name} 停靠在这里。窗口被移开或被盖住了？', { name: tab.name })), button(t('放回这里'), () => api.select(tab.id)));
     } else {
-      pane.append(make('div', {}, t('{name} 的窗口已经关了或身份变了，orrery 没有再动它。', { name: tab.name })), button(t('选择窗口'), () => api.select(tab.id)));
+      pane.append(make('div', {}, t('{name} 的窗口已经关了或身份变了，baryc 没有再动它。', { name: tab.name })), button(t('选择窗口'), () => api.select(tab.id)));
     }
   }
 }

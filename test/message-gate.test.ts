@@ -59,9 +59,9 @@ function setup(clusters: Record<string, string[]>, plugins: PluginSpec[]): strin
     const directory = join(dir, 'plugins', plugin.id);
     mkdirSync(directory, { recursive: true });
     writeFileSync(join(directory, 'main.mjs'), script);
-    writeFileSync(join(directory, 'orrery-plugin.json'), JSON.stringify({ id: plugin.id, version: '1.0.0', name: `插件${plugin.id}`, apiVersion: 1,
+    writeFileSync(join(directory, 'baryc-plugin.json'), JSON.stringify({ id: plugin.id, version: '1.0.0', name: `插件${plugin.id}`, apiVersion: 1,
       entry: 'main.mjs', permissions: plugin.permissions, events: plugin.events ?? [], commands: [{ id: 'test', title: 'Test' }] }));
-    return { manifest: join(directory, 'orrery-plugin.json'), permissions: plugin.permissions, clusterIds: plugin.clusterIds,
+    return { manifest: join(directory, 'baryc-plugin.json'), permissions: plugin.permissions, clusterIds: plugin.clusterIds,
       events: plugin.events ?? [], writeClusterIds: plugin.writeClusterIds ?? [] };
   }) }));
   return dir;
@@ -78,8 +78,8 @@ async function mcpSend(app: App, session: string, args: Record<string, unknown>)
   const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret,
-      'x-orrery-session': session, 'x-orrery-harness': 'mock' },
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret,
+      'x-baryc-session': session, 'x-baryc-harness': 'mock' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'send_message', arguments: args } }),
   });
   const { result } = await res.json();
@@ -456,7 +456,7 @@ test('example referee: after the lead speaks, every other member may reply once 
   cpSync(join(REPO_ROOT, 'test', 'fixtures', 'reply-once-gate'), plugin, { recursive: true });
   writeFileSync(join(plugin, 'lead.json'), JSON.stringify({ lead: 'Lead' }));
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [
-    { manifest: join(plugin, 'orrery-plugin.json'), permissions: ['messages.gate'], clusterIds: [clusterId] }] }));
+    { manifest: join(plugin, 'baryc-plugin.json'), permissions: ['messages.gate'], clusterIds: [clusterId] }] }));
   app = await startTestHub({ dir, mock: { script } });
   try {
     app.hub.sendFromUser(clusterId, '@A speak first');

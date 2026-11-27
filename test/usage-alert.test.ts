@@ -8,7 +8,7 @@ const { usageAlertText } = await import(new URL('../src/web/public/ui.js', impor
 
 const totals = (input: number, cachedInput = 0, cacheWrite = 0, output = 0) => ({ input, cachedInput, cacheWrite, output, reasoning: 0 });
 const row = (turn: number | null, conversation: ReturnType<typeof totals> | null): MemberUsage => ({
-  memberId: 'm', harness: 'mock', viaOrrery: null, conversationSupported: true, latestTurnTokens: turn, conversation,
+  memberId: 'm', harness: 'mock', viaBaryc: null, conversationSupported: true, latestTurnTokens: turn, conversation,
 });
 
 test('a long native conversation shows on the usage report without a recorded turn, and tells the coordinator nothing', async () => {

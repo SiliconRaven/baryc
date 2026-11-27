@@ -18,7 +18,7 @@ const POLL_MS = 200;
 const RETRY_MS = 1_000;
 const LAUNCHER = resolve(import.meta.filename);
 
-export interface Health { app: 'orrery'; pid: number; state: string; home: string; db: string }
+export interface Health { app: 'baryc'; pid: number; state: string; home: string; db: string }
 /** One GET /api/health: nothing listening, no answer in time, or any HTTP answer (body: parsed JSON, else undefined). */
 export type HealthResult = { kind: 'refused' } | { kind: 'silent' } | { kind: 'answer'; status: number; body: unknown };
 export type Probe =
@@ -46,7 +46,7 @@ export const hubUrl = (port: number) => `http://127.0.0.1:${port}`;
 const URL_RE = /^http:\/\/127\.0\.0\.1:\d+(\/#token=[A-Za-z0-9._~-]+)?$/;
 const URL_PORT_RE = /^http:\/\/127\.0\.0\.1:(\d+)$/;
 
-/** ORRERY_API_TOKEN, else the one the Hub made in <home>/api-token (absent before its first start). */
+/** BARYC_API_TOKEN, else the one the Hub made in <home>/api-token (absent before its first start). */
 export function apiTokenOf(config: Config): string | undefined {
   if (config.apiToken) return config.apiToken;
   try {
@@ -72,7 +72,7 @@ export function getHealth(port: number, token?: string, timeoutMs = HEALTH_TIMEO
       res.on('data', (c: string) => { text += c; });
       res.on('end', () => {
         let body: unknown;
-        try { body = JSON.parse(text); } catch { /* not JSON: not orrery */ }
+        try { body = JSON.parse(text); } catch { /* not JSON: not baryc */ }
         finish({ kind: 'answer', status: res.statusCode ?? 0, body });
       });
       res.on('error', () => finish({ kind: 'silent' }));
@@ -93,7 +93,7 @@ const isStarting = (r: HealthResult) => r.kind === 'answer' && r.status === 503
 function asHealth(r: HealthResult): Health | null {
   if (r.kind !== 'answer' || r.status !== 200) return null;
   const b = r.body as Record<string, unknown> | undefined;
-  return b && b.app === 'orrery' && Number.isInteger(b.pid) && typeof b.state === 'string'
+  return b && b.app === 'baryc' && Number.isInteger(b.pid) && typeof b.state === 'string'
     && typeof b.home === 'string' && typeof b.db === 'string' ? b as unknown as Health : null;
 }
 
@@ -102,9 +102,9 @@ const samePath = (a: string, b: string) => process.platform === 'win32'
 const sameData = (h: Health, c: Config) => samePath(h.home, c.home) && samePath(h.db, c.dbPath);
 
 /**
- * Is our Hub there? hub.json must name a local address (on any port: a Hub started with another ORRERY_PORT on the
- * same data counts too), and that port's /api/health must answer as orrery with hub.json's pid. "none" only when
- * that is definite: no valid hub.json, nothing listening, an answer that is not orrery, or another pid (a stale
+ * Is our Hub there? hub.json must name a local address (on any port: a Hub started with another BARYC_PORT on the
+ * same data counts too), and that port's /api/health must answer as baryc with hub.json's pid. "none" only when
+ * that is definite: no valid hub.json, nothing listening, an answer that is not baryc, or another pid (a stale
  * file, whose pid is never used for anything). No answer, a non-200 answer or an unknown state is "unknown".
  */
 export async function probe(config: Config, health: LaunchDeps['health']): Promise<Probe> {
@@ -149,26 +149,26 @@ export async function launch(deps: LaunchDeps): Promise<number> {
     try {
       await deps.openBrowser(pageUrl(target, apiTokenOf(config)));
     } catch {
-      return fail(`orrery Hub 已在运行，但打不开默认浏览器。请手动在浏览器里打开 ${target}。`);
+      return fail(`baryc Hub 已在运行，但打不开默认浏览器。请手动在浏览器里打开 ${target}。`);
     }
     return 0;
   };
-  const unauthorized = (u: string) => `${u} 上的 orrery Hub 不接受本机的 API 令牌（${join(config.home, 'api-token')} 或环境变量 ORRERY_API_TOKEN），`
+  const unauthorized = (u: string) => `${u} 上的 baryc Hub 不接受本机的 API 令牌（${join(config.home, 'api-token')} 或环境变量 BARYC_API_TOKEN），`
     + '无法确认它用的是这份数据。启动器没有启动新的 Hub，也没有结束它。';
-  const otherData = (h: Health) => `已有一个 orrery Hub 在端口 ${config.port} 上运行，但用的是另一个数据目录（${h.home}，数据库 ${h.db}）。`
+  const otherData = (h: Health) => `已有一个 baryc Hub 在端口 ${config.port} 上运行，但用的是另一个数据目录（${h.home}，数据库 ${h.db}）。`
     + '启动器没有启动新的 Hub，也没有结束它。';
   const portInUse = `端口 ${config.port} 被别的程序占用。启动器没有结束它，也没有换端口或数据库。`
-    + '关掉占用这个端口的程序，或用环境变量 ORRERY_PORT 换一个端口后再试。';
+    + '关掉占用这个端口的程序，或用环境变量 BARYC_PORT 换一个端口后再试。';
   const occupied = async () => {
     const hub = await deps.registeredHub?.(config.port);
-    return hub ? `另一个 orrery Hub「${hub.name}」（${hub.home}）正在使用端口 ${config.port}。请先退出该 Hub，或为这个实例指定一个不同的 ORRERY_PORT。` : portInUse;
+    return hub ? `另一个 baryc Hub「${hub.name}」（${hub.home}）正在使用端口 ${config.port}。请先退出该 Hub，或为这个实例指定一个不同的 BARYC_PORT。` : portInUse;
   };
   const withTail = (text: string, tail: string) => (tail ? `${text}\n\n日志最后几行：\n${tail}` : text);
 
-  if (config.port === 0) return fail('ORRERY_PORT 为 0（随机端口）时不能用启动器：请设一个固定端口，或不设（默认 4317）。');
+  if (config.port === 0) return fail('BARYC_PORT 为 0（随机端口）时不能用启动器：请设一个固定端口，或不设（默认 4317）。');
   const deadline = deps.now() + START_TIMEOUT_MS;
-  const stillStopping = `一个 orrery Hub 正在退出，${START_TIMEOUT_MS / 1000} 秒内没有退完，请稍后再试。启动器没有结束它。`;
-  const unconfirmed = (u: string) => `hub.json 指向的 ${u} 没有回答，无法确认上一个 orrery Hub 是否已经退出。启动器没有启动新的 Hub。`
+  const stillStopping = `一个 baryc Hub 正在退出，${START_TIMEOUT_MS / 1000} 秒内没有退完，请稍后再试。启动器没有结束它。`;
+  const unconfirmed = (u: string) => `hub.json 指向的 ${u} 没有回答，无法确认上一个 baryc Hub 是否已经退出。启动器没有启动新的 Hub。`
     + `如果确定它已经不在了，删掉 ${join(config.home, 'hub.json')} 后再试。`;
   /**
    * Before every start: reuse a running Hub; wait out a stopping one, or one that cannot be confirmed gone (never
@@ -208,9 +208,9 @@ export async function launch(deps: LaunchDeps): Promise<number> {
       await deps.sleep(POLL_MS);
       r = await deps.health(config.port);
     }
-    if (isStarting(r)) return fail(`端口 ${config.port} 上的 orrery Hub ${START_TIMEOUT_MS / 1000} 秒内没有启动完，请稍后再试。启动器没有启动新的 Hub，也没有结束它。`);
+    if (isStarting(r)) return fail(`端口 ${config.port} 上的 baryc Hub ${START_TIMEOUT_MS / 1000} 秒内没有启动完，请稍后再试。启动器没有启动新的 Hub，也没有结束它。`);
     if (r.kind === 'silent') {
-      return fail(`端口 ${config.port} 上的程序 ${START_TIMEOUT_MS / 1000} 秒内没有回答（可能是还没启动完的 orrery Hub，也可能是别的程序）。`
+      return fail(`端口 ${config.port} 上的程序 ${START_TIMEOUT_MS / 1000} 秒内没有回答（可能是还没启动完的 baryc Hub，也可能是别的程序）。`
         + '启动器没有启动新的 Hub，也没有结束它。');
     }
     const h = asHealth(r);
@@ -228,7 +228,7 @@ export async function launch(deps: LaunchDeps): Promise<number> {
       // The port was held when this Hub tried it and is free now: the holder (a Hub that was exiting) just went.
       if (!/EADDRINUSE/.test(tail)) {
         const hint = /ERR_MODULE_NOT_FOUND/.test(tail) ? `\n缺少依赖：先在仓库目录 ${REPO_ROOT} 里运行 npm ci，再试一次。` : '';
-        return fail(withTail(`orrery Hub 启动失败。${hint}`, tail));
+        return fail(withTail(`baryc Hub 启动失败。${hint}`, tail));
       }
       await deps.sleep(RETRY_MS);
       retry = true;
@@ -238,7 +238,7 @@ export async function launch(deps: LaunchDeps): Promise<number> {
       if (again !== null) return again;
     }
   }
-  return fail(withTail(`orrery Hub 没有在 ${START_TIMEOUT_MS / 1000} 秒内就绪。它可能还在启动：稍后再打开一次，或查看日志。`, logTail(logFile, from)));
+  return fail(withTail(`baryc Hub 没有在 ${START_TIMEOUT_MS / 1000} 秒内就绪。它可能还在启动：稍后再打开一次，或查看日志。`, logTail(logFile, from)));
 }
 
 /**
@@ -246,7 +246,7 @@ export async function launch(deps: LaunchDeps): Promise<number> {
  * relative values (resolved against the launcher's working directory) mean the same in the Hub (cwd: REPO_ROOT).
  */
 export function childEnv(env: Env, config: Config): Env {
-  return { ...env, ORRERY_HOME: config.home, ORRERY_DB: config.dbPath, ORRERY_REGISTRY: config.registryDir, ORRERY_PORT: String(config.port) };
+  return { ...env, BARYC_HOME: config.home, BARYC_DB: config.dbPath, BARYC_REGISTRY: config.registryDir, BARYC_PORT: String(config.port) };
 }
 
 /** Starts `node src/main.ts` detached, without a window, output appended to logFile. */
@@ -286,19 +286,19 @@ export const runPowerShell: PowerShellRunner = (script, vars) => new Promise((do
 export const DIALOG_SCRIPT = [
   'Add-Type -AssemblyName System.Windows.Forms',
   '$owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }',
-  "[void][System.Windows.Forms.MessageBox]::Show($owner, $env:ORRERY_LAUNCHER_MESSAGE, 'orrery', 'OK', 'Error')",
+  "[void][System.Windows.Forms.MessageBox]::Show($owner, $env:BARYC_LAUNCHER_MESSAGE, 'baryc', 'OK', 'Error')",
 ].join('; ');
 
 export async function showErrorDialog(message: string, run: PowerShellRunner = runPowerShell, platform: string = process.platform): Promise<void> {
   console.error(message);
-  if (platform === 'win32') await run(DIALOG_SCRIPT, { ORRERY_LAUNCHER_MESSAGE: message });
+  if (platform === 'win32') await run(DIALOG_SCRIPT, { BARYC_LAUNCHER_MESSAGE: message });
 }
 
 /** Opens only the local Hub address in the default browser. */
 export async function openInBrowser(url: string, run: PowerShellRunner = runPowerShell, platform: string = process.platform): Promise<void> {
   if (!URL_RE.test(url)) throw new Error(`refusing to open ${url}`);
   if (platform === 'win32') {
-    const r = await run('Start-Process -FilePath $env:ORRERY_LAUNCHER_URL', { ORRERY_LAUNCHER_URL: url });
+    const r = await run('Start-Process -FilePath $env:BARYC_LAUNCHER_URL', { BARYC_LAUNCHER_URL: url });
     if (r.code !== 0) throw new Error(`could not open the browser (PowerShell exit code ${r.code})`);
     return;
   }
@@ -308,30 +308,30 @@ export async function openInBrowser(url: string, run: PowerShellRunner = runPowe
 export const SHORTCUT_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
   '[Console]::OutputEncoding = [Text.Encoding]::UTF8',
-  "$path = Join-Path ([Environment]::GetFolderPath('Desktop')) 'orrery.lnk'",
+  "$path = Join-Path ([Environment]::GetFolderPath('Desktop')) 'baryc.lnk'",
   '$existed = Test-Path -LiteralPath $path',
   '$s = (New-Object -ComObject WScript.Shell).CreateShortcut($path)',
-  '$s.TargetPath = $env:ORRERY_SHORTCUT_TARGET',
-  '$s.Arguments = $env:ORRERY_SHORTCUT_ARGUMENTS',
-  '$s.WorkingDirectory = $env:ORRERY_SHORTCUT_DIR',
-  '$s.IconLocation = $env:ORRERY_SHORTCUT_ICON',
+  '$s.TargetPath = $env:BARYC_SHORTCUT_TARGET',
+  '$s.Arguments = $env:BARYC_SHORTCUT_ARGUMENTS',
+  '$s.WorkingDirectory = $env:BARYC_SHORTCUT_DIR',
+  '$s.IconLocation = $env:BARYC_SHORTCUT_ICON',
   '$s.WindowStyle = 7',   // minimized
-  "$s.Description = 'orrery'",
+  "$s.Description = 'baryc'",
   '$s.Save()',
   "if ($existed) { 'replaced|' + $path } else { 'created|' + $path }",
 ].join('; ');
 
-/** npm run shortcut: writes orrery.lnk on the Desktop (Windows only). */
+/** npm run shortcut: writes baryc.lnk on the Desktop (Windows only). */
 export async function createShortcut(run: PowerShellRunner = runPowerShell, platform: string = process.platform): Promise<number> {
   if (platform !== 'win32') {
-    console.log('桌面快捷方式只支持 Windows。其他系统用 npm run open 打开 orrery。');
+    console.log('桌面快捷方式只支持 Windows。其他系统用 npm run open 打开 baryc。');
     return 1;
   }
   const r = await run(SHORTCUT_SCRIPT, {
-    ORRERY_SHORTCUT_TARGET: process.execPath,
-    ORRERY_SHORTCUT_ARGUMENTS: `"${LAUNCHER}"`,
-    ORRERY_SHORTCUT_DIR: REPO_ROOT,
-    ORRERY_SHORTCUT_ICON: join(REPO_ROOT, 'desktop', 'assets', 'orrery-icon.ico'),
+    BARYC_SHORTCUT_TARGET: process.execPath,
+    BARYC_SHORTCUT_ARGUMENTS: `"${LAUNCHER}"`,
+    BARYC_SHORTCUT_DIR: REPO_ROOT,
+    BARYC_SHORTCUT_ICON: join(REPO_ROOT, 'desktop', 'assets', 'baryc-icon.ico'),
   });
   const [status, path] = r.stdout.trim().split('|');
   if (r.code !== 0 || !path) {
@@ -381,7 +381,7 @@ if (import.meta.main) {
       code = await launch(ensure ? ensureDeps(deps, printLine) : deps);
     }
   } catch (e) {
-    const message = `orrery 启动器出错：${e instanceof Error ? e.message : String(e)}`;
+    const message = `baryc 启动器出错：${e instanceof Error ? e.message : String(e)}`;
     if (ensure) await printLine(JSON.stringify({ error: message }));
     else await showErrorDialog(message);
     code = 1;

@@ -33,7 +33,7 @@ test('1: attach / project specs, default names with suffixes, all persisted', as
     assert.ok(created.members.every((m) => !('mode' in m)), 'there is one mode: members carry no mode field');
     assert.deepEqual([a2.origin, a2.workerSessionId], ['attached', 's2']);
     assert.deepEqual([proj.origin, proj.cwd], ['created', p2]);
-    assert.deepEqual(app.native.created.map((c) => c.title), ['orrery: c1']);
+    assert.deepEqual(app.native.created.map((c) => c.title), ['baryc: c1']);
     assert.deepEqual(created.members.map((m) => m.name), ['mock-1', 'mock-1-2', 'mock-1-3']);
     assert.ok(created.members.every((m) => m.clusterId === created.cluster.id && m.model === 'mock-1'));
 
@@ -155,7 +155,7 @@ test('creating a conversation needs mode "native" and a project: an isolated-era
       assert.equal(r.status, 400, JSON.stringify(spec));
       assert.match(r.error, /isolated mode was removed/);
     }
-    // mode "native" but no project: there is no default folder (ORRERY_SANDBOX is gone).
+    // mode "native" but no project: there is no default folder (BARYC_SANDBOX is gone).
     for (const projectPath of [undefined, '', '   ']) {
       const r = await post('/api/clusters', { name: 'np', members: [{ harness: 'mock', mode: 'native', ...(projectPath === undefined ? {} : { projectPath }) }] });
       assert.equal(r.status, 400);
@@ -173,8 +173,8 @@ test('creating a conversation needs mode "native" and a project: an isolated-era
     assert.equal(app.store.listMembers(cluster.id).length, 2);
     const { members: [made] } = await app.api('POST', `/api/clusters/${cluster.id}/members`, { members: [{ harness: 'mock', mode: 'native', projectPath: app.project }] });
     assert.deepEqual([made.origin, made.cwd], ['created', app.project]);
-    // The old ORRERY_SANDBOX setting is gone: a new conversation never lands in a default folder.
-    assert.equal(readFileSync(join(REPO_ROOT, '.env.example'), 'utf8').includes('ORRERY_SANDBOX'), false);
+    // The old BARYC_SANDBOX setting is gone: a new conversation never lands in a default folder.
+    assert.equal(readFileSync(join(REPO_ROOT, '.env.example'), 'utf8').includes('BARYC_SANDBOX'), false);
   } finally {
     await app.close();
   }

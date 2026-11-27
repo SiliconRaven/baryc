@@ -21,7 +21,7 @@ export const TOOL_LIMITS = Object.freeze({
   /** The JSON of one tool's name, description and inputSchema, and of all of a plugin's tools together. */
   maxToolBytes: 4 * 1024,
   maxPluginToolBytes: 16 * 1024,
-  /** The name members see: `mcp__orrery__` (13 characters, how Claude Code names MCP tools) + 48 stays within the 64 of model APIs. */
+  /** The name members see: `mcp__baryc__` (12 characters, how Claude Code names MCP tools) + 48 stays within the 64 of model APIs. */
   maxMemberName: 48,
   timeoutMs: 10_000,
   /** The arguments' JSON (UTF-8) a call may carry: well inside one 64 KiB protocol frame with its envelope and context. */
@@ -41,7 +41,7 @@ const TOOL_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 const PROPERTY_NAME = /^[a-z][A-Za-z0-9_]{0,31}$/;
 /** The Hub adds this argument itself (which of the conversation's clusters the call is for); a tool cannot declare it. */
 const CLUSTER_ARGUMENT = 'clusterId';
-const CLUSTER_ARGUMENT_HELP = 'Cluster ID from the orrery envelope; needed when this conversation is in several clusters.';
+const CLUSTER_ARGUMENT_HELP = 'Cluster ID from the baryc envelope; needed when this conversation is in several clusters.';
 
 /**
  * A plugin id has no `_` (lowercase letters, digits and `-`), so the first `_` after the prefix ends it: no two

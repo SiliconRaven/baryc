@@ -50,7 +50,7 @@ export function fixtureHome(root: string): { home: string; shared: string } {
   ].join('\n'));
   write(join(home, '.codex', 'skills', '.system', 'sys-skill', 'SKILL.md'), skillMd('sys-skill', 'built in'));
   write(join(home, '.cursor', 'mcp.json'), JSON.stringify({ mcpServers: { sse1: { url: 'http://127.0.0.1:9000/sse', headers: { 'x-api-key': 'SECRET-HEADER-VALUE' } } } }));
-  write(join(home, '.zcode', 'cli', 'config.json'), JSON.stringify({ mcp: { servers: { orrery: { type: 'http', url: 'http://127.0.0.1:4400/mcp', headers: { 'x-orrery-bridge': 'SECRET-HEADER-VALUE' } } } } }));
+  write(join(home, '.zcode', 'cli', 'config.json'), JSON.stringify({ mcp: { servers: { baryc: { type: 'http', url: 'http://127.0.0.1:4400/mcp', headers: { 'x-baryc-bridge': 'SECRET-HEADER-VALUE' } } } } }));
   write(join(home, '.zcode', 'skills', 'zed', 'SKILL.md'), skillMd('zed', 'ZCode skill'));
   write(join(home, '.workbuddy', 'mcp.json'), '{ this is not json SECRET-HEADER-VALUE');
   write(join(home, '.gemini', 'config', 'mcp_config.json'), JSON.stringify({ mcpServers: { ag: { serverUrl: 'https://ag.example.com/secret-path-seg' } } }));

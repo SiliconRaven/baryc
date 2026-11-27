@@ -142,8 +142,8 @@ export function pluginToolsView(plugin) {
 
 const UI_PLACES = { titlebar: '群聊标题栏（一个状态标签和它的面板）', workbench: '任务工作台（一个以插件命名的标签页）',
   starmap: '星图面板（在星图悬浮窗里显示）',
-  marks: '消息、成员和任务上的小标记（由 orrery 画，插件只给文字和状态）' };
-const UI_NOTE = '网页界面（ui.show）：插件自己的页面在隔离的框架里显示，外面由 orrery 画一圈写着插件名和“第三方插件”的边框。'
+  marks: '消息、成员和任务上的小标记（由 baryc 画，插件只给文字和状态）' };
+const UI_NOTE = '网页界面（ui.show）：插件自己的页面在隔离的框架里显示，外面由 baryc 画一圈写着插件名和“第三方插件”的边框。'
   + '它读不到你的登录、页面内容和 Hub 接口，只能和这个插件自己的进程通信；插件进程本身仍是不受限的本地程序。';
 /** Where the manifest asks to show its UI, which places are granted, and in which clusters (its read clusters). */
 export function pluginUiView(plugin) {
@@ -306,8 +306,8 @@ export function pluginRuntimeView(plugin, busy, act = () => {}) {
 export function trustConfirmText(plugin) {
   return {
     title: `完全信任“${plugin.name}”？`,
-    message: `确认后，“${plugin.name}”和 orrery 本身拥有相同的权限：它的代码在 Hub 进程里运行，可以读写 Hub 数据库里的全部数据（所有群聊的消息、成员、任务和设置），`
-      + '参与投递和 Hub 内部的处理，给群员注册工具、提供自己的接口；它的网页模块（如果有）和 orrery 的页面在同一页里运行，能读写这个页面上的一切。\n\n'
+    message: `确认后，“${plugin.name}”和 baryc 本身拥有相同的权限：它的代码在 Hub 进程里运行，可以读写 Hub 数据库里的全部数据（所有群聊的消息、成员、任务和设置），`
+      + '参与投递和 Hub 内部的处理，给群员注册工具、提供自己的接口；它的网页模块（如果有）和 baryc 的页面在同一页里运行，能读写这个页面上的一切。\n\n'
       + '它出错可能让 Hub 停止工作或弄坏页面，改坏的数据不会自动恢复；“用户能看到每个成员收到了什么”、防循环上限这些保护管不到它。只确认你信任作者的插件。\n\n'
       + `入口文件：${plugin.trust.entry}\n这个确认绑定的是这个路径：文件换了位置要重新确认；文件内容和它导入的其他模块以后改了，不会要求重新确认。重启 Hub 后生效。`,
     confirmText: '确认信任', danger: true,
@@ -329,11 +329,11 @@ export function pluginTrustView(plugin, busy, setTrust = () => {}) {
     : trust.entry && trust.state !== 'failed' ? h('button', { type: 'button', class: 'small danger', disabled: busy, 'data-plugin-trust': 'confirm',
       'data-key': `trust:${plugin.id}`, 'aria-haspopup': 'dialog', onclick: () => setTrust(plugin, true) }, '确认信任…') : null;
   return h('div', { class: 'plugin-runtime', 'data-plugin-trust-view': plugin.id },
-    note('完全信任：和 orrery 本身权限相同，在 Hub 进程里运行，不受第三方插件的授权和沙盒限制。', 'plugin-trust'),
+    note('完全信任：和 baryc 本身权限相同，在 Hub 进程里运行，不受第三方插件的授权和沙盒限制。', 'plugin-trust'),
     trust.entry ? note(`入口文件：${trust.entry}`) : null,
     trust.error ? note(`跳过的原因：${trust.error}`, 'plugin-error') : null,
     trust.fileError ? note(`现在读不到 plugins.json（${trust.fileError}），这里显示的是 Hub 启动时读到的确认；修好文件后再确认或撤销。`, 'plugin-error') : null,
-    trust.state === 'safe-mode' ? note('安全模式（ORRERY_SAFE_MODE=1）：这次启动没有加载任何完全信任插件。') : null,
+    trust.state === 'safe-mode' ? note('安全模式（BARYC_SAFE_MODE=1）：这次启动没有加载任何完全信任插件。') : null,
     trust.state === 'path-changed' ? note('入口文件的路径和你确认时不同，旧的确认不再有效。确认前先核对路径。', 'plugin-error') : null,
     off ? note('功能已关闭：仍会运行它的数据表迁移，以及移出成员、永久删除群聊时清理它的数据；其他部分都不运行。') : null,
     h('div', { class: 'plugin-actions' }, button, h('span', { class: 'muted' }, '确认、撤销和启用开关都在重启 Hub 后生效。')));
@@ -545,8 +545,8 @@ export function createPluginSettings(api, list, configure) {
         t('检查官方插件更新')),
       candidates?.length === 0 ? h('span', { class: 'muted', role: 'status' }, t('没有发现官方插件更新')) : null) : null;
     list.replaceChildren(
-      pluginGroup(t('官方插件'), t('由 orrery 发布，在 Hub 进程里运行。'), officialRows.map(card), t('没有官方插件。'), updateAction),
-      pluginGroup(t('第三方插件'), t('你在 external-plugins.json 里登记的插件：受限插件是独立进程，按授权工作；标着“完全信任”的在 Hub 进程里运行，和 orrery 权限相同。只运行你信任的代码。'),
+      pluginGroup(t('官方插件'), t('由 baryc 发布，在 Hub 进程里运行。'), officialRows.map(card), t('没有官方插件。'), updateAction),
+      pluginGroup(t('第三方插件'), t('你在 external-plugins.json 里登记的插件：受限插件是独立进程，按授权工作；标着“完全信任”的在 Hub 进程里运行，和 baryc 权限相同。只运行你信任的代码。'),
         [...installed.filter((p) => !official(p)).map(card), ...skippedRegistrations.map(skippedRegistrationCard)],
         t('还没有第三方插件。可以在下方安装。')));
   };

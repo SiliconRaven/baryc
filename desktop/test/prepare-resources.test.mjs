@@ -7,14 +7,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { stageHub, verifySha256 } from '../scripts/prepare-resources.mjs';
+import { extractZip, stageHub, verifySha256 } from '../scripts/prepare-resources.mjs';
 
 test('resource staging rejects changed archives and excludes untracked runtime data and dependencies', async () => {
   const bytes = Buffer.from('verified fixture');
   const sha = createHash('sha256').update(bytes).digest('hex');
   verifySha256(bytes, sha);
   assert.throws(() => verifySha256(Buffer.from('changed fixture'), sha), /SHA256 mismatch/);
-  const temp = await mkdtemp(join(tmpdir(), 'orrery-resources-'));
+  const temp = await mkdtemp(join(tmpdir(), 'baryc-resources-'));
   try {
     const source = join(temp, 'source');
     const staged = join(temp, 'hub');
@@ -37,7 +37,7 @@ test('resource staging rejects changed archives and excludes untracked runtime d
 
 test('staged Hub includes every module scripts/ship.ts imports', async () => {
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  const temp = await mkdtemp(join(tmpdir(), 'orrery-staged-ship-'));
+  const temp = await mkdtemp(join(tmpdir(), 'baryc-staged-ship-'));
   try {
     const staged = join(temp, 'hub');
     await stageHub(repoRoot, staged);
@@ -48,6 +48,30 @@ test('staged Hub includes every module scripts/ship.ts imports', async () => {
     assert.equal(result.status, 1, result.stderr);
     assert.doesNotMatch(result.stderr, /ERR_MODULE_NOT_FOUND/);
     assert.match(result.stderr, /^ship: Unknown option '--help'/m);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+test('extractZip unpacks archives cleanly via .NET ZipFile without Expand-Archive', { skip: process.platform !== 'win32' }, async () => {
+  const temp = await mkdtemp(join(tmpdir(), 'baryc-zip-test '));
+  try {
+    const src = join(temp, 'src');
+    const archive = join(temp, 'node bundle.zip');
+    const dest = join(temp, 'unpack dir');
+    await mkdir(join(src, 'nested'), { recursive: true });
+    await writeFile(join(src, 'nested', 'hello.txt'), 'ok-24');
+    await mkdir(dest, { recursive: true });
+    await writeFile(join(dest, 'stale.txt'), 'must-go');
+    const q = (v) => `'${v.replaceAll("'", "''")}'`;
+    const mk = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      `$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory(${q(src)}, ${q(archive)})`], {
+      encoding: 'utf8', windowsHide: true,
+    });
+    assert.equal(mk.status, 0, mk.stderr);
+    await extractZip(archive, dest, temp);
+    assert.equal(await readFile(join(dest, 'nested', 'hello.txt'), 'utf8'), 'ok-24');
+    assert.equal(existsSync(join(dest, 'stale.txt')), false);
   } finally {
     await rm(temp, { recursive: true, force: true });
   }

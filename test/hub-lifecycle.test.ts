@@ -14,7 +14,7 @@ import { bearer, holdScript, startTestHub, tempDir, TEST_TOKEN, waitFor, withFre
 /** Spawns `node src/main.ts` (what `npm start` runs) on these paths. */
 function startMain(env: Record<string, string>) {
   const child = spawn(process.execPath, ['src/main.ts'], {
-    cwd: REPO_ROOT, env: { ...process.env, ORRERY_API_TOKEN: TEST_TOKEN, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: REPO_ROOT, env: { ...process.env, BARYC_API_TOKEN: TEST_TOKEN, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   const out = { text: '' };
   child.stdout.on('data', (c) => { out.text += c; });
@@ -117,7 +117,7 @@ test('launcher 2: a second Hub on the same port and database fails with EADDRINU
     const discovery = readFileSync(join(app.home, 'hub.json'), 'utf8');
     const secret = readFileSync(join(app.home, 'secret'), 'utf8');
 
-    const b = startMain({ ORRERY_PORT: String(port), ORRERY_DB: join(app.dir, 'test.db'), ORRERY_HOME: app.home });
+    const b = startMain({ BARYC_PORT: String(port), BARYC_DB: join(app.dir, 'test.db'), BARYC_HOME: app.home });
     const [code] = await b.exit;
     assert.notEqual(code, 0);
     assert.match(b.out.text, /EADDRINUSE/);
@@ -139,7 +139,7 @@ test('launcher 4: /api/health describes the Hub without the bridge secret', asyn
     const text = await res.text();
     const health = JSON.parse(text);
     assert.match(health.instance, /^[0-9a-f]{32}$/, 'this start of the Hub');
-    assert.deepEqual(health, { app: 'orrery', pid: process.pid, instance: health.instance, state: 'running', home: app.home, db: join(app.dir, 'test.db'), executable: process.execPath });
+    assert.deepEqual(health, { app: 'baryc', pid: process.pid, instance: health.instance, state: 'running', home: app.home, db: join(app.dir, 'test.db'), executable: process.execPath });
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     assert.ok(!text.includes(secret));
     // Same Host check as the rest of the API.
@@ -203,7 +203,7 @@ test('launcher 4: shutdown refuses GET, cross-site and non-JSON requests; repeat
 test('launcher 4: node src/main.ts exits after POST /api/shutdown, removes hub.json and keeps the data', async () => {
   const dir = tempDir();
   const home = join(dir, 'home');
-  const hub = startMain({ ORRERY_PORT: '0', ORRERY_DB: join(dir, 'h.db'), ORRERY_HOME: home, ORRERY_MOCK: '1' });
+  const hub = startMain({ BARYC_PORT: '0', BARYC_DB: join(dir, 'h.db'), BARYC_HOME: home, BARYC_MOCK: '1' });
   try {
     const url = await waitFor(() => /listening on (http:\S+)/.exec(hub.out.text)?.[1], 'hub to start', 10_000);
     const send = (path: string, body: unknown) => fetch(url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

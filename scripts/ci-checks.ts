@@ -3,7 +3,7 @@
 // A check that exits non-zero gets one more run (like ship); one that only passed on the second run is printed
 // as a GitHub Actions warning so a flaky test stays visible. A check that runs past its limit is not rerun:
 // its whole process tree is killed, and the run stops once every process of that tree is gone.
-// ORRERY_CHECK_TIMEOUT_SCALE multiplies every limit, for CI only; local merges keep the limits in the file.
+// BARYC_CHECK_TIMEOUT_SCALE multiplies every limit, for CI only; local merges keep the limits in the file.
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -16,7 +16,7 @@ export type Outcome =
   | { kind: 'timeout'; ms: number; leftover: number[]; listed: boolean };
 export type RunOne = (check: Check, limitMs: number) => Promise<Outcome>;
 
-export const SCALE_ENV = 'ORRERY_CHECK_TIMEOUT_SCALE';
+export const SCALE_ENV = 'BARYC_CHECK_TIMEOUT_SCALE';
 
 export function parseChecks(text: string): Check[] {
   const checks = JSON.parse(text)?.checks;

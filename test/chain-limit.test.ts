@@ -52,7 +52,7 @@ test('chain 1: 20 by default; the start-up value applies until one is saved, whi
     await fresh.close();
   }
 
-  const limits = { maxTurnsPerChain: 4 };   // what ORRERY_MAX_TURNS_PER_CHAIN=4 hands the Hub
+  const limits = { maxTurnsPerChain: 4 };   // what BARYC_MAX_TURNS_PER_CHAIN=4 hands the Hub
   const app = await startTestHub({ limits });
   try {
     assert.deepEqual(chainOf(await app.api('GET', '/api/settings')), { maxTurnsPerChain: finite(4), maxTurnsPerChainSource: 'startup' });
@@ -154,7 +154,7 @@ test('chain 5: a malformed saved value or start-up value stops the Hub, naming t
   await assert.rejects(startTestHub({ dir }), /saved setting max_turns_per_chain is invalid/);
   const mem = new Store(':memory:');
   try {
-    assert.throws(() => new Hub({ store: mem, nativeAdapters: {}, limits: { maxTurnsPerChain: 2 ** 53 } }), /ORRERY_MAX_TURNS_PER_CHAIN/);
+    assert.throws(() => new Hub({ store: mem, nativeAdapters: {}, limits: { maxTurnsPerChain: 2 ** 53 } }), /BARYC_MAX_TURNS_PER_CHAIN/);
   } finally {
     mem.close();
   }

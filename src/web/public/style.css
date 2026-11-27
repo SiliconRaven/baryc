@@ -1,7 +1,7 @@
-/* orrery web UI. Calm flat chat layout: clusters | chat | member panel, with draggable dividers between them.
+/* baryc web UI. Calm flat chat layout: clusters | chat | member panel, with draggable dividers between them.
    Light/dark: every themed colour is light-dark(light, dark), decided by `color-scheme`. That follows the system unless
-   settings → 外观 put data-theme="light|dark|orrery" on <html> (theme.js); so there is no prefers-color-scheme block to keep
-   in step. "orrery" (星仪) is a third palette: it overrides the same tokens below :root. */
+   settings → 外观 put data-theme="light|dark|baryc" on <html> (theme.js); so there is no prefers-color-scheme block to keep
+   in step. "baryc" (星仪) is a third palette: it overrides the same tokens below :root. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f4f4f2, #141518);
@@ -54,10 +54,10 @@
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
-/* 星仪 (data-theme="orrery"): a dark theme after the app icon, steel-blue rings and a glowing light. It overrides every
+/* 星仪 (data-theme="baryc"): a dark theme after the app icon, steel-blue rings and a glowing light. It overrides every
    colour token above with the same names, and is `color-scheme: dark`, so any light-dark() outside :root (workbench label
    tones, --wb-review) takes its dark value. The test in test/theme-palette.test.ts keeps the two lists in step. */
-:root[data-theme="orrery"] {
+:root[data-theme="baryc"] {
   color-scheme: dark;
   --bg: #070b16;
   --surface: #0e1528;
@@ -624,7 +624,7 @@ label.command-check { display: flex; align-items: center; gap: var(--s-2); }
 @media (max-width: 640px) {
   .pui-panel { left: 0; right: 0; width: auto; max-width: none; border-radius: 0; border-left: 0; border-right: 0; }
 }
-/* Marks on messages, members and tasks (plugin-ui.js marksSlot): host-drawn, dashed (never like orrery's own solid labels),
+/* Marks on messages, members and tasks (plugin-ui.js marksSlot): host-drawn, dashed (never like baryc's own solid labels),
    the third-party icon first, the state as a dot in the running/done/failed colour or the accent for info. */
 .pui-marks { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
 .pui-marks[hidden] { display: none; }
@@ -1181,11 +1181,11 @@ dialog.viewer[open] { display: flex; }
 /* A hidden member (docs/cluster-members.md「隐身」): words and an icon, not colour alone. */
 .hidden-mark { margin-left: .4em; }
 
-/* ---- 星仪 flavour: the only rules besides its tokens that look at data-theme="orrery". Colour only, through tokens; no
+/* ---- 星仪 flavour: the only rules besides its tokens that look at data-theme="baryc". Colour only, through tokens; no
    size, spacing or layout. Primary buttons and the brand mark glow faintly, like the light inside the icon's rings. ---- */
-:root[data-theme="orrery"] button.primary { box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 55%, transparent); }
-:root[data-theme="orrery"] .brand-mark { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 70%, transparent)); }
-:root[data-theme="orrery"] #sidebar { border-right-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
-:root[data-theme="orrery"] :is(.chat-head, .workbench-head, .settings-dialog .settings-head) {
+:root[data-theme="baryc"] button.primary { box-shadow: 0 0 12px -2px color-mix(in srgb, var(--accent) 55%, transparent); }
+:root[data-theme="baryc"] .brand-mark { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 70%, transparent)); }
+:root[data-theme="baryc"] #sidebar { border-right-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+:root[data-theme="baryc"] :is(.chat-head, .workbench-head, .settings-dialog .settings-head) {
   --orbit-ink: color-mix(in srgb, var(--accent) 20%, transparent); --orbit-planet: color-mix(in srgb, var(--accent) 60%, transparent);
 }

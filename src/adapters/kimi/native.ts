@@ -12,7 +12,7 @@
 // - deliver: POST /api/v1/sessions/<id>/prompts with only `content` and `prompt_id` (= the delivery id), never a model,
 //   permission or tool setting and never the session-lock takeover; the turn comes back on the transcript stream
 //   (subscribe_v2 at grade 'block', so whole frames and no per-token ones), recognised by turn.triggerPromptId;
-// - the member's voice: Kimi's MCP calls name no conversation, so a Kimi member has no orrery tools. When the turn
+// - the member's voice: Kimi's MCP calls name no conversation, so a Kimi member has no baryc tools. When the turn
 //   this delivery started ends completed, its answer goes back to the Hub (ctx.reply), which posts it as the member.
 // Auth: the user's ~/.kimi-code/server.token, read into memory only, sent only to that 127.0.0.1 service, never logged.
 // Protocol facts: read from the desktop app 1.3.2 (embedded service 2.5.1); docs/adapters/kimi.md.
@@ -365,7 +365,7 @@ export function createKimiNativeAdapter(opts: KimiNativeOptions = {}): NativeAda
       }
       if (link !== l) dropLink();
       link = l;
-      l.conn.send(JSON.stringify({ type: 'client_hello', id: `orrery-${l.nextId++}`, payload: { client_id: 'orrery' } }));
+      l.conn.send(JSON.stringify({ type: 'client_hello', id: `baryc-${l.nextId++}`, payload: { client_id: 'baryc' } }));
       return l;
     })().finally(() => { linking.delete(s.serverId); });
     linking.set(s.serverId, p);
@@ -378,7 +378,7 @@ export function createKimiNativeAdapter(opts: KimiNativeOptions = {}): NativeAda
    * the stream is ready, also after Kimi closed and reopened the session.
    */
   const subscribe = (l: Link, sessionId: string, signal: AbortSignal): Promise<boolean> => new Promise((done, fail) => {
-    const id = `orrery-${l.nextId++}`;
+    const id = `baryc-${l.nextId++}`;
     const closed = 'the Kimi event connection closed before the subscription was confirmed';
     const finish = (error: string | null, known = false) => {
       clearTimeout(timer);
@@ -389,7 +389,7 @@ export function createKimiNativeAdapter(opts: KimiNativeOptions = {}): NativeAda
     };
     const onAbort = () => finish('delivery aborted');
     const timer = setTimeout(() => {
-      finish(`the Kimi service did not confirm the event subscription within ${Math.round(subscribeTimeoutMs / 1000)} s; this Kimi Code version may be incompatible with orrery`);
+      finish(`the Kimi service did not confirm the event subscription within ${Math.round(subscribeTimeoutMs / 1000)} s; this Kimi Code version may be incompatible with baryc`);
     }, subscribeTimeoutMs);
     signal.addEventListener('abort', onAbort, { once: true });
     l.acks.set(id, (f) => {

@@ -46,7 +46,7 @@ export default {
   '确认安装': 'Confirm installation',
   '取消安装': 'Cancel installation',
   '已安装，等待重启 Hub': 'Installed, awaiting Hub restart',
-  '使用设置里的“退出 orrery”，然后重新打开 orrery，使插件生效。': 'Use “Quit orrery” in Settings, then reopen orrery to activate the plugin.',
+  '使用设置里的“退出 baryc”，然后重新打开 baryc，使插件生效。': 'Use “Quit baryc” in Settings, then reopen baryc to activate the plugin.',
   '安装另一个插件': 'Install another plugin',
   "发布插件事件": "Publish plugin events",
   "检查成员发言": "Check member messages",

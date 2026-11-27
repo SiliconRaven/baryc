@@ -1,4 +1,4 @@
-// Fake native adapter (the `mock` harness) for tests, and the base of the ORRERY_MOCK=1 demo mock (./demo.ts). Two kinds:
+// Fake native adapter (the `mock` harness) for tests, and the base of the BARYC_MOCK=1 demo mock (./demo.ts). Two kinds:
 // - 'bridge': like Claude. Online only while a bridge stream for the session is connected; delivers through
 //   BridgePort.push and resolves 'accepted' on a good ack. No createSession (the user creates sessions in the app).
 // - 'queue': like Codex. Always online; "runs" the turn itself, emits one text event and resolves 'completed'.

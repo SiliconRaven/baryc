@@ -299,7 +299,7 @@ test('members: native MCP loses removed membership, lists active peers, and reta
     ] });
     for (const id of ['a', 'b']) {
       const client = new Client({ name: 'membership-test', version: '0' });
-      await client.connect(new StreamableHTTPClientTransport(new URL(app.url + '/mcp'), { requestInit: { headers: { 'x-orrery-bridge': secret, 'x-orrery-session': id } } }));
+      await client.connect(new StreamableHTTPClientTransport(new URL(app.url + '/mcp'), { requestInit: { headers: { 'x-baryc-bridge': secret, 'x-baryc-session': id } } }));
       clients.push(client);
     }
     app.hub.sendFromMember(a.id, 'history by Alice');

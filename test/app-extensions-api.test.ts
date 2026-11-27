@@ -22,7 +22,7 @@ test('extensions api: user token only; list, install from an app and a ZIP, exis
   const { members: [member] } = await hub.cluster('c', ['m']);
   const install = (headers: Record<string, string>) => rawFetch(`${hub.url}/api/extensions/skills/install`, {
     method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ fromApp: 'claude', skill: 'alpha' }) });
-  const callers: Record<string, string>[] = [{}, { 'x-orrery-bridge': secret }, { authorization: `Bearer ${secret}` }, memberHeaders(hub, member.id)];
+  const callers: Record<string, string>[] = [{}, { 'x-baryc-bridge': secret }, { authorization: `Bearer ${secret}` }, memberHeaders(hub, member.id)];
   for (const headers of callers) {
     assert.equal((await rawFetch(`${hub.url}/api/extensions`, { headers })).status, 401, JSON.stringify(Object.keys(headers)));
     assert.equal((await install(headers)).status, 401);
@@ -46,7 +46,7 @@ test('extensions api: user token only; list, install from an app and a ZIP, exis
   assert.equal(again.status, 409);
   assert.deepEqual(await again.json(), { error: 'a skill with this name is already in the shared folder', code: 'exists', skill: 'alpha' });
   const zipped = await fetch(`${hub.url}/api/extensions/skills/install?overwrite=1`, {
-    method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-orrery-filename': encodeURIComponent('我的.zip') },
+    method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-baryc-filename': encodeURIComponent('我的.zip') },
     body: new Uint8Array(zip([{ name: 'from-zip/SKILL.md', data: skillMd(null, 'zipped') }])) });
   assert.deepEqual(await zipped.json(), { name: 'from-zip', description: 'zipped', replaced: false });
   assert.deepEqual((await hub.api('GET', '/api/skills')).map((s: { name: string }) => s.name), ['alpha', 'already', 'from-zip'], 'the $ list reads the folder on each request');

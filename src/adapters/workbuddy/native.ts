@@ -1,6 +1,6 @@
 // Native WorkBuddy: the member is a conversation the user sees in the WorkBuddy desktop app. The Hub cannot reach into
-// WorkBuddy; the member itself runs orrery's wait command in the background (src/mcp/wait-core.ts,
-// plugins/zcode-orrery/wait.mjs), which the Hub registers as this session's bridge stream. A delivery is printed by that
+// WorkBuddy; the member itself runs baryc's wait command in the background (src/mcp/wait-core.ts,
+// plugins/zcode-baryc/wait.mjs), which the Hub registers as this session's bridge stream. A delivery is printed by that
 // command, which then exits; WorkBuddy runs a turn on it (at the end of the current one, if busy), and at its end the
 // member runs the same command again. Being online and delivering are the shared wait route
 // (../shared/wait-native.ts) with WorkBuddy's settings. Conversations are read from a copy of WorkBuddy's database
@@ -13,7 +13,7 @@ import { createWaitDelivery } from '../shared/wait-native.ts';
 import { createWorkbuddyStore } from './store.ts';
 import { readWorkbuddyTranscript } from './transcript.ts';
 
-export const NOT_REARMED = 'WorkBuddy 没有重新挂上等待：在这个对话里说一句「挂上 orrery」（或用 orrery skill），它运行等待命令后才会在线。在那之前它离线，发给它的消息不会投递。';
+export const NOT_REARMED = 'WorkBuddy 没有重新挂上等待：在这个对话里说一句「挂上 baryc」（或用 baryc skill），它运行等待命令后才会在线。在那之前它离线，发给它的消息不会投递。';
 
 export function createWorkbuddyNativeAdapter(opts: {
   workbuddyHome?: string; rearmGraceMs?: number; pollMs?: number;

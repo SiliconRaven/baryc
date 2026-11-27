@@ -2,7 +2,7 @@
 
 Language: [中文](README.md) | **English**
 
-Standalone external plugin example (bundled with `orrery v0.10.0-beta.3` Beta pre-release; APIs may change) using Node built-ins only. Subscribes to `task.submitted`, waits 5 minutes, and posts one reminder attributed as `"插件 review-reminder"` (without `messages.mention`, so no member is woken) if no `task.approved`, `task.rejected`, or `task.merged` arrives. Resubmitting resets the timer; self-review completions do not trigger reminders.
+Standalone external plugin example (bundled with `baryc v0.10.0-beta.3` Beta pre-release; APIs may change) using Node built-ins only. Subscribes to `task.submitted`, waits 5 minutes, and posts one reminder attributed as `"插件 review-reminder"` (without `messages.mention`, so no member is woken) if no `task.approved`, `task.rejected`, or `task.merged` arrives. Resubmitting resets the timer; self-review completions do not trigger reminders.
 
 ## Running in a Dedicated Test Environment
 
@@ -10,13 +10,14 @@ Standalone external plugin example (bundled with `orrery v0.10.0-beta.3` Beta pr
    ```powershell
    node --test --test-name-pattern 'standalone review reminder' test/external-plugins.test.ts
    ```
-2. Or launch a separate mock Hub (never use port `4317` or default `~/.orrery`):
+2. Or launch a separate mock Hub (never use port `4317` or default `~/.baryc`):
    ```powershell
-   $demo = Join-Path $env:TEMP ('orrery-review-reminder-' + [guid]::NewGuid())
-   $env:ORRERY_HOME = Join-Path $demo 'home'
-   $env:ORRERY_DB = Join-Path $demo 'orrery.db'
-   $env:ORRERY_PORT = '14917'
-   $env:ORRERY_MOCK = '1'
+   $demo = Join-Path $env:TEMP ('baryc-review-reminder-' + [guid]::NewGuid())
+   $env:BARYC_HOME = Join-Path $demo 'home'
+   $env:BARYC_REGISTRY = Join-Path $demo 'registry'
+   $env:BARYC_DB = Join-Path $demo 'baryc.db'
+   $env:BARYC_PORT = '14917'
+   $env:BARYC_MOCK = '1'
    npm run open
    ```
    Create a cluster with `mock` ticked, choose its demo project and tick one of its ready-made conversations (or "also create a new conversation") (grab its ID from `#c=...` or `GET /api/clusters`), copy this folder outside the repo (optionally shortening `REMINDER_DELAY_MS` in `main.mjs`), write `$demo\home\external-plugins.json`, and restart the temp Hub:
@@ -24,7 +25,7 @@ Standalone external plugin example (bundled with `orrery v0.10.0-beta.3` Beta pr
    ```json
    {
      "plugins": [{
-       "manifest": "C:/projects/review-reminder/orrery-plugin.json",
+       "manifest": "C:/projects/review-reminder/baryc-plugin.json",
        "permissions": ["events.read", "messages.send"],
        "events": ["task.submitted", "task.approved", "task.rejected", "task.merged"],
        "clusterIds": ["<full-cluster-id>"],

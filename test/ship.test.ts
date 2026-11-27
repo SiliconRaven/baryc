@@ -367,7 +367,7 @@ test('the target branch comes from git config: ship lands there, main stays and 
   const before = r.g('rev-parse', 'main');
   r.g('branch', 'develop');
   r.g('worktree', 'add', '-q', join(r.dir, 'develop'), 'develop');
-  r.g('config', 'orrery.shipBranch', 'develop');
+  r.g('config', 'baryc.shipBranch', 'develop');
   const sha = r.branch('feature', { 'src.txt': 'code\n' });
   const out = await ship(options(r.root, fakeHub(sha)));
   assert.ok(out.merged);
@@ -382,9 +382,20 @@ test('a setting that names no branch refuses instead of falling back to main', a
   const r = repo(t);
   const sha = r.branch('feature', { 'src.txt': 'code\n' });
   const before = r.g('rev-parse', 'main');
-  r.g('config', 'orrery.shipBranch', 'not a branch');
+  r.g('config', 'baryc.shipBranch', 'not a branch');
   await assert.rejects(ship(options(r.root, fakeHub(sha))), refused(/does not name a branch/));
   assert.equal(r.g('rev-parse', 'main'), before);
+});
+
+test('legacy orrery.shipBranch without baryc.shipBranch refuses instead of falling back to main', async (t) => {
+  const r = repo(t);
+  const sha = r.branch('feature', { 'src.txt': 'code\n' });
+  const before = r.g('rev-parse', 'main');
+  r.g('config', 'orrery.shipBranch', 'develop');
+  await assert.rejects(ship(options(r.root, fakeHub(sha))), refused(/legacy orrery\.shipBranch/));
+  assert.equal(r.g('rev-parse', 'main'), before);
+  const redacted = redactSecrets('x-baryc-bridge: sec1 x-orrery-bridge: sec2 BARYC_API_TOKEN=sec3 ORRERY_API_TOKEN=sec4 {"x-orrery-bridge":"sec5","x-baryc-bridge":"sec6"}');
+  for (const s of ['sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'sec6']) assert.ok(!redacted.includes(s), redacted);
 });
 
 test('the Hub checks the merge against the configured branch, not main', async (t) => {
@@ -400,7 +411,7 @@ test('the Hub checks the merge against the configured branch, not main', async (
   const onDevelop = r.g('rev-parse', 'HEAD');
   r.g('checkout', '-q', 'main');
   r.g('merge', '-q', '--ff-only', onMain);
-  r.g('config', 'orrery.shipBranch', 'develop');
+  r.g('config', 'baryc.shipBranch', 'develop');
   await assert.rejects(reportShip(f.hub, SECRET, { ticket, mergeCommit: onMain, pushed: false }), status(409), 'on main, but main is not the target');
   assert.deepEqual(await reportShip(f.hub, SECRET, { ticket, mergeCommit: onDevelop, pushed: false }), { status: 'merged' });
   assert.equal(f.read(task.id).task.status, 'merged');
@@ -658,13 +669,13 @@ test('over MCP: an approving reviewer gets ship.command; the executor of a self-
 
 test('ship failure diagnostics: redacts secrets and host paths, saves logs and screenshots before worktree cleanup, and rotates old runs', async (t) => {
   assert.equal(
-    redactSecrets('http://127.0.0.1/#token=tok_123&api_key=k99 Authorization: Bearer secret_hdr x-orrery-bridge=br_99 s1.abcdefghij.klmnopqrst'),
-    'http://127.0.0.1/#token=<redacted>&api_key=<redacted> Authorization: Bearer <redacted> x-orrery-bridge=<redacted> <redacted-ticket>',
+    redactSecrets('http://127.0.0.1/#token=tok_123&api_key=k99 Authorization: Bearer secret_hdr x-baryc-bridge=br_99 s1.abcdefghij.klmnopqrst'),
+    'http://127.0.0.1/#token=<redacted>&api_key=<redacted> Authorization: Bearer <redacted> x-baryc-bridge=<redacted> <redacted-ticket>',
   );
   const sampleBase = join(tmpdir(), 'redact-paths-base');
   const sampleDiag = join(sampleBase, 'repo', '.tmp', 'ship-failures');
   const sampleRepo = join(sampleBase, 'repo');
-  const sampleWork = join(sampleBase, 'orrery-ship-1');
+  const sampleWork = join(sampleBase, 'baryc-ship-1');
   const sampleHome = join(sampleBase, 'home');
   const sampleInput = [
     `diag=${sampleDiag}/r1`,
@@ -780,7 +791,7 @@ test('ship failure diagnostics: preserves attempt-1 failure screenshot deleted d
   r.write('.gitignore', '.tmp/\n');
   r.commit('ignore .tmp');
   const sha = r.branch('feature', { 'src.txt': 'code\n' });
-  const beforeTmp = new Set(readdirSync(tmpdir()).filter((d) => d.startsWith('orrery-ship-r1-')));
+  const beforeTmp = new Set(readdirSync(tmpdir()).filter((d) => d.startsWith('baryc-ship-r1-')));
 
   const out = await ship(options(r.root, fakeHub(sha)));
   assert.equal(out.merged, false);
@@ -794,7 +805,7 @@ test('ship failure diagnostics: preserves attempt-1 failure screenshot deleted d
   assert.equal(existsSync(join(runDir, 'attempt-2', 'shots', 'plugin-ui-shots', 'failure.png')), false);
   assert.equal(existsSync(join(runDir, 'attempt-2', 'test-logs', '20261119-100001.log')), false, 'unchanged attempt-1 log not duplicated into attempt-2');
   assert.equal(readFileSync(join(runDir, 'attempt-2', 'shots', 'plugin-commands-shots', 'failure.png'), 'utf8'), 'ROUND2_CMDS_FAIL');
-  assert.deepEqual(readdirSync(tmpdir()).filter((d) => d.startsWith('orrery-ship-r1-') && !beforeTmp.has(d)), [], 'attempt-1 staging cleaned');
+  assert.deepEqual(readdirSync(tmpdir()).filter((d) => d.startsWith('baryc-ship-r1-') && !beforeTmp.has(d)), [], 'attempt-1 staging cleaned');
 
   // If attempt 2 passes, attempt-1 staging is discarded cleanly and no failure directory is kept.
   const passOnRetry = `
@@ -817,7 +828,7 @@ test('ship failure diagnostics: preserves attempt-1 failure screenshot deleted d
   const merged = await ship(options(rPass.root, fakeHub(sha2)));
   assert.equal(merged.merged, true);
   assert.equal(existsSync(join(rPass.root, '.tmp', 'ship-failures')), false);
-  assert.deepEqual(readdirSync(tmpdir()).filter((d) => d.startsWith('orrery-ship-r1-') && !beforeTmp.has(d)), [], 'attempt-1 staging cleaned on pass');
+  assert.deepEqual(readdirSync(tmpdir()).filter((d) => d.startsWith('baryc-ship-r1-') && !beforeTmp.has(d)), [], 'attempt-1 staging cleaned on pass');
 });
 
 test('ship failure diagnostics: EPERM while deleting attempt-1 staging still removes temp worktree and reports check result', async (t) => {

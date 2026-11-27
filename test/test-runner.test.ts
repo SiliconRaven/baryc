@@ -22,11 +22,11 @@ test('test runner helpers: log names, summary parsing and log rotation', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('test runner: ORRERY_TEST_CONCURRENCY sets node --test-concurrency; unset keeps the default', () => {
+test('test runner: BARYC_TEST_CONCURRENCY sets node --test-concurrency; unset keeps the default', () => {
   assert.deepEqual(concurrencyArgs({}), []);
-  assert.deepEqual(concurrencyArgs({ ORRERY_TEST_CONCURRENCY: '' }), []);
-  assert.deepEqual(concurrencyArgs({ ORRERY_TEST_CONCURRENCY: '8' }), ['--test-concurrency=8']);
-  for (const bad of ['0', '-1', '1.5', 'many', '8 --inspect', '1000']) assert.throws(() => concurrencyArgs({ ORRERY_TEST_CONCURRENCY: bad }), /ORRERY_TEST_CONCURRENCY/, bad);
+  assert.deepEqual(concurrencyArgs({ BARYC_TEST_CONCURRENCY: '' }), []);
+  assert.deepEqual(concurrencyArgs({ BARYC_TEST_CONCURRENCY: '8' }), ['--test-concurrency=8']);
+  for (const bad of ['0', '-1', '1.5', 'many', '8 --inspect', '1000']) assert.throws(() => concurrencyArgs({ BARYC_TEST_CONCURRENCY: bad }), /BARYC_TEST_CONCURRENCY/, bad);
 });
 
 test('test runner: failure report from a spec log, finished or killed', () => {
@@ -53,10 +53,10 @@ test('test runner: the parent tests a killed log left open', () => {
   assert.deepEqual(openTests(['▶ a', '  ﹣ skipped (0.1ms) # SKIP', '✔ a (1ms)']), []);
 });
 
-test('test runner: ORRERY_TEST_TIMEOUT_MS sets a per-test timeout; unset keeps the default', () => {
+test('test runner: BARYC_TEST_TIMEOUT_MS sets a per-test timeout; unset keeps the default', () => {
   assert.deepEqual(timeoutArgs({}), []);
-  assert.deepEqual(timeoutArgs({ ORRERY_TEST_TIMEOUT_MS: '120000' }), ['--test-timeout=120000']);
-  for (const bad of ['999', '3600001', '2m', '-5', '1e5']) assert.throws(() => timeoutArgs({ ORRERY_TEST_TIMEOUT_MS: bad }), /ORRERY_TEST_TIMEOUT_MS/, bad);
+  assert.deepEqual(timeoutArgs({ BARYC_TEST_TIMEOUT_MS: '120000' }), ['--test-timeout=120000']);
+  for (const bad of ['999', '3600001', '2m', '-5', '1e5']) assert.throws(() => timeoutArgs({ BARYC_TEST_TIMEOUT_MS: bad }), /BARYC_TEST_TIMEOUT_MS/, bad);
 });
 
 test('test runner: the CI report covers every log oldest first, then the end of the newest', () => {

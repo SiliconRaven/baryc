@@ -14,11 +14,11 @@ import type { Store } from '../src/core/store.ts';
 import type { Cluster, Delivery, HubEvent, Member, Message } from '../src/core/types.ts';
 import { defaultScript, scriptedNative, type MockOptions, type MockScript } from './mock.ts';
 
-// Test Hubs skip flushing commits to disk (ORRERY_TEST_DB_SYNC, docs/architecture.md): startTestHub reads it here, and
+// Test Hubs skip flushing commits to disk (BARYC_TEST_DB_SYNC, docs/architecture.md): startTestHub reads it here, and
 // a Hub a test spawns with { ...process.env } inherits it. Unsafe on power loss, which a test does not care about.
 // Tests about durability or the product default pass their own dbMode, or spawn without the variable.
-process.env.ORRERY_TEST_DB_SYNC = 'off';
-process.env.ORRERY_UPDATE_CHECKS = '0';
+process.env.BARYC_TEST_DB_SYNC = 'off';
+process.env.BARYC_UPDATE_CHECKS = '0';
 
 /** The API token of every test Hub (startTestHub's default; tests that call startHub pass it themselves). */
 export const TEST_TOKEN = 'test-token-0123456789abcdefghijklmnopqrstuvwxyz';
@@ -55,7 +55,7 @@ const createdTemp: string[] = [];
  * Best effort at process exit: deletes this process's tempDir() directories through removeTestDir's guards, with a
  * few short retries for files a just-exited child still held. Never throws, so it cannot change the exit code. A
  * directory still in use (a database this process left open: Windows refuses to delete it) stays for the age-based
- * sweep at the start of the next `npm test`. ORRERY_KEEP_TEST_TEMP=1 keeps everything.
+ * sweep at the start of the next `npm test`. BARYC_KEEP_TEST_TEMP=1 keeps everything.
  */
 function removeCreatedTemp(): void {
   try {
@@ -82,7 +82,7 @@ export function tempDir(): string {
 }
 
 // Children launched directly by tests inherit a private registry, never the user's registry.
-process.env.ORRERY_REGISTRY = join(tempDir(), 'registry');
+process.env.BARYC_REGISTRY = join(tempDir(), 'registry');
 
 /**
  * Seeds a message and its 'message' event in one transaction, with the payload Hub.post writes. A bare
@@ -226,7 +226,7 @@ export const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 export function memberHeaders(app: Pick<TestHub, 'home' | 'store'>, memberId: string): Record<string, string> {
   const member = app.store.getMember(memberId, { includeRemoved: true });
   if (!member) throw new Error(`unknown test member ${memberId}`);
-  return { 'x-orrery-bridge': hubSecret(app.home), 'x-orrery-harness': member.harness, 'x-orrery-session': member.workerSessionId };
+  return { 'x-baryc-bridge': hubSecret(app.home), 'x-baryc-harness': member.harness, 'x-baryc-session': member.workerSessionId };
 }
 
 /** How many deliveries the test Hub's mock harness was handed for this member's conversation (each one a turn). */
@@ -265,18 +265,18 @@ export const relayRegistry = (app: Pick<TestHub, 'home'>, registryDir: string, r
   writeRegistry(registryDir, relayUrl, { key: hubSecret(app.home), name: 'Test relay' });
 
 export function resignedHeaders(app: Pick<TestHub, 'home' | 'registry' | 'url'>, req: IncomingMessage, body: Buffer): Record<string, string> {
-  const own = Object.entries(req.headers).filter(([k]) => k.startsWith('x-orrery-') && k !== 'x-orrery-sig') as [string, string][];
-  const headers = Object.fromEntries(Object.entries(req.headers).filter(([k]) => k !== 'x-orrery-sig')) as Record<string, string>;
+  const own = Object.entries(req.headers).filter(([k]) => k.startsWith('x-baryc-') && k !== 'x-baryc-sig') as [string, string][];
+  const headers = Object.fromEntries(Object.entries(req.headers).filter(([k]) => k !== 'x-baryc-sig')) as Record<string, string>;
   return { ...headers, host: app.url.slice(7),
-    'x-orrery-sig': signBridgeRequest(hubSecret(app.home), app.registry, req.method!, req.url!, new Map(own), body) };
+    'x-baryc-sig': signBridgeRequest(hubSecret(app.home), app.registry, req.method!, req.url!, new Map(own), body) };
 }
 
 /** The environment a plug-in started by a test needs to find this test Hub: its registry, never the account's. */
-export const registryEnv = (app: Pick<TestHub, 'registryDir'>) => ({ ORRERY_REGISTRY: app.registryDir });
+export const registryEnv = (app: Pick<TestHub, 'registryDir'>) => ({ BARYC_REGISTRY: app.registryDir });
 
 export type TestHub = Awaited<ReturnType<typeof startHub>> & {
   dir: string;
-  /** The test Hub's own registry (ORRERY_REGISTRY for the plug-ins a test starts). */
+  /** The test Hub's own registry (BARYC_REGISTRY for the plug-ins a test starts). */
   registryDir: string;
   /** A project folder (empty at start) for new mock conversations: a new conversation must name its project. */
   project: string;

@@ -2,7 +2,7 @@
 
 Language: [中文](usage.md) | **English**
 
-orrery tracks per-member token usage and subscription quota windows in the web UI so users and enabled coordinators can monitor native session headroom.
+baryc tracks per-member token usage and subscription quota windows in the web UI so users and enabled coordinators can monitor native session headroom.
 
 ## Data Sources per Harness
 

@@ -45,6 +45,15 @@ async function download(url, destination) {
   await rename(`${destination}.part`, destination);
 }
 
+export async function extractZip(archive, destination, cwd = root) {
+  await rm(destination, { recursive: true, force: true });
+  const quoted = (value) => `'${value.replaceAll("'", "''")}'`;
+  // Avoid Windows PowerShell 5.1 Expand-Archive, which fails on windows-2025 with
+  // `Cannot find an overload for "ExtractToDirectory" and the argument count: "3"`.
+  run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    `$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory(${quoted(archive)}, ${quoted(destination)})`], cwd);
+}
+
 export async function prepareResources() {
   if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Resource preparation requires Windows x64.');
   const cache = join(root, 'desktop', '.cache');
@@ -59,10 +68,7 @@ export async function prepareResources() {
   verifySha256(await readFile(archive));
   // Re-extract the verified archive; an earlier interrupted extraction is never trusted.
   const unpack = join(cache, `unpack-${NODE_VERSION}`);
-  await rm(unpack, { recursive: true, force: true });
-  const quoted = (value) => `'${value.replaceAll("'", "''")}'`;
-  run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    `$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath ${quoted(archive)} -DestinationPath ${quoted(unpack)} -Force`], root);
+  await extractZip(archive, unpack, root);
   const distribution = join(unpack, `node-v${NODE_VERSION}-win-x64`);
   const node = join(distribution, 'node.exe');
   run(node, ['--version'], root);

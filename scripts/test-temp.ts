@@ -5,9 +5,9 @@
 import { lstatSync, readdirSync, realpathSync, rmSync, type Stats } from 'node:fs';
 import { join, sep } from 'node:path';
 
-export const TEST_TEMP_PREFIX = 'orrery-test-';
+export const TEST_TEMP_PREFIX = 'baryc-test-';
 /** Set to anything but '' or '0' to keep every test temp directory (no exit cleanup, no sweep) for inspection. */
-export const KEEP_ENV = 'ORRERY_KEEP_TEST_TEMP';
+export const KEEP_ENV = 'BARYC_KEEP_TEST_TEMP';
 /** The sweep only takes directories this much older than now, so a concurrent run's fresh ones are never touched. */
 export const SWEEP_AGE_MS = 2 * 60 * 60 * 1000;
 
@@ -31,7 +31,7 @@ export function hasOwnName(name: string, prefix: string): boolean {
  * What a sweep or clean:temp does with each entry of the temp root, from one call so a preview lists exactly what is
  * deleted. `delete`: directories (not links, files or anything else) with the exact prefix whose mtime is at least
  * `maxAgeMs` before `now` (maxAgeMs 0: any age). `fresh`: prefix matches kept by the age rule. `kept`: every other
- * orrery-* directory, counted by prefix (the name up to its last '-', as mkdtemp names them). The opt-out keeps all.
+ * baryc-* directory, counted by prefix (the name up to its last '-', as mkdtemp names them). The opt-out keeps all.
  */
 export interface Selection { delete: string[]; fresh: string[]; kept: Map<string, number> }
 
@@ -43,8 +43,8 @@ export function selectTemp(now: number, entries: Entry[],
     if (e.type !== 'dir') continue;
     if (hasOwnName(e.name, prefix) && !keepAll) {
       (now - e.mtimeMs >= maxAgeMs ? selection.delete : selection.fresh).push(e.name);
-    } else if (e.name.startsWith('orrery-')) {
-      const key = /^(orrery-.*-)[^-]+$/.exec(e.name)?.[1] ?? e.name;
+    } else if (e.name.startsWith('baryc-')) {
+      const key = /^(baryc-.*-)[^-]+$/.exec(e.name)?.[1] ?? e.name;
       selection.kept.set(key, (selection.kept.get(key) ?? 0) + 1);
     }
   }

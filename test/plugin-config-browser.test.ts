@@ -5,10 +5,10 @@ import { TEST_TOKEN, waitFor } from './helpers.ts';
 import { startPluginConfigDemo } from './plugin-config-demo.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 
 test('browser: plugin preferences from the settings card and the group menu, with live field feedback', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const app = await startPluginConfigDemo();
   const view = (clusterId?: string) => app.api('GET', '/api/plugins/config-demo/config' + (clusterId ? `?clusterId=${clusterId}` : ''));
   let browser: Browser | null = null;

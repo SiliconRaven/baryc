@@ -1,7 +1,7 @@
 // The history search in the real page (headless, test/browser.ts): a keyword finds a message 350 messages back, a click
 // jumps there (rendered, highlighted, with its neighbours), a message the 筛选 hides is shown with the jump note, and a
 // newer search supersedes an older one whose answer comes back last. Skipped when no supported browser is installed,
-// unless ORRERY_REQUIRE_BROWSER=1.
+// unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +9,7 @@ import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { insertMessageWithEvent, startTestHub, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 
 /**
  * A page expression: an async function making a second search sheet whose Hub is a list of held requests (`asked`,
@@ -38,7 +38,7 @@ const FAKE_SHEET = `async () => {
 }`;
 
 test('browser: search finds an old message, the click jumps to it through the filter; a stale answer is ignored', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const app = await startTestHub();
   app.hub.setPaused(true);
   let browser: Browser | null = null;
@@ -114,7 +114,7 @@ test('browser: search finds an old message, the click jumps to it through the fi
 });
 
 test('browser: the search sheet stays consistent under racing actions (load more, sort, close, Esc, IME)', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const app = await startTestHub();
   let browser: Browser | null = null;
   try {
@@ -220,7 +220,7 @@ test('browser: the search sheet stays consistent under racing actions (load more
 });
 
 test('browser: a new hidden warning shows on the filter control in an older window and at the newest messages', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const app = await startTestHub();
   app.hub.setPaused(true);
   let browser: Browser | null = null;

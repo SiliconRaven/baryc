@@ -1,5 +1,5 @@
 // Native Claude: the member is a Claude Code conversation the user sees (Claude Desktop or a terminal). The Hub
-// delivers into it through the orrery bridge (src/bridge/claude-bridge.ts) that the session runs as an MCP child:
+// delivers into it through the baryc bridge (src/bridge/claude-bridge.ts) that the session runs as an MCP child:
 // online = that bridge's stream is connected. Sessions are listed from Claude's local store, read-only.
 // No createSession: the user creates conversations in the app. docs/adapters/claude-adapter.md, "原生模式".
 import { homedir } from 'node:os';

@@ -9,7 +9,7 @@ import { RELEASE_KEYS } from '../src/official-plugin-updates.ts';
 import { compareVersions } from '../src/update-check.ts';
 import { packOfficialPlugin } from './pack-official-plugin.ts';
 
-const REPOSITORY = 'SiliconRaven/orrery';
+const REPOSITORY = 'SiliconRaven/baryc';
 const TAG = 'official-plugins-v1';
 const INDEX = 'index.json';
 const NEXT_INDEX = 'index.next.json';
@@ -114,7 +114,7 @@ export async function buildOfficialPublication(root: string, id: string, version
   const metadata: Omit<OfficialManifest, 'files'> = JSON.parse(readFileSync(join(directory, 'release.json'), 'utf8'));
   if (metadata.id !== id || metadata.version !== version) throw new Error('Plugin ID and version must match the committed release.json.');
   const bytes = packOfficialPlugin(join(directory, 'package'), metadata, signingKey);
-  const temporary = mkdtempSync(join(tmpdir(), 'orrery-release-'));
+  const temporary = mkdtempSync(join(tmpdir(), 'baryc-release-'));
   try {
     await unpackPlugin(bytes, temporary);
     const { manifest } = verifyOfficialPackage(temporary, keys, { id, version });
@@ -187,7 +187,7 @@ function githubChannel(token: string): OfficialReleaseChannel {
     async create(commit) {
       const response = await request(`${repo}/releases`, { method: 'POST', ...json({
         tag_name: TAG, target_commitish: commit, name: 'Official plugin update channel',
-        body: 'Signed Orrery plugin packages and their update catalog.', prerelease: true, make_latest: 'false',
+        body: 'Signed Baryc plugin packages and their update catalog.', prerelease: true, make_latest: 'false',
       }) });
       return checked(response, 'create release').json();
     },
@@ -257,8 +257,8 @@ async function main(): Promise<void> {
     return;
   }
   if (operation !== 'publish' || !id || !version || rest.length) throw new Error('Usage: publish-official-plugin.ts initialize | publish <id> <version>');
-  const pem = process.env.ORRERY_OFFICIAL_PLUGIN_SIGNING_KEY;
-  if (!pem) throw new Error('Configure the ORRERY_OFFICIAL_PLUGIN_SIGNING_KEY Actions secret.');
+  const pem = process.env.BARYC_OFFICIAL_PLUGIN_SIGNING_KEY;
+  if (!pem) throw new Error('Configure the BARYC_OFFICIAL_PLUGIN_SIGNING_KEY Actions secret.');
   let key: KeyObject;
   try { key = createPrivateKey(pem); } catch { throw new Error('The signing secret is not a private key in PEM format.'); }
   const publication = await buildOfficialPublication(process.cwd(), id, version, key, RELEASE_KEYS);

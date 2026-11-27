@@ -213,7 +213,7 @@ CREATE TABLE message_files (
 );
 CREATE INDEX message_files_file ON message_files(file_id);`;
 
-// Token usage of turns orrery started (docs/usage.md), one row per batch: a batch redone after a restart replaces its
+// Token usage of turns baryc started (docs/usage.md), one row per batch: a batch redone after a restart replaces its
 // row, so nothing is counted twice. And the last quota snapshot per harness, so a restarted Hub still shows it.
 // IF NOT EXISTS: the usage migration may be renumbered when merged with another schema change; running it twice is harmless.
 const usageTables = `
@@ -435,7 +435,7 @@ export const eventJson = (r: Row): string => `{"seq":${r.seq},"clusterId":${JSON
 
 /** How the database file is opened (docs/architecture.md, storage). main.ts resolves it from the environment. */
 export interface DbMode {
-  /** 'wal' (the default) or 'delete' (the rollback journal: ORRERY_DB_JOURNAL=delete). */
+  /** 'wal' (the default) or 'delete' (the rollback journal: BARYC_DB_JOURNAL=delete). */
   journal: 'wal' | 'delete';
   /** 'full' (the default: every commit is on disk before it returns). 'off' only for test Hubs: a power loss can lose commits. */
   synchronous: 'full' | 'off';
@@ -800,7 +800,7 @@ export class Store {
         VALUES (?, ?, 'system', '[]', ?, NULL, ?, 0, ?, 'system', 'mode_removed')`);
       for (const [clusterId, names] of byCluster) {
         const id = randomUUID();
-        post.run(id, clusterId, `隔离模式已从 orrery 删除：隔离群员 ${names.join('、')} 已移出本群，不再收到消息（数据库升级 v30）。`
+        post.run(id, clusterId, `隔离模式已从 baryc 删除：隔离群员 ${names.join('、')} 已移出本群，不再收到消息（数据库升级 v30）。`
           + '群聊和投递记录都保留；它们还没开始的投递已取消。要让同样的角色继续工作，请把一个原生应用里的对话加进群。', id, now);
       }
       this.db.exec('DROP TRIGGER IF EXISTS members_session_mode_insert; DROP TRIGGER IF EXISTS members_session_mode_update');

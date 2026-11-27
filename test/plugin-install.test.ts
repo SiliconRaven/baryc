@@ -58,7 +58,7 @@ function zip(entries: { name: string; body?: string }[]): Buffer {
 }
 
 function packageZip(prefix = 'release/', extra: { name: string; body?: string }[] = []): Buffer {
-  return zip([{ name: prefix + 'orrery-plugin.json', body: JSON.stringify(manifest) },
+  return zip([{ name: prefix + 'baryc-plugin.json', body: JSON.stringify(manifest) },
     { name: prefix + 'main.mjs', body: 'throw new Error("previews must not execute this file");' }, ...extra]);
 }
 
@@ -79,7 +79,7 @@ test('plugin installer: upload preview is data only, explicit grants register at
   const installer = new PluginInstaller({ home, knownPluginIds: ['tasks'] });
   const preview = await installer.prepare({ bytes: packageZip(), filename: 'sample.zip' });
   assert.equal(preview.manifest.id, manifest.id);
-  assert.equal(preview.manifestPath, 'orrery-plugin.json');
+  assert.equal(preview.manifestPath, 'baryc-plugin.json');
   assert.match(preview.digest, /^sha256:[a-f0-9]{64}$/);
   assert.equal(existsSync(join(home, 'external-plugins.json')), false, 'a preview never registers runnable code');
   await assert.rejects(installer.confirm(preview.id, { ...grants, permissions: [...grants.permissions, 'clusters.read'] }), { code: 'INVALID_GRANTS' });
@@ -114,7 +114,7 @@ test('plugin installer: a restricted package cannot replace a configured full-tr
   const home = tempDir();
   const directory = join(home, 'trusted-plugin');
   mkdirSync(directory);
-  const manifestPath = join(directory, 'orrery-plugin.json');
+  const manifestPath = join(directory, 'baryc-plugin.json');
   writeFileSync(manifestPath, JSON.stringify({ id: manifest.id, version: '1.0.0', hostApi: 1, hubEntry: 'index.mjs' }));
   writeFileSync(join(directory, 'index.mjs'), 'export {};');
   const registrations = JSON.stringify({ plugins: [{ manifest: manifestPath, trust: 'full' }] });
@@ -137,27 +137,27 @@ test('plugin installer: archive size limit is reported before preview', async ()
 test('plugin installer: tar packages can be prepared, and packages with several manifests require a selection', async () => {
   const home = tempDir();
   const installer = new PluginInstaller({ home, knownPluginIds: [] });
-  const files = [{ name: 'package/orrery-plugin.json', body: JSON.stringify(manifest) }, { name: 'package/main.mjs', body: 'export {}' }];
+  const files = [{ name: 'package/baryc-plugin.json', body: JSON.stringify(manifest) }, { name: 'package/main.mjs', body: 'export {}' }];
   const preview = await installer.prepare({ bytes: tar(files), filename: 'package.tgz' });
   await installer.cancel(preview.id);
   const dotted = await installer.prepare({ bytes: tar([{ name: './', type: 'Directory' },
-    { name: './orrery-plugin.json', body: JSON.stringify(manifest) }, { name: './main.mjs', body: '' }]), filename: 'directory.tar' });
+    { name: './baryc-plugin.json', body: JSON.stringify(manifest) }, { name: './main.mjs', body: '' }]), filename: 'directory.tar' });
   await installer.cancel(dotted.id);
-  const two = zip([{ name: 'repository/a/orrery-plugin.json', body: JSON.stringify(manifest) }, { name: 'repository/a/main.mjs', body: '' },
-    { name: 'repository/b/orrery-plugin.json', body: JSON.stringify({ ...manifest, id: 'other-plugin' }) }, { name: 'repository/b/main.mjs', body: '' }]);
+  const two = zip([{ name: 'repository/a/baryc-plugin.json', body: JSON.stringify(manifest) }, { name: 'repository/a/main.mjs', body: '' },
+    { name: 'repository/b/baryc-plugin.json', body: JSON.stringify({ ...manifest, id: 'other-plugin' }) }, { name: 'repository/b/main.mjs', body: '' }]);
   await assert.rejects(installer.prepare({ bytes: two, filename: 'two.zip' }), (error) => {
     assert.ok(error instanceof PluginInstallError);
     assert.equal(error.code, 'MANIFEST_SELECTION_REQUIRED');
-    assert.deepEqual(error.manifestPaths, ['a/orrery-plugin.json', 'b/orrery-plugin.json']);
+    assert.deepEqual(error.manifestPaths, ['a/baryc-plugin.json', 'b/baryc-plugin.json']);
     return true;
   });
-  const chosen = await installer.prepare({ bytes: two, filename: 'two.zip', manifestPath: 'b/orrery-plugin.json' });
+  const chosen = await installer.prepare({ bytes: two, filename: 'two.zip', manifestPath: 'b/baryc-plugin.json' });
   assert.equal(chosen.manifest.id, 'other-plugin');
   await installer.cancel(chosen.id);
 });
 
 test('plugin installer: public npm metadata resolves an exact package and verifies its tarball before preview', async () => {
-  const bytes = gzipSync(tar([{ name: 'package/orrery-plugin.json', body: JSON.stringify(manifest) }, { name: 'package/main.mjs', body: 'export {}' }]));
+  const bytes = gzipSync(tar([{ name: 'package/baryc-plugin.json', body: JSON.stringify(manifest) }, { name: 'package/main.mjs', body: 'export {}' }]));
   const requests: string[] = [];
   const fetcher = (async (input: string | URL | Request) => {
     const url = String(input);
@@ -176,8 +176,8 @@ test('plugin installer: public npm metadata resolves an exact package and verifi
 
 test('plugin installer: a GitHub tree URL resolves refs with slashes and selects its plugin directory', async () => {
   const sha = 'a'.repeat(40);
-  const bytes = zip([{ name: `repository-${sha}/examples/one/orrery-plugin.json`, body: JSON.stringify(manifest) }, { name: `repository-${sha}/examples/one/main.mjs`, body: '' },
-    { name: `repository-${sha}/examples/two/orrery-plugin.json`, body: JSON.stringify({ ...manifest, id: 'other-plugin' }) }, { name: `repository-${sha}/examples/two/main.mjs`, body: '' }]);
+  const bytes = zip([{ name: `repository-${sha}/examples/one/baryc-plugin.json`, body: JSON.stringify(manifest) }, { name: `repository-${sha}/examples/one/main.mjs`, body: '' },
+    { name: `repository-${sha}/examples/two/baryc-plugin.json`, body: JSON.stringify({ ...manifest, id: 'other-plugin' }) }, { name: `repository-${sha}/examples/two/main.mjs`, body: '' }]);
   const requested: string[] = [];
   const fetcher = (async (input: string | URL | Request) => {
     const url = String(input);
@@ -189,7 +189,7 @@ test('plugin installer: a GitHub tree URL resolves refs with slashes and selects
   const installer = new PluginInstaller({ home: tempDir(), knownPluginIds: [], fetcher });
   const preview = await installer.prepare({ source: 'https://github.com/example/repository/tree/feature/new/examples/one' });
   assert.equal(preview.manifest.id, manifest.id);
-  assert.equal(preview.manifestPath, 'examples/one/orrery-plugin.json');
+  assert.equal(preview.manifestPath, 'examples/one/baryc-plugin.json');
   assert.equal(preview.source.version, sha);
   assert.equal(requested.at(-1), `https://codeload.github.com/example/repository/zip/${sha}`);
   await installer.cancel(preview.id);
@@ -200,10 +200,10 @@ test('plugin installer: npm only runs after confirmation with scripts disabled a
   const npmCli = join(home, 'fake-npm-cli.mjs');
   const log = join(home, 'npm-calls.jsonl');
   writeFileSync(npmCli, `import { appendFileSync, writeFileSync } from 'node:fs';
-    const args = process.argv.slice(2); appendFileSync(${JSON.stringify(log)}, JSON.stringify({args, leak:process.env.ORRERY_TEST_INSTALL_SECRET})+'\\n');
+    const args = process.argv.slice(2); appendFileSync(${JSON.stringify(log)}, JSON.stringify({args, leak:process.env.BARYC_TEST_INSTALL_SECRET})+'\\n');
     writeFileSync('package-lock.json', JSON.stringify({packages:{'':{},'node_modules/example':{version:'1.0.0',resolved:'https://registry.npmjs.org/example/-/example-1.0.0.tgz'}}}));`);
   const packageJson = { name: 'sample-plugin', version: '1.0.0', dependencies: { example: '^1.0.0' }, scripts: { preinstall: 'node should-not-run.js' } };
-  process.env.ORRERY_TEST_INSTALL_SECRET = 'must-not-reach-npm';
+  process.env.BARYC_TEST_INSTALL_SECRET = 'must-not-reach-npm';
   const installer = new PluginInstaller({ home, knownPluginIds: [], npmCli });
   try {
     const preview = await installer.prepare({ bytes: packageZip('release/', [{ name: 'release/package.json', body: JSON.stringify(packageJson) }]), filename: 'dependency.zip' });
@@ -219,5 +219,5 @@ test('plugin installer: npm only runs after confirmation with scripts disabled a
       const global = call.args.find((arg: string) => arg.startsWith('--globalconfig='));
       assert.notEqual(user.slice(user.indexOf('=') + 1), global.slice(global.indexOf('=') + 1));
     }
-  } finally { delete process.env.ORRERY_TEST_INSTALL_SECRET; }
+  } finally { delete process.env.BARYC_TEST_INSTALL_SECRET; }
 });

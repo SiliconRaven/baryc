@@ -395,7 +395,7 @@ async function usageHub(dir = tempDir()) {
   return { app, cluster, members, calls, setPct: (n: number) => { pct = n; }, setTurnUsage: (t: TokenTotals | null) => { turnUsage = t; } };
 }
 
-test('usage hub: per-member tokens via orrery and whole conversation, cluster totals, quota per harness; refresh asks the source', async () => {
+test('usage hub: per-member tokens via baryc and whole conversation, cluster totals, quota per harness; refresh asks the source', async () => {
   const h = await usageHub();
   const [q, p] = h.members;
   try {
@@ -407,9 +407,9 @@ test('usage hub: per-member tokens via orrery and whole conversation, cluster to
     const row = (id: string) => { const { session: _, ...rest } = r.members.find((m: any) => m.memberId === id); return rest; };
     const sessionOf = (id: string) => r.members.find((m: any) => m.memberId === id).session;
     assert.deepEqual([sessionOf(q.id).title, sessionOf(p.id).title], ['q1', 'p1'], 'read when added');
-    assert.deepEqual(row(q.id), { memberId: q.id, harness: 'quota', viaOrrery: { totals: tok(100, 20, 3, 7, 1), turns: 1 }, conversationSupported: true, conversation: tok(1000, 2000, 0, 50), latestTurnTokens: 127, alert: null });
-    assert.deepEqual(row(p.id), { memberId: p.id, harness: 'plain', viaOrrery: null, conversationSupported: false, conversation: null, latestTurnTokens: null, alert: null });
-    assert.deepEqual(r.cluster, { viaOrrery: tok(100, 20, 3, 7, 1), conversation: tok(1000, 2000, 0, 50) });
+    assert.deepEqual(row(q.id), { memberId: q.id, harness: 'quota', viaBaryc: { totals: tok(100, 20, 3, 7, 1), turns: 1 }, conversationSupported: true, conversation: tok(1000, 2000, 0, 50), latestTurnTokens: 127, alert: null });
+    assert.deepEqual(row(p.id), { memberId: p.id, harness: 'plain', viaBaryc: null, conversationSupported: false, conversation: null, latestTurnTokens: null, alert: null });
+    assert.deepEqual(r.cluster, { viaBaryc: tok(100, 20, 3, 7, 1), conversation: tok(1000, 2000, 0, 50) });
     assert.deepEqual(r.quotas, [
       { harness: 'quota', supported: true, snapshot: SNAP(10, '2026-11-03T11:00:00.000Z') },
       { harness: 'plain', supported: false, snapshot: null },
@@ -463,7 +463,7 @@ test('usage hub: the last quota and the recorded turns survive a restart; a fail
   try {
     let r = await again.api('GET', `/api/usage?cluster=${h.cluster.id}`);
     assert.deepEqual(r.quotas[0].snapshot, SNAP(10, '2026-11-03T11:00:00.000Z'), 'from the database');
-    assert.deepEqual(r.members[0].viaOrrery, { totals: tok(100, 20, 3, 7, 1), turns: 1 });
+    assert.deepEqual(r.members[0].viaBaryc, { totals: tok(100, 20, 3, 7, 1), turns: 1 });
     assert.deepEqual(await again.api('POST', '/api/usage/refresh', {}), { results: { quota: { ok: false, error: 'source down' } } });
     r = await again.api('GET', `/api/usage?cluster=${h.cluster.id}`);
     assert.deepEqual([r.quotas[0].snapshot.windows[0].usedPercent, r.quotas[0].error], [10, 'source down']);

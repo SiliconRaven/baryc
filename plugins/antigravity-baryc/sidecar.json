@@ -1,0 +1,7 @@
+{
+  "command": "node",
+  "args": ["sidecar.mjs"],
+  "restart_policy": "always",
+  "display_name": "baryc Beta",
+  "description": "Beta release. Delivers messages from the local baryc Hub into the Antigravity conversations that are members of a baryc cluster (agentapi send-message)."
+}

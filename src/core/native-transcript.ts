@@ -10,7 +10,7 @@ export interface TranscriptRequest {
 
 export type TranscriptStatus = 'ok' | 'reset' | 'missing' | 'unsupported' | 'archived' | 'refused';
 export type TranscriptKind = 'user' | 'assistant' | 'thinking' | 'tool_call' | 'tool_result'
-  | 'orrery_delivery' | 'orrery_post' | 'system' | 'unknown';
+  | 'baryc_delivery' | 'baryc_post' | 'system' | 'unknown';
 
 export interface TranscriptDeliveryPart {
   messageId: string;
@@ -23,15 +23,15 @@ export interface TranscriptDeliveryPart {
 
 /** Adapter evidence for the Hub. Keep it out of the public response. */
 export interface TranscriptSource {
-  orrery?: boolean;
+  baryc?: boolean;
   deliveryId?: string;
   toolCallId?: string;
   toolName?: string;
   toolServer?: string;
   postMessageId?: string;
-  /** Unverified evidence. The Hub turns the item into orrery_delivery only on a verified match; otherwise the item is returned unchanged. */
+  /** Unverified evidence. The Hub turns the item into baryc_delivery only on a verified match; otherwise the item is returned unchanged. */
   candidate?: {
-    /** Envelope text starting with `[orrery] cluster=…`; the adapter strips any host wrapper first. */
+    /** Envelope text starting with `[baryc] cluster=…`; the adapter strips any host wrapper first. */
     envelope?: string;
     /** Exact delivery id. */
     deliveryId?: string;

@@ -29,7 +29,7 @@ function readOfWaitOutput(text: string, session = SESSION): string {
 }
 
 async function fixture(t: TestContext) {
-  const dir = await mkdtemp(join(tmpdir(), 'orrery-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'baryc-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const home = join(dir, '.zcode');
   await mkdir(join(home, 'cli', 'db'), { recursive: true });
@@ -131,7 +131,7 @@ test('missing database, missing or deleted session, unknown schema and bad sessi
 
 test('only a Read of this session\'s wait output carries delivery evidence; typed envelopes and look-alikes do not', async t => {
   const { message, page } = await fixture(t);
-  const envelope = '[orrery] cluster=Group clusterId=group from=Someone messageId=m1 hop=0 to=all\nsynthetic body\nsecond line';
+  const envelope = '[baryc] cluster=Group clusterId=group from=Someone messageId=m1 hop=0 to=all\nsynthetic body\nsecond line';
   const read = (callID: string, output: string, name = 'Read', status = 'completed') =>
     tool(name, callID, { status, input: { file_path: 'synthetic.output' }, output });
   message('user', [{ type: 'text', text: readOfWaitOutput(envelope).replace(/^\d+\t/gm, ''), time }]);
@@ -142,7 +142,7 @@ test('only a Read of this session\'s wait output carries delivery evidence; type
     read('c3', readOfWaitOutput(envelope, OTHER)),
     read('c4', readOfWaitOutput(envelope), 'Bash'),
     read('c5', readOfWaitOutput(envelope).split('\n').slice(1).map((l, i) => l.replace(/^\d+/, String(i + 1))).join('\n')),
-    read('c6', readOfWaitOutput(envelope).replace(`2\t${envelope.split('\n')[0]}`, '2\t[orrery] cluster=Group')),
+    read('c6', readOfWaitOutput(envelope).replace(`2\t${envelope.split('\n')[0]}`, '2\t[baryc] cluster=Group')),
     read('c7', readOfWaitOutput(envelope).split('\n').slice(2).join('\n')),
   ]);
   const { items } = await page();
@@ -152,7 +152,7 @@ test('only a Read of this session\'s wait output carries delivery evidence; type
   assert.deepEqual(results.map(candidate), [
     { envelope },
     { direct: { body: 'a direct message\nwith two lines', at: new Date(at).toISOString() } },
-    undefined, undefined, undefined, { envelope: '[orrery] cluster=Group\nsynthetic body\nsecond line' }, undefined,
+    undefined, undefined, undefined, { envelope: '[baryc] cluster=Group\nsynthetic body\nsecond line' }, undefined,
   ]);
   assert.equal(waitOutput(readOfWaitOutput(envelope).replace('\t', ' '), SESSION), undefined);
 });
@@ -160,7 +160,7 @@ test('only a Read of this session\'s wait output carries delivery evidence; type
 test('wait tickets are masked in every returned text, while the raw wait output still gives evidence', async t => {
   const { message, page } = await fixture(t);
   const command = waitCommand(ZCODE_WAIT, ticketFor(ZCODE_WAIT, SECRET, SESSION, TEST_HUB_ID), 'http://127.0.0.1:4999');
-  const envelope = '[orrery] cluster=Group clusterId=group from=Someone messageId=m1 hop=0 to=all\nsynthetic body';
+  const envelope = '[baryc] cluster=Group clusterId=group from=Someone messageId=m1 hop=0 to=all\nsynthetic body';
   message('assistant', [
     tool('Bash', 'w1', { status: 'completed', input: { command, run_in_background: true }, output: `started ${command}` }),
     tool('Read', 'r1', { status: 'completed', input: { file_path: 'synthetic.output' }, output: readOfWaitOutput(envelope) }),
@@ -190,16 +190,16 @@ test('a successful MCP send_message result carries its messageId with the record
   const { message, page } = await fixture(t);
   const sent = '{"messageId":"own-post","deliveredTo":["peer"]}';
   message('assistant', [
-    tool('mcp__custom-orrery__send_message', 's1', { status: 'completed', input: { body: 'x' }, output: sent }, mcp('custom-orrery', 'send_message')),
+    tool('mcp__custom-baryc__send_message', 's1', { status: 'completed', input: { body: 'x' }, output: sent }, mcp('custom-baryc', 'send_message')),
     tool('mcp__a__b__send_message', 's2', { status: 'completed', output: `${sent}\n\nunread hint` }, mcp('a__b', 'send_message')),
-    tool('mcp__orrery__send_message', 's3', { status: 'error', error: 'refused', output: sent }, mcp('orrery', 'send_message')),
-    tool('mcp__orrery__read_messages', 's4', { status: 'completed', output: sent }, mcp('orrery', 'read_messages')),
+    tool('mcp__baryc__send_message', 's3', { status: 'error', error: 'refused', output: sent }, mcp('baryc', 'send_message')),
+    tool('mcp__baryc__read_messages', 's4', { status: 'completed', output: sent }, mcp('baryc', 'read_messages')),
     tool('Bash', 's5', { status: 'completed', output: sent }),
   ]);
   const results = (await page()).items.filter(i => i.kind === 'tool_result');
   assert.deepEqual(results.map(i => [i.source?.toolServer, i.source?.toolName, i.source?.postMessageId]), [
-    ['custom-orrery', 'send_message', 'own-post'], ['a__b', 'send_message', 'own-post'],
-    ['orrery', 'send_message', undefined], ['orrery', 'read_messages', undefined], [undefined, 'Bash', undefined],
+    ['custom-baryc', 'send_message', 'own-post'], ['a__b', 'send_message', 'own-post'],
+    ['baryc', 'send_message', undefined], ['baryc', 'read_messages', undefined], [undefined, 'Bash', undefined],
   ]);
   assert.equal(results[2]!.text, 'refused');
 });
@@ -212,7 +212,7 @@ const fingerprint = (dir: string) => Object.fromEntries(readdirSync(dir).map((na
 test('through the Hub: the bound session only, posts linked, and no file, Hub row, event or log is written', async t => {
   const { home, message } = await fixture(t);
   message('user', [{ type: 'text', text: 'other member conversation', time }], {}, OTHER);
-  message('assistant', [tool('mcp__orrery__send_message', 's1', { status: 'completed', output: '{"messageId":"own-post","deliveredTo":[]}' }, mcp('orrery', 'send_message'))]);
+  message('assistant', [tool('mcp__baryc__send_message', 's1', { status: 'completed', output: '{"messageId":"own-post","deliveredTo":[]}' }, mcp('baryc', 'send_message'))]);
   const store = new Store(':memory:');
   const adapter = createZcodeNativeAdapter({ zcodeHome: home, zcodeRunning: async () => true });
   const hub = new Hub({ store, avatarPresets: [], nativeAdapters: { zcode: adapter } });
@@ -230,7 +230,7 @@ test('through the Hub: the bound session only, posts linked, and no file, Hub ro
   for (const name of ['log', 'info', 'warn', 'error', 'debug'] as const) t.mock.method(console, name, (...args: unknown[]) => logged.push(args));
   const result = await hub.memberTranscript('member');
   assert.equal(result.status, 'ok');
-  assert.deepEqual(result.items.map(i => [i.kind, i.messageId]), [['tool_call', undefined], ['orrery_post', 'own-post']]);
+  assert.deepEqual(result.items.map(i => [i.kind, i.messageId]), [['tool_call', undefined], ['baryc_post', 'own-post']]);
   assert.ok(result.items.every(i => !i.source && !i.text?.includes('other member')));
   assert.deepEqual(fingerprint(folder), files);
   assert.equal(store.lastEventSeq(), events);
@@ -257,7 +257,7 @@ test('through the Hub: wait output links to deliveries really made to this membe
   deliver('m1', 'body of m1', 'member');
   deliver('m2', 'body of m2', 'stranger', 'other');
   deliver('d1', 'a direct message', 'member', 'group', true);
-  const envelope = (id: string, cluster = 'Group clusterId=group') => `[orrery] ${`cluster=${cluster}`} from=sender messageId=${id} hop=0 to=all\nrendered body`;
+  const envelope = (id: string, cluster = 'Group clusterId=group') => `[baryc] ${`cluster=${cluster}`} from=sender messageId=${id} hop=0 to=all\nrendered body`;
   const read = (callID: string, output: string) => tool('Read', callID, { status: 'completed', input: { file_path: 'synthetic.output' }, output });
   message('user', [{ type: 'text', text: envelope('m1'), time }]);
   message('assistant', [
@@ -269,9 +269,9 @@ test('through the Hub: wait output links to deliveries really made to this membe
   const items = (await hub.memberTranscript('member')).items;
   assert.deepEqual(items.map(i => [i.kind, i.parts?.map(p => [p.messageId, p.from, p.body]) ?? null]), [
     ['user', null],
-    ['tool_call', null], ['orrery_delivery', [['m1', 'sender', 'body of m1']]],
+    ['tool_call', null], ['baryc_delivery', [['m1', 'sender', 'body of m1']]],
     ['tool_call', null], ['tool_result', null],
-    ['tool_call', null], ['orrery_delivery', [['d1', 'sender', 'a direct message']]],
+    ['tool_call', null], ['baryc_delivery', [['d1', 'sender', 'a direct message']]],
     ['tool_call', null], ['tool_result', null],
   ]);
   assert.equal(items[0]!.text, envelope('m1'));

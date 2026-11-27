@@ -49,11 +49,11 @@ test('SSE helper: characters split across chunks decode intact', async () => {
 
 test('11: node src/main.ts serves state, streams events, and PATCH rename makes the new name @-able', async () => {
   const dir = tempDir();
-  // `npm start` is `node src/main.ts`; spawning node directly avoids a cmd.exe shell on Windows. ORRERY_TEST_DB_SYNC
+  // `npm start` is `node src/main.ts`; spawning node directly avoids a cmd.exe shell on Windows. BARYC_TEST_DB_SYNC
   // emptied: this round trip runs on the product's database settings, not the test fast mode.
   const child = spawn(process.execPath, ['src/main.ts'], {
     cwd: REPO_ROOT,
-    env: { ...process.env, ORRERY_TEST_DB_SYNC: '', ORRERY_PORT: '0', ORRERY_DB: join(dir, 'h.db'), ORRERY_HOME: join(dir, 'home'), ORRERY_MAX_HOPS: '', ORRERY_MAX_TURNS_PER_CHAIN: '', ORRERY_MOCK: '1', ORRERY_API_TOKEN: TEST_TOKEN, KIMI_CODE_HOME: join(dir, 'kimi') },
+    env: { ...process.env, BARYC_TEST_DB_SYNC: '', BARYC_PORT: '0', BARYC_DB: join(dir, 'h.db'), BARYC_HOME: join(dir, 'home'), BARYC_MAX_HOPS: '', BARYC_MAX_TURNS_PER_CHAIN: '', BARYC_MOCK: '1', BARYC_API_TOKEN: TEST_TOKEN, KIMI_CODE_HOME: join(dir, 'kimi') },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const streams = trackStreams();
@@ -72,7 +72,7 @@ test('11: node src/main.ts serves state, streams events, and PATCH rename makes 
         stalledMemberMinutes: 30, stalledMemberMinutesSource: 'default', usageAlert: { turnTokens: 20_000_000, conversationTokens: 200_000_000 }, clusterGroups: [] },
       running: [], seq: 0,
     });
-    assert.match(await (await fetch(url + '/')).text(), /<title>orrery<\/title>/);
+    assert.match(await (await fetch(url + '/')).text(), /<title>baryc<\/title>/);
 
     const first = await openStream(url, '');
     const streamed = () => first.text;

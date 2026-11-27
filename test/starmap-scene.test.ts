@@ -106,7 +106,7 @@ test('the dismissed record is per Hub and cluster, deduplicated, capped (oldest 
 
 test('the cluster list ranks own names, then groups, then members; Enter starts on a member when only members matched', () => {
   const state = stateWith([
-    cluster('c1', 'orrery-docs', 'orrery', '2026-11-01T00:00:00Z'),
+    cluster('c1', 'baryc-docs', 'baryc', '2026-11-01T00:00:00Z'),
     cluster('c2', 'Docs', '', '2026-11-02T00:00:00Z'),
     cluster('c3', 'docs team', '', '2026-11-03T00:00:00Z'),
     cluster('c4', 'Website', 'docs', '2026-11-04T00:00:00Z'),
@@ -116,7 +116,7 @@ test('the cluster list ranks own names, then groups, then members; Enter starts 
   const names = (r: any) => (r.type === 'trash' ? '[trash]' : r.type === 'member' ? `  ${r.planet.member.name}` : r.system.cluster.name);
 
   const docs = data.searchSky(model, '  DOCS ');
-  assert.deepEqual(docs.rows.map(names), ['Docs', 'docs team', 'orrery-docs', 'Website', 'Ops', '  docs-bot']);
+  assert.deepEqual(docs.rows.map(names), ['Docs', 'docs team', 'baryc-docs', 'Website', 'Ops', '  docs-bot']);
   assert.equal(docs.active, 0);
 
   const bot = data.searchSky(model, 'bot');
@@ -130,7 +130,7 @@ test('the cluster list ranks own names, then groups, then members; Enter starts 
 
   const all = data.searchSky(model, '');
   assert.equal(all.rows.length, 6);
-  assert.deepEqual(all.rows.map((r: any) => r.group ?? null), ['docs', 'orrery', '', '', '', null], 'sky order with group names for headings');
+  assert.deepEqual(all.rows.map((r: any) => r.group ?? null), ['baryc', 'docs', '', '', '', null], 'sky order with group names for headings');
 });
 
 test('layout is deterministic, keeps galaxies apart and puts the black hole outside them', () => {

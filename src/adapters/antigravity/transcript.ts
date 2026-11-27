@@ -41,14 +41,14 @@ const WAIT_TICKET_GLOBAL_RE = /\b[a-z]1\.[A-Za-z0-9._-]{1,128}\.[0-9a-f]{64}\b/g
 
 function sanitizeCallerString(text: string): string {
   return text
-    .replace(/("?orreryCaller"?\s*:\s*)"[^"]*"/gi, '$1"[redacted]"')
-    .replace(/("?x-orrery-(?:bridge|ticket|secret)"?\s*[:=]\s*)"[^"]*"/gi, '$1"[redacted]"')
-    .replace(/(x-orrery-(?:bridge|ticket|secret)\s*[:=]\s*)[^\s"',;}\]]+/gi, '$1[redacted]')
+    .replace(/("?(?:baryc|orrery)Caller"?\s*:\s*)"[^"]*"/gi, '$1"[redacted]"')
+    .replace(/("?x-(?:baryc|orrery)-(?:bridge|ticket|secret)"?\s*[:=]\s*)"[^"]*"/gi, '$1"[redacted]"')
+    .replace(/(x-(?:baryc|orrery)-(?:bridge|ticket|secret)\s*[:=]\s*)[^\s"',;}\]]+/gi, '$1[redacted]')
     .replace(CALLER_TAG_GLOBAL_RE, '[redacted]')
     .replace(WAIT_TICKET_GLOBAL_RE, '[redacted]');
 }
 
-/** Remove `orreryCaller` HMAC signatures and echoed Orrery credentials before returning items in memory. */
+/** Remove `barycCaller` HMAC signatures and echoed Baryc (and legacy) credentials before returning items in memory. */
 export function sanitizeToolArgs(value: unknown, depth = 0): unknown {
   if (depth > 16) return '[truncated]';
   if (typeof value === 'string') return sanitizeCallerString(value);
@@ -58,14 +58,16 @@ export function sanitizeToolArgs(value: unknown, depth = 0): unknown {
   const out: JsonObject = {};
   for (const [k, v] of Object.entries(record)) {
     const lower = k.toLowerCase();
-    if (lower === 'orrerycaller' || lower === 'x-orrery-bridge' || lower === 'x-orrery-ticket' || lower === 'x-orrery-secret') continue;
+    if (lower === 'baryccaller' || lower === 'orrerycaller'
+      || lower === 'x-baryc-bridge' || lower === 'x-baryc-ticket' || lower === 'x-baryc-secret'
+      || lower === 'x-orrery-bridge' || lower === 'x-orrery-ticket' || lower === 'x-orrery-secret') continue;
     if (lower === 'arguments' && typeof v === 'string') {
       try {
         const parsed = JSON.parse(v);
         out[k] = JSON.stringify(sanitizeToolArgs(parsed, depth + 1));
         continue;
       } catch {
-        out[k] = /orrerycaller|x-orrery-(?:bridge|ticket|secret)/i.test(v) || CALLER_TAG_RE.test(v) ? sanitizeCallerString(v) : v;
+        out[k] = /(?:baryc|orrery)caller|x-(?:baryc|orrery)-(?:bridge|ticket|secret)/i.test(v) || CALLER_TAG_RE.test(v) ? sanitizeCallerString(v) : v;
         continue;
       }
     }
@@ -86,7 +88,7 @@ function extractSystemCandidate(raw: string, fallbackAt?: string): NonNullable<T
   if (sender !== 'system' || priority !== 'MESSAGE_PRIORITY_HIGH') return undefined;
   const body = rawBody!.replace(/\r?\n$/, '');
   if (!body) return undefined;
-  if (body.startsWith('[orrery] cluster=')) {
+  if (body.startsWith('[baryc] cluster=')) {
     return { envelope: body.split(/\r?\n/, 1)[0]! };
   }
   const at = isoTime(rawTime) ?? fallbackAt;

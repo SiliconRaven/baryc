@@ -24,10 +24,10 @@ const codeOf = (e: unknown) => (e as NodeJS.ErrnoException).code;
 
 const windowsPrivateScript = `
 $ErrorActionPreference = 'Stop'
-$path = $env:ORRERY_REGISTRY_ACL_PATH
+$path = $env:BARYC_REGISTRY_ACL_PATH
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().User
 $trusted = @($user.Value, 'S-1-5-18', 'S-1-5-32-544')
-if ($env:ORRERY_REGISTRY_ACL_CREATE -eq '1' -and -not [IO.Directory]::Exists($path)) {
+if ($env:BARYC_REGISTRY_ACL_CREATE -eq '1' -and -not [IO.Directory]::Exists($path)) {
   $acl = [Security.AccessControl.DirectorySecurity]::new()
   $acl.SetAccessRuleProtection($true, $false)
   $acl.SetOwner($user)
@@ -59,9 +59,9 @@ async function windowsPrivate(path: string, create: boolean): Promise<void> {
   const systemRoot = process.env.SystemRoot || 'C:\\Windows';
   const child = spawn(join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
     ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(windowsPrivateScript, 'utf16le').toString('base64')],
-    { env: { SystemRoot: systemRoot, WINDIR: systemRoot, ORRERY_REGISTRY_ACL_PATH: path, ORRERY_REGISTRY_ACL_CREATE: create ? '1' : '0' },
+    { env: { SystemRoot: systemRoot, WINDIR: systemRoot, BARYC_REGISTRY_ACL_PATH: path, BARYC_REGISTRY_ACL_CREATE: create ? '1' : '0' },
       timeout: 8_000, windowsHide: true, stdio: 'ignore' });
-  const failure = `Orrery registry ACL could not be verified as private: ${path}`;
+  const failure = `Baryc registry ACL could not be verified as private: ${path}`;
   let status: [number | null, NodeJS.Signals | null];
   try {
     status = await once(child, 'exit') as typeof status;
@@ -78,7 +78,7 @@ async function checkPrivate(path: string, directory: boolean, verifyWindows = tr
   const st = lstatSync(path, { throwIfNoEntry: false });
   if (!st || (directory ? !st.isDirectory() : !st.isFile() || st.nlink !== 1) || st.isSymbolicLink()
     || (process.platform !== 'win32' && ((st.mode & 0o077) !== 0 || st.uid !== process.geteuid?.()))) {
-    throw new Error(`Orrery registry path is not private: ${path}`);
+    throw new Error(`Baryc registry path is not private: ${path}`);
   }
   if (process.platform === 'win32' && verifyWindows) await windowsPrivate(path, false);
 }
@@ -100,13 +100,13 @@ async function readRegistrySecret(dir: string): Promise<string> {
   const path = join(dir, 'bridge-secret');
   await checkPrivate(path, false);
   const secret = readFileSync(path, 'utf8').trim();
-  if (!BRIDGE_SECRET_RE.test(secret)) throw new Error(`Invalid Orrery registry key: ${path}`);
+  if (!BRIDGE_SECRET_RE.test(secret)) throw new Error(`Invalid Baryc registry key: ${path}`);
   return secret;
 }
 
 function readJson(path: string): unknown {
   try { return JSON.parse(readFileSync(path, 'utf8')); }
-  catch (e) { if (codeOf(e) !== 'ENOENT') throw new Error(`Invalid Orrery registry file: ${path}`); return undefined; }
+  catch (e) { if (codeOf(e) !== 'ENOENT') throw new Error(`Invalid Baryc registry file: ${path}`); return undefined; }
 }
 
 function readText(path: string): string | undefined {
@@ -128,7 +128,7 @@ function isRecord(value: unknown): value is RegistryRecord {
 function readRecord(path: string): RegistryRecord | undefined {
   const data = readJson(path);
   if (data === undefined || isRecord(data)) return data;
-  throw new Error(`Invalid Orrery Hub record: ${path}`);
+  throw new Error(`Invalid Baryc Hub record: ${path}`);
 }
 
 function pidAlive(pid: number): boolean {
@@ -172,7 +172,7 @@ async function takeLock(dir: string): Promise<() => void> {
       rmSync(path, { force: true });
       continue;
     }
-    if (Date.now() >= deadline) throw new Error(`Orrery registry lock is busy: ${path}`);
+    if (Date.now() >= deadline) throw new Error(`Baryc registry lock is busy: ${path}`);
     await sleep(30);
   }
 }
@@ -224,7 +224,7 @@ export async function registerHub(dir: string, opts: { home: string; name: strin
     let secret: string;
     if (lstatSync(keyPath, { throwIfNoEntry: false })) secret = await readRegistrySecret(dir);
     else {
-      if (previous !== undefined && !BRIDGE_SECRET_RE.test(previous)) throw new Error(`Invalid Orrery bridge key: ${oldKeyPath}`);
+      if (previous !== undefined && !BRIDGE_SECRET_RE.test(previous)) throw new Error(`Invalid Baryc bridge key: ${oldKeyPath}`);
       secret = previous ?? randomBytes(32).toString('hex');
       await replaceFile(keyPath, secret + '\n');
     }
@@ -237,12 +237,12 @@ export async function registerHub(dir: string, opts: { home: string; name: strin
       hubId = randomUUID();
       writeFileSync(idPath, hubId + '\n', { flag: 'wx', mode: 0o600 });
     }
-    if (!HUB_ID_RE.test(hubId)) throw new Error(`Invalid Orrery Hub ID: ${idPath}`);
+    if (!HUB_ID_RE.test(hubId)) throw new Error(`Invalid Baryc Hub ID: ${idPath}`);
 
     const recordPath = join(dir, 'hubs', `${hubId}.json`);
     const sameHome = readRecord(recordPath);
     if (sameHome && pidAlive(sameHome.pid) && await probeRegistryHub(sameHome, secret) !== 'refused') {
-      throw new Error('This Orrery home is already registered by another running Hub');
+      throw new Error('This Baryc home is already registered by another running Hub');
     }
     const active = readRecord(activePath);
     const liveness = active && pidAlive(active.pid) ? await probeRegistryHub(active, secret) : 'refused';
@@ -254,7 +254,7 @@ export async function registerHub(dir: string, opts: { home: string; name: strin
     const keyMigrated = Boolean(previous && previous !== secret);
     if (previous !== secret) {
       await replaceFile(oldKeyPath, secret + '\n');
-      if (keyMigrated) console.log('orrery 已统一接入密钥。使用此 Hub 旧密钥的静态 MCP 配置需要更新一次。');
+      if (keyMigrated) console.log('baryc 已统一接入密钥。使用此 Hub 旧密钥的静态 MCP 配置需要更新一次。');
     }
     const body = JSON.stringify(record, null, 2) + '\n';
     await replaceFile(recordPath, body);

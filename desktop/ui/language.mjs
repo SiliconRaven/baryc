@@ -31,7 +31,7 @@ export function pageLanguage({ hubOrigin, url, isMainFrame, current }) {
  */
 export function pageLanguageScript(value) {
   if (!isDesktopLanguage(value)) throw new TypeError('language must be zh or en');
-  return `window.dispatchEvent(new CustomEvent('orrery:desktop-language', { detail: '${value}' })); true`;
+  return `window.dispatchEvent(new CustomEvent('baryc:desktop-language', { detail: '${value}' })); true`;
 }
 
 export function translateDesktopPage(value) {

@@ -102,7 +102,7 @@ test('member rebind: the new conversation starts and submits in-progress tasks; 
 
     const rpc = async (session: string, method: string, params: unknown) => (await (await rawFetch(`${f.app.url}/mcp`, {
       method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-        'x-orrery-bridge': JSON.parse(readFileSync(join(f.app.home, 'hub.json'), 'utf8')).secret, 'x-orrery-session': session, 'x-orrery-harness': 'mock' },
+        'x-baryc-bridge': JSON.parse(readFileSync(join(f.app.home, 'hub.json'), 'utf8')).secret, 'x-baryc-session': session, 'x-baryc-harness': 'mock' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     })).json()).result;
     assert.deepEqual(f.app.hub.nativeCallers('mock', 's1'), [], 'no identity left for the old conversation');
@@ -133,7 +133,7 @@ test('member rebind: only the user, through the web API, with a stop confirmatio
 
     const secret = JSON.parse(readFileSync(join(f.app.home, 'hub.json'), 'utf8')).secret;
     const listed = await (await rawFetch(`${f.app.url}/mcp`, {
-      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, 'x-orrery-session': 's1', 'x-orrery-harness': 'mock' },
+      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, 'x-baryc-session': 's1', 'x-baryc-harness': 'mock' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
     })).json();
     assert.ok(listed.result.tools.length > 5);

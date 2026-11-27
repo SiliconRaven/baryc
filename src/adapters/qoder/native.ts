@@ -10,15 +10,15 @@ import { createWaitDelivery } from '../shared/wait-native.ts';
 import { createQoderStore, defaultQoderData } from './store.ts';
 import { qoderTranscript } from './transcript.ts';
 
-export const NOT_REARMED = 'Qoder 没有重新挂上等待：在 Qoder 里对这个对话说一句「重新挂上 orrery」（或用 orrery skill）。在那之前它离线，发给它的消息不会投递。';
+export const NOT_REARMED = 'Qoder 没有重新挂上等待：在 Qoder 里对这个对话说一句「重新挂上 baryc」（或用 baryc skill）。在那之前它离线，发给它的消息不会投递。';
 
 export function createQoderNativeAdapter(opts: {
   qoderData?: string; rearmGraceMs?: number; pollMs?: number;
   /** Is Qoder running for this user? Default: tasklist. Null: unknown (counts as running). */
   qoderRunning?: () => Promise<boolean | null>;
 } = {}): NativeAdapter {
-  // ORRERY_QODER_DATA: orrery's own override of where it reads Qoder's data (tests, another account's copy).
-  const qoderData = resolve(opts.qoderData ?? (process.env.ORRERY_QODER_DATA || defaultQoderData(process.env.APPDATA, homedir())));
+  // BARYC_QODER_DATA: baryc's own override of where it reads Qoder's data (tests, another account's copy).
+  const qoderData = resolve(opts.qoderData ?? (process.env.BARYC_QODER_DATA || defaultQoderData(process.env.APPDATA, homedir())));
   const store = createQoderStore(qoderData);
   const delivery = createWaitDelivery(QODER_WAIT, { notRearmed: NOT_REARMED, rearmGraceMs: opts.rearmGraceMs, pollMs: opts.pollMs, appRunning: opts.qoderRunning });
   return {

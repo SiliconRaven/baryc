@@ -1,16 +1,16 @@
-// How an orrery plug-in finds the Hub and talks to it (docs/hub-discovery.md, sections 3-6). Standalone: Node built-ins
+// How a baryc plug-in finds the Hub and talks to it (docs/hub-discovery.md, sections 3-6). Standalone: Node built-ins
 // only. Plug-ins installed by copying carry a byte-identical copy next to their own files (test/hub-discovery-client.test.ts
 // checks every copy); the Hub's side is src/hub-registry.ts, src/bridge-protocol.ts and src/mcp/bridge-auth.ts.
 //
-// - Which Hub: the account's registry (ORRERY_REGISTRY, default ~/.orrery/registry): active.json, or the record in
-//   hubs/ that ORRERY_HUB=<hubId or name> pins. A missing, invalid or stale record stops here and nothing is sent; a
+// - Which Hub: the account's registry (BARYC_REGISTRY, default ~/.baryc/registry): active.json, or the record in
+//   hubs/ that BARYC_HUB=<hubId or name> pins. A missing, invalid or stale record stops here and nothing is sent; a
 //   pinned Hub that is not valid is never replaced by another one.
-// - Signed requests: x-orrery-sig carries an HMAC over the Hub, this start of it (claim), the address, the method and
-//   path, every x-orrery-* header and the body. The registry key itself never goes on the wire.
+// - Signed requests: x-baryc-sig carries an HMAC over the Hub, this start of it (claim), the address, the method and
+//   path, every x-baryc-* header and the body. The registry key itself never goes on the wire.
 // - A 401 with reason `claim` (the Hub restarted): the registry is read once more and, only when it still names the same
 //   Hub at the same address with a new claim, the request is signed again and sent once more to that one Hub.
-// - Explicit legacy fallback: only with ORRERY_LEGACY_HUB=<home>, and only when the registry has no running active Hub,
-//   <home>/hub.json is read (its process must be alive, its address loopback) and the key goes as x-orrery-bridge.
+// - Explicit legacy fallback: only with BARYC_LEGACY_HUB=<home>, and only when the registry has no running active Hub,
+//   <home>/hub.json is read (its process must be alive, its address loopback) and the key goes as x-baryc-bridge.
 // - Every request goes straight to the loopback address, on an agent of our own (with NODE_USE_ENV_PROXY=1 the global
 //   agent and fetch would use HTTP_PROXY); node:http never follows redirects. Nothing here prints or logs the key.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
@@ -19,15 +19,15 @@ import { Agent, request } from 'node:http';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const SIGNATURE_HEADER = 'x-orrery-sig';
-export const SECRET_HEADER = 'x-orrery-bridge';
+export const SIGNATURE_HEADER = 'x-baryc-sig';
+export const SECRET_HEADER = 'x-baryc-bridge';
 const HUB_ID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const CLAIM_RE = /^[a-f0-9]{32}$/;
 const KEY_RE = /^[a-f0-9]{64}$/;
 const REGISTRY_URL = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})$/;
 const LEGACY_URL = /^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}$/;
 const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/;
-const IDENTITY_HEADERS = ['x-orrery-harness', 'x-orrery-session'];
+const IDENTITY_HEADERS = ['x-baryc-harness', 'x-baryc-session'];
 const MAX_REJECTION = 4096;
 
 /**
@@ -49,8 +49,8 @@ const notSent = (why) => new HubError('not-sent', `接入件没有发送请求�
 const codeOf = (e) => (e && typeof e === 'object' ? e.code : undefined);
 const errText = (e) => (e instanceof Error ? e.message : String(e));
 
-/** The registry directory: ORRERY_REGISTRY, default ~/.orrery/registry (the same rule as the Hub's). */
-export const registryDirOf = (env = process.env) => resolve(env.ORRERY_REGISTRY || join(homedir(), '.orrery', 'registry'));
+/** The registry directory: BARYC_REGISTRY, default ~/.baryc/registry (the same rule as the Hub's). */
+export const registryDirOf = (env = process.env) => resolve(env.BARYC_REGISTRY || join(homedir(), '.baryc', 'registry'));
 
 function pidAlive(pid) {
   try {
@@ -94,12 +94,12 @@ export function readBridgeKey(env = process.env) {
 }
 
 /**
- * The record ORRERY_HUB names: hubs/<hubId>.json whose own hubId is that id, or the one record whose name it is (its
+ * The record BARYC_HUB names: hubs/<hubId>.json whose own hubId is that id, or the one record whose name it is (its
  * file named after its own hubId). A record copied or restored under another file name is not this Hub: stop, since a
  * signature for its hubId and address would be accepted by whichever Hub that is (they share the key). Never another Hub.
  */
 function pinnedRecord(dir, pin) {
-  const invalid = () => notSent(`ORRERY_HUB=${pin} 指定的 Hub 没有有效记录（${join(dir, 'hubs')}）。`);
+  const invalid = () => notSent(`BARYC_HUB=${pin} 指定的 Hub 没有有效记录（${join(dir, 'hubs')}）。`);
   const hubs = join(dir, 'hubs');
   let record;
   if (HUB_ID_RE.test(pin)) {
@@ -115,7 +115,7 @@ function pinnedRecord(dir, pin) {
         if (r?.name === pin && f === `${r.hubId}.json`) found.push(r);
       } catch { /* another Hub's broken record does not decide this one */ }
     }
-    if (found.length > 1) throw notSent(`ORRERY_HUB=${pin} 对应多个 Hub，请改用 hubId 指定。`);
+    if (found.length > 1) throw notSent(`BARYC_HUB=${pin} 对应多个 Hub，请改用 hubId 指定。`);
     record = found[0];
   }
   if (!record || !pidAlive(record.pid)) throw invalid();
@@ -126,7 +126,7 @@ function legacyHub(home, { secret, log }) {
   const file = join(resolve(home), 'hub.json');
   let d;
   try { d = JSON.parse(readFileSync(file, 'utf8')); } catch { d = null; }
-  if (!d || typeof d !== 'object') throw notSent(`ORRERY_LEGACY_HUB 指向的 ${file} 不存在或无效。`);
+  if (!d || typeof d !== 'object') throw notSent(`BARYC_LEGACY_HUB 指向的 ${file} 不存在或无效。`);
   if (typeof d.url !== 'string' || !LEGACY_URL.test(d.url)) throw notSent(`${file} 里的地址不是本机回环地址。`);
   if (!Number.isSafeInteger(d.pid) || d.pid <= 0 || !pidAlive(d.pid)) throw notSent(`${file} 记录的 Hub 进程已经退出。`);
   if (secret && (typeof d.secret !== 'string' || !d.secret)) throw notSent(`${file} 里没有接入密钥。`);
@@ -134,23 +134,23 @@ function legacyHub(home, { secret, log }) {
   return { mode: 'legacy', url: d.url, name: `旧版 Hub（${file}）`, file, ...(secret ? { secret: d.secret } : {}) };
 }
 
-const defaultLog = (m) => process.stderr.write(`orrery: ${m}\n`);
+const defaultLog = (m) => process.stderr.write(`baryc: ${m}\n`);
 
 /**
  * The one Hub to talk to, read fresh from the registry: { mode: 'signed', hubId, claim, url, name, secret } or, only
- * with ORRERY_LEGACY_HUB, { mode: 'legacy', url, name, file, secret }. Throws HubError (not-sent) instead of guessing.
+ * with BARYC_LEGACY_HUB, { mode: 'legacy', url, name, file, secret }. Throws HubError (not-sent) instead of guessing.
  * Options: env (default process.env), secret (false: the key is not read, e.g. for a URL only), log (legacy notes).
  */
 export function findHub({ env = process.env, secret = true, log } = {}) {
   const dir = registryDirOf(env);
   let record;
-  if (env.ORRERY_HUB) record = pinnedRecord(dir, env.ORRERY_HUB);
+  if (env.BARYC_HUB) record = pinnedRecord(dir, env.BARYC_HUB);
   else {
     const path = join(dir, 'active.json');
     record = readRecord(path);
     if (!record || record.role !== 'active' || !pidAlive(record.pid)) {
-      if (env.ORRERY_LEGACY_HUB) return legacyHub(env.ORRERY_LEGACY_HUB, { secret, log });
-      throw notSent(`未找到活动 Hub（${path} 不存在，或者记录的进程已经退出）。要连旧版 Hub，请设置 ORRERY_LEGACY_HUB。`);
+      if (env.BARYC_LEGACY_HUB) return legacyHub(env.BARYC_LEGACY_HUB, { secret, log });
+      throw notSent(`未找到活动 Hub（${path} 不存在，或者记录的进程已经退出）。要连旧版 Hub，请设置 BARYC_LEGACY_HUB。`);
     }
   }
   return { mode: 'signed', hubId: record.hubId, claim: record.claim, url: record.url, name: record.name,
@@ -162,7 +162,7 @@ export function findHub({ env = process.env, secret = true, log } = {}) {
  * not run), or it reached the Hub and the answer was lost (it may have run: check before doing it again).
  */
 export function callOutcome(e) {
-  if (!(e instanceof HubError)) return `orrery 调用失败：${errText(e)}`;
+  if (!(e instanceof HubError)) return `baryc 调用失败：${errText(e)}`;
   const what = e.message.replace(/[。.]$/, '');
   if (e.kind === 'rejected') return `${what}。这次调用没有执行。`;
   if (!e.sent) return `${what}。这次调用没有发出，可以放心重试。`;
@@ -173,15 +173,15 @@ export function callOutcome(e) {
 /** Only the address of the Hub findHub would choose, without reading the key (the wait command holds a ticket). */
 export const hubUrl = (opts = {}) => findHub({ ...opts, secret: false }).url;
 
-/** x-orrery-sig for one request (v1, docs/hub-discovery.md 4.1). `headers` are the request's own headers. */
+/** x-baryc-sig for one request (v1, docs/hub-discovery.md 4.1). `headers` are the request's own headers. */
 export function signRequest(hub, method, path, headers = {}, body = Buffer.alloc(0),
   ts = String(Date.now()), nonce = randomBytes(16).toString('hex')) {
   const values = new Map(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
   const names = new Set(IDENTITY_HEADERS);
-  for (const name of values.keys()) if (name.startsWith('x-orrery-') && name !== SIGNATURE_HEADER) names.add(name);
+  for (const name of values.keys()) if (name.startsWith('x-baryc-') && name !== SIGNATURE_HEADER) names.add(name);
   const lines = [...names].sort().map((name) => `${name}:${values.get(name) ?? ''}`);
   const digest = createHash('sha256').update(body).digest('hex');
-  const canonical = ['orrery-req-v1', hub.hubId, hub.claim, hub.url.slice(7), method, path, ...lines, ts, nonce, digest].join('\n');
+  const canonical = ['baryc-req-v1', hub.hubId, hub.claim, hub.url.slice(7), method, path, ...lines, ts, nonce, digest].join('\n');
   return ['v1', hub.hubId, hub.claim, ts, nonce, createHmac('sha256', hub.secret).update(canonical).digest('hex')].join(' ');
 }
 
@@ -191,7 +191,7 @@ function authHeaders(hub, method, path, headers, body) {
   for (const [k, v] of Object.entries(headers)) {
     const name = k.toLowerCase();
     if (name === SIGNATURE_HEADER || name === SECRET_HEADER || name === 'host') continue;
-    if (name.startsWith('x-orrery-') && (typeof v !== 'string' || !HEADER_VALUE.test(v) || v.includes(','))) {
+    if (name.startsWith('x-baryc-') && (typeof v !== 'string' || !HEADER_VALUE.test(v) || v.includes(','))) {
       throw notSent(`请求头 ${name} 的值不能签名。`);
     }
     out[name] = v;

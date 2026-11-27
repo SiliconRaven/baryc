@@ -19,7 +19,7 @@ const message = (text: string) => completed('AgentMessage', { content: [{ type: 
 const jsonl = (...rows: string[]) => rows.join('\n') + '\n';
 
 async function setup(t: TestContext, id = session) {
-  const root = await mkdtemp(join(tmpdir(), 'orrery-codex-transcript-'));
+  const root = await mkdtemp(join(tmpdir(), 'baryc-codex-transcript-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const file = join(root, 'sessions', '2026', '01', '02', filename(id));
   const archive = join(root, 'archived_sessions', filename(id));
@@ -42,12 +42,12 @@ test('Codex paginates its own completed items without response duplicates or hid
   await writeFile(unbound, jsonl(meta({ id: parent }), completed('AgentMessage', { content: [{ type: 'Text', text: 'other thread' }] }, parent)));
   const before = jsonl(meta(), completed('UserMessage', { client_id: 'fixture-delivery', content: [{ type: 'text', text: 'delivery' }] }),
     row('response_item', { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'duplicate' }] }),
-    completed('UserMessage', { client_id: 'manual-1', content: [{ type: 'text', text: '[orrery] simulated envelope' }, { type: 'image', image: 'fixture-inline-image' }] }),
+    completed('UserMessage', { client_id: 'manual-1', content: [{ type: 'text', text: '[baryc] simulated envelope' }, { type: 'image', image: 'fixture-inline-image' }] }),
     completed('Reasoning', { summary_text: ['visible summary'], raw_content: ['fixture-private-1'], encrypted_content: 'fixture-private-2' }),
     completed('Reasoning', { raw_content: ['fixture-private-3'] }),
     completed('FutureReasoning', { secret: 'fixture-private-4' }),
     '{"fixture-private-5":',
-    completed('McpToolCall', { id: 'call-1', server: 'orrery-test', tool: 'send_message', arguments: { body: 'hi' },
+    completed('McpToolCall', { id: 'call-1', server: 'baryc-test', tool: 'send_message', arguments: { body: 'hi' },
       result: { content: [{ type: 'text', text: '{"messageId":"fixture-post"}' }, { type: 'text', text: '1 unread' }] } }),
     message('done'));
   await writeFile(file, before + '{"type":"partial"');
@@ -62,11 +62,11 @@ test('Codex paginates its own completed items without response duplicates or hid
   assert.equal(older.unknownCount, 2);
   assert.deepEqual(older.items[0].source, { deliveryId: 'fixture-delivery' });
   assert.deepEqual(older.items[1].source, { deliveryId: 'manual-1' });
-  assert.equal(older.items[1].text, '[orrery] simulated envelope');
+  assert.equal(older.items[1].text, '[baryc] simulated envelope');
   assert.equal(older.items[2].text, 'visible summary');
   assert.equal(older.items[3].text, undefined);
   assert.equal(older.items[6].callId, older.items[7].callId);
-  assert.deepEqual(older.items[7].source, { toolCallId: 'call-1', toolName: 'send_message', toolServer: 'orrery-test', postMessageId: 'fixture-post' });
+  assert.deepEqual(older.items[7].source, { toolCallId: 'call-1', toolName: 'send_message', toolServer: 'baryc-test', postMessageId: 'fixture-post' });
   assert.doesNotMatch(JSON.stringify(older), /other thread|duplicate|fixture-private-|fixture-inline-image/);
   await appendFile(file, '}\n' + jsonl(message('new')));
   const newer = await read(session, { direction: 'after', cursor: tail.after });
@@ -85,7 +85,7 @@ test('Codex treats legacy events as canonical and only uses successful tool resu
     event('agent_message', { message: 'legacy answer' }),
     event('agent_reasoning_raw_content', { text: 'fixture-private-legacy' }),
     message('mirror'),
-    event('mcp_tool_call_end', { call_id: 'legacy-1', invocation: { server: 'test-orrery', tool: 'send_message' }, result: {
+    event('mcp_tool_call_end', { call_id: 'legacy-1', invocation: { server: 'test-baryc', tool: 'send_message' }, result: {
       Ok: { isError: true, content: [{ type: 'text', text: '{"messageId":"fixture-failed-post"}' }] },
     } })));
   const page = await read(session, {});

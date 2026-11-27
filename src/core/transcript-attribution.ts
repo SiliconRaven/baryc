@@ -22,17 +22,17 @@ export function openTranscriptCursor(key: string, binding: string, token: string
 function envelopeHeader(text: string): { clusterId: string; messageId: string; hop: number } | null {
   // The native adapter has already stripped the Claude peer wrapper. Only the packet's first line is evidence.
   const first = text.split('\n', 1)[0];
-  const match = /^\[orrery\] cluster=.* clusterId=([^\s=]+) from=[^=]* messageId=([^\s=]+) hop=(\d{1,16}) to=\S/.exec(first);
+  const match = /^\[baryc\] cluster=.* clusterId=([^\s=]+) from=[^=]* messageId=([^\s=]+) hop=(\d{1,16}) to=\S/.exec(first);
   if (!match) return null;
   return { clusterId: match[1], messageId: match[2], hop: Number(match[3]) };
 }
 
 function deliveryItem(item: TranscriptItem, messages: Message[]): TranscriptItem {
-  if (!messages.length) return { ...item, kind: 'orrery_delivery', parts: [] };
+  if (!messages.length) return { ...item, kind: 'baryc_delivery', parts: [] };
   // All parts come from the scoped batch. The rendered envelope may be truncated, grouped, or contain
   // attachments, hints and other lines that do not belong in the group message bodies.
   const { text: _text, truncated: _truncated, ...meta } = item;
-  return { ...meta, kind: 'orrery_delivery', parts: messages.map((message) => {
+  return { ...meta, kind: 'baryc_delivery', parts: messages.map((message) => {
     const { text: body, truncated } = truncateTranscriptText(message.body);
     return { messageId: message.id, from: message.from, kind: message.kind ?? 'chat', body,
       ...(message.privateTo ? { private: true as const } : {}), ...(truncated ? { truncated } : {}) };
@@ -86,7 +86,7 @@ export function attributeTranscript(store: Store, member: StoredMember, items: T
       const batch = store.transcriptDeliveryBatch(member, { batchId: source.deliveryId });
       if (batch.length) return deliveryItem(item, batch);
     }
-    if (item.kind === 'user' && source.orrery) {
+    if (item.kind === 'user' && source.baryc) {
       if (item.text !== undefined && !item.truncated && item.timestamp && Number.isFinite(Date.parse(item.timestamp))) {
         const direct = store.transcriptDirectDelivery(member, item.text, new Date(item.timestamp).toISOString());
         if (direct) return deliveryItem(item, direct.message ? [direct.message] : []);
@@ -108,7 +108,7 @@ export function attributeTranscript(store: Store, member: StoredMember, items: T
       // A send_message with task links is stored as a task comment by Hub.post.
       const kind = message?.kind ?? 'chat';
       if (message?.clusterId === member.clusterId && message.from === member.id && (kind === 'chat' || kind === 'task_comment')) {
-        return { ...item, kind: 'orrery_post', messageId: message.id };
+        return { ...item, kind: 'baryc_post', messageId: message.id };
       }
     }
     return item;

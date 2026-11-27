@@ -1,4 +1,4 @@
-// Installs a skill into the user's shared skills folder (docs/files.md「安装 skill」), the only place orrery writes for
+// Installs a skill into the user's shared skills folder (docs/files.md「安装 skill」), the only place baryc writes for
 // skills: never into an app's own folder. A source is a local folder (an app's skill, or a folder the user names) or a
 // ZIP the user uploaded (zip.ts). Every step refuses links instead of following them: in the source, in the shared
 // folder and its parents, at the destination and in an old copy being replaced. Bytes go to a temporary folder inside
@@ -11,8 +11,8 @@ import { head, isSkillName, skillInfoOf, type SkillInfo } from './skills.ts';
 import { readZip, ZipRefused, type ZipEntry } from './zip.ts';
 
 export const INSTALL_LIMITS = { files: 1000, bytes: 50 * 1024 * 1024, depth: 16, zipBytes: 20 * 1024 * 1024 };
-const TEMP_PREFIX = '.orrery-install-';
-const OLD_PREFIX = '.orrery-old-';
+const TEMP_PREFIX = '.baryc-install-';
+const OLD_PREFIX = '.baryc-old-';
 const MAX_OLD_ENTRIES = 50_000;
 const outside = (path: string) => path === '..' || path.startsWith('..' + sep) || isAbsolute(path);
 
@@ -30,7 +30,7 @@ export class InstallRefused extends Error {
 
 export interface Installed extends SkillInfo {
   replaced: boolean;
-  /** Only after a replace: false when the old copy could not be removed (it stays in a hidden .orrery-old-* folder). */
+  /** Only after a replace: false when the old copy could not be removed (it stays in a hidden .baryc-old-* folder). */
   oldRemoved?: boolean;
 }
 
@@ -75,7 +75,7 @@ async function checkedShared(sharedDir: string | undefined): Promise<string> {
 
 /**
  * Removes a folder the installer made or moved aside, without following anything: a link inside stops the removal and
- * the rest stays (false). Only `.orrery-*` folders directly in the shared folder.
+ * the rest stays (false). Only `.baryc-*` folders directly in the shared folder.
  */
 async function removeOwnFolder(shared: string, dir: string): Promise<boolean> {
   if (dirname(dir) !== shared || !(basename(dir).startsWith(TEMP_PREFIX) || basename(dir).startsWith(OLD_PREFIX))) return false;

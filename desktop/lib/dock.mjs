@@ -1,5 +1,5 @@
 import { t } from '../../shared/i18n/index.js';
-// Tab state machine of the desktop shell (docs/desktop.md). Pure: `step` turns a user action or an event of the orrery
+// Tab state machine of the desktop shell (docs/desktop.md). Pure: `step` turns a user action or an event of the baryc
 // window into a new state plus a list of window operations; `runOps` hands those to the writer (lib/writer.mjs), the
 // only place that touches Win32. Imports neither Electron nor the FFI library.
 //
@@ -9,13 +9,13 @@ import { t } from '../../shared/i18n/index.js';
 // every tab is unbound, and only the user's pick binds it again, even when there is a single candidate.
 //
 // Split view ("分屏"): the dock area is one pane (single), two columns, or a 2 × 2 grid. Each pane shows one tab (an
-// app tab or the collaboration page, ORRERY) or nothing; a tab is in at most one pane. One pane is active: a click on
+// app tab or the collaboration page, BARYC) or nothing; a tab is in at most one pane. One pane is active: a click on
 // a tab puts that tab there. Window operations only ever go to windows shown in a pane, except the one minimize of a
 // window that leaves its pane, and put-backs.
 import { APPS, fileName } from './apps.mjs';
 import { MIN_RATIO, PANE_COUNT, paneRects } from './geometry.mjs';
 
-export const ORRERY = 'orrery';
+export const BARYC = 'baryc';
 export const LAYOUTS = Object.freeze(Object.keys(PANE_COUNT));
 const MAX_RATIO = 1 - MIN_RATIO;
 
@@ -26,7 +26,7 @@ const MAX_RATIO = 1 - MIN_RATIO;
  * @typedef {{ id: string, app: string, exe: string, title: string, binding: Binding | null }} Tab
  * @typedef {{ layout: 'single' | 'columns' | 'grid', ratios: { x: number, y: number }, panes: (string | null)[],
  *   active: number, minimized: boolean, closed: boolean, nextTab: number, nextBinding: number, tabs: Tab[] }} State
- *   panes: tab id, ORRERY or null (empty) per pane; active: index into panes
+ *   panes: tab id, BARYC or null (empty) per pane; active: index into panes
  * @typedef {import('./writer.mjs').WindowOp} WindowOp
  * @typedef {{ rect: object | null, gap?: number,
  *   capture(c: Identity): { ok: true, placement: object } | { ok: false, reason: string },
@@ -65,7 +65,7 @@ export function savedState(state) {
 /** After a start: the collaboration page in the first pane, the others empty, the first one active. @returns {State} */
 export function initialState(saved = [], { layout = 'single', ratios = { x: 0.5, y: 0.5 } } = {}) {
   const tabs = saved.map((t, i) => ({ id: `t${i + 1}`, app: t.app, exe: t.exe, title: t.title, binding: null }));
-  const panes = [ORRERY, ...Array(PANE_COUNT[layout] - 1).fill(null)];
+  const panes = [BARYC, ...Array(PANE_COUNT[layout] - 1).fill(null)];
   return { layout, ratios: { ...ratios }, panes, active: 0, minimized: false, closed: false, nextTab: tabs.length + 1, nextBinding: 1, tabs };
 }
 
@@ -104,7 +104,7 @@ function tooSmall(state, tab, apps) {
 }
 
 /**
- * Shows `id` (a bound tab, or ORRERY) in a pane: the pane it is already in, else the active pane, replacing what was
+ * Shows `id` (a bound tab, or BARYC) in a pane: the pane it is already in, else the active pane, replacing what was
  * there. That pane becomes active. A bound window is docked first, then the window it replaced is minimized. In this
  * order the old window is never minimized while it is still the active one with nothing docked in front, so Windows
  * does not hand the activation to the shell, which would come up over the new window.
@@ -123,7 +123,7 @@ function selectTab(state, id, trigger, env) {
       // Then the shell's own window goes beneath the docked windows, whether or not Windows granted the foreground switch.
       ops.push(op('restore', tab, trigger), op('place', tab, trigger, { rect }), op('foreground', tab, trigger), lowerShell(next, tab, trigger));
     } else {
-      notices.push({ tab: id, text: t('orrery 窗口的内容区算不出可用的位置，没有移动应用窗口。') });
+      notices.push({ tab: id, text: t('baryc 窗口的内容区算不出可用的位置，没有移动应用窗口。') });
     }
   }
   if (replaced) ops.push(op('minimize', replaced, trigger));
@@ -161,7 +161,7 @@ function changeLayout(state, layout, env, apps) {
     panes = [...keep.map((p) => p.id), ...Array(n - keep.length).fill(null)];
     active = keep.findIndex((p) => p.i === state.active);
     if (active < 0) active = firstEmpty(panes);
-    if (n === 1 && panes[0] === null) panes = [ORRERY];
+    if (n === 1 && panes[0] === null) panes = [BARYC];
   }
   const next = { ...state, layout, panes, active };
   const rects = rectsOf(next, env);
@@ -229,7 +229,7 @@ export function step(state, event, env, apps = APPS) {
     }
     case 'select':
       // An unbound tab is not selected here: the main process opens its choice list instead.
-      return event.id === ORRERY || bound(state, event.id) ? selectTab(state, event.id, 'select', env) : none;
+      return event.id === BARYC || bound(state, event.id) ? selectTab(state, event.id, 'select', env) : none;
     case 'activate': {   // the user clicked a pane (the collaboration page, an empty pane, the hint behind a window)
       const i = event.pane;
       return Number.isInteger(i) && i >= 0 && i < state.panes.length && i !== state.active ? { ...none, state: { ...state, active: i } } : none;
@@ -251,7 +251,7 @@ export function step(state, event, env, apps = APPS) {
       const tabs = state.tabs.filter((t) => t.id !== tab.id);
       // Its pane becomes empty (not refilled); the single pane shows the collaboration page instead, as before split view.
       const at = state.panes.indexOf(tab.id);
-      const panes = at < 0 ? state.panes : state.panes.with(at, state.layout === 'single' ? ORRERY : null);
+      const panes = at < 0 ? state.panes : state.panes.with(at, state.layout === 'single' ? BARYC : null);
       return { state: { ...state, tabs, panes }, ops, notices: [] };
     }
     case 'quit': {   // the shell closes (trigger 'quit') or the Hub quit from the web page ('shutdown')
@@ -260,11 +260,11 @@ export function step(state, event, env, apps = APPS) {
       const tabs = state.tabs.map((t) => ({ ...t, binding: null }));
       return { state: { ...state, closed: true, tabs }, ops, notices: [] };
     }
-    case 'bounds': {   // the orrery window moved, was resized, maximized or unmaximized
+    case 'bounds': {   // the baryc window moved, was resized, maximized or unmaximized
       const rects = state.minimized ? null : rectsOf(state, env);
       return rects ? { ...none, ops: shown(state).map(({ tab, i }) => op('place', tab, 'bounds', { rect: rects[i] })) } : none;
     }
-    case 'focus':     // the orrery window was activated
+    case 'focus':     // the baryc window was activated
     case 'restack': {
       // The shell came up over the docked windows: it was activated ('focus'), or it was brought to the top while
       // already active, which sends no 'focus' (a click, a drag or resize from the tab row or a border), or a tab
@@ -305,7 +305,7 @@ export function step(state, event, env, apps = APPS) {
     }
     case 'minimize':
       return { state: { ...state, minimized: true }, ops: state.minimized ? [] : shown(state).map(({ tab }) => op('minimize', tab, 'minimize')), notices: [] };
-    case 'restore': {   // the user restored the orrery window: every shown window comes back, the active pane's last (in front)
+    case 'restore': {   // the user restored the baryc window: every shown window comes back, the active pane's last (in front)
       const rects = rectsOf(state, env);
       const list = shown(state).sort((a, b) => Number(a.i === state.active) - Number(b.i === state.active));
       const ops = state.minimized && rects
@@ -316,13 +316,13 @@ export function step(state, event, env, apps = APPS) {
       const gone = new Set((event.lost ?? []).map((l) => l.binding.id));
       const tabs = state.tabs.map((t) => (t.binding && gone.has(t.binding.id) ? { ...t, binding: null } : t));
       const notices = state.tabs.filter((t) => t.binding && gone.has(t.binding.id))
-        .map((tab) => ({ tab: tab.id, text: t('窗口已经关了或身份变了，需要重新选择。orrery 没有再动它。') }));
+        .map((tab) => ({ tab: tab.id, text: t('窗口已经关了或身份变了，需要重新选择。baryc 没有再动它。') }));
       // A tab closed in the same step is no longer in the state, so its failed put-back is reported here, once.
       // (Quitting the shell reports its own list, and this step is not reached once the shell is closing.)
       for (const l of event.lost ?? []) {
         if (l.op !== 'putBack' || l.trigger !== 'close' || state.tabs.some((t) => t.id === l.tab)) continue;
         const name = apps.find((a) => a.id === l.app)?.name ?? t('这个应用');
-        notices.push({ tab: l.tab, text: t('{name} 的窗口已经关了或不是原来那个了（{reason}），关标签时没有把它还原。orrery 没有动它。', { name, reason: l.reason }) });
+        notices.push({ tab: l.tab, text: t('{name} 的窗口已经关了或不是原来那个了（{reason}），关标签时没有把它还原。baryc 没有动它。', { name, reason: l.reason }) });
       }
       return { state: { ...state, tabs }, ops: [], notices };
     }

@@ -1,7 +1,7 @@
 // UI strings only. Callers keep user content, paths, model IDs and external errors outside the catalog.
 import english from './catalog.js';
 
-export const LANGUAGE_KEY = 'orrery.language';
+export const LANGUAGE_KEY = 'baryc.language';
 const valid = (value) => value === 'zh' || value === 'en';
 const stored = () => {
   try { const value = globalThis.localStorage?.getItem(LANGUAGE_KEY); return valid(value) ? value : 'zh'; }

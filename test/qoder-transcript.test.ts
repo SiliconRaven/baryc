@@ -37,13 +37,13 @@ const thinking = () => ({ type: 'thinking', id: `part_${++parts}`, text: 'privat
 const hook = (event: string) => ({ type: 'hook', id: `part_${++parts}`, hook: { id: 'h', event, name: 'synthetic-hook.exe', status: 'succeeded', startedAt } });
 /** A background shell command with task id `task`. */
 const background = (task: string, command: string, inBackground = true) =>
-  tool('Bash', { command, description: 'orrery：等群消息', run_in_background: inBackground }, `running in background, ID ${task}, output ${outputPath(task)}`, { taskId: task });
+  tool('Bash', { command, description: 'baryc：等群消息', run_in_background: inBackground }, `running in background, ID ${task}, output ${outputPath(task)}`, { taskId: task });
 const read = (path: string, response: string, input: object = {}) => tool('Read', { file_path: path, ...input }, response);
 const mcpCall = (toolName: string, response: string, status = 'completed') =>
   tool('mcp_call', { toolName, arguments: { clusterId: 'group', body: 'x' } }, response, { status });
 
 async function fixture(t: TestContext) {
-  const home = await mkdtemp(join(tmpdir(), 'orrery-test-'));
+  const home = await mkdtemp(join(tmpdir(), 'baryc-test-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const file = join(home, 'main.sqlite');
   const db = new DatabaseSync(file);
@@ -137,7 +137,7 @@ test('missing data, missing or deleted session, unknown schema, bad session ids 
 
 test('only this session\'s wait output, read whole in the turn its task started, carries delivery evidence', async t => {
   const { row, page } = await fixture(t);
-  const envelope = '[orrery] cluster=Group clusterId=group from=Someone messageId=m1 hop=0 to=all\nsynthetic body\nsecond line';
+  const envelope = '[baryc] cluster=Group clusterId=group from=Someone messageId=m1 hop=0 to=all\nsynthetic body\nsecond line';
   const own = commandFor(SESSION);
   row('user', [text(envelope)]);
   // c1 envelope, c2 direct, then the look-alikes.
@@ -177,7 +177,7 @@ test('only this session\'s wait output, read whole in the turn its task started,
 
 test('wait tickets are masked in every returned text, while the raw command still gives evidence', async t => {
   const { row, page } = await fixture(t);
-  const envelope = '[orrery] cluster=Group clusterId=group from=Someone messageId=m1 hop=0 to=all\nsynthetic body';
+  const envelope = '[baryc] cluster=Group clusterId=group from=Someone messageId=m1 hop=0 to=all\nsynthetic body';
   const own = commandFor(SESSION);
   row('assistant', [background('t1', own), text(`echoed ${own}`)]);
   row('assistant', [read(outputPath('t1'), numbered(envelope))], { task: 't1' });
@@ -192,7 +192,7 @@ test('a -wal without its -shm is not opened: unsupported, and no file is created
   const { home, file, row } = await fixture(t);
   row('user', [text('hello')]);
   // What a crashed Qoder leaves once its -shm is gone: main.sqlite and a -wal holding a commit, no -shm.
-  const crashed = await mkdtemp(join(tmpdir(), 'orrery-test-'));
+  const crashed = await mkdtemp(join(tmpdir(), 'baryc-test-'));
   t.after(() => rm(crashed, { recursive: true, force: true }));
   const w = new DatabaseSync(file);
   try {
@@ -229,21 +229,21 @@ test('a successful send_message through mcp_call carries its messageId with the 
   const { row, page } = await fixture(t);
   const sent = '{"messageId":"own-post","deliveredTo":["peer"]}';
   row('assistant', [
-    mcpCall('mcp__custom-orrery__send_message', sent),
+    mcpCall('mcp__custom-baryc__send_message', sent),
     mcpCall('mcp__a__b__send_message', `${sent}\n\nunread hint`),
-    mcpCall('mcp__orrery__send_message', 'refused', 'failed'),
-    mcpCall('mcp__orrery__read_messages', sent),
+    mcpCall('mcp__baryc__send_message', 'refused', 'failed'),
+    mcpCall('mcp__baryc__read_messages', sent),
     tool('Bash', { command: 'echo' }, sent),
-    tool('mcp__orrery__send_message', { body: 'x' }, sent),
+    tool('mcp__baryc__send_message', { body: 'x' }, sent),
   ]);
   const results = (await page()).items.filter(i => i.kind === 'tool_result');
   assert.deepEqual(results.map(i => [i.name, i.source?.toolServer, i.source?.toolName, i.source?.postMessageId]), [
-    ['mcp__custom-orrery__send_message', 'custom-orrery', 'send_message', 'own-post'],
+    ['mcp__custom-baryc__send_message', 'custom-baryc', 'send_message', 'own-post'],
     ['mcp__a__b__send_message', 'a__b', 'send_message', 'own-post'],
-    ['mcp__orrery__send_message', 'orrery', 'send_message', undefined],
-    ['mcp__orrery__read_messages', 'orrery', 'read_messages', undefined],
+    ['mcp__baryc__send_message', 'baryc', 'send_message', undefined],
+    ['mcp__baryc__read_messages', 'baryc', 'read_messages', undefined],
     ['Bash', undefined, 'Bash', undefined],
-    ['mcp__orrery__send_message', 'orrery', 'send_message', 'own-post'],
+    ['mcp__baryc__send_message', 'baryc', 'send_message', 'own-post'],
   ]);
   const calls = (await page()).items.filter(i => i.kind === 'tool_call');
   assert.equal(calls[0]!.text, '{"clusterId":"group","body":"x"}');
@@ -266,7 +266,7 @@ function hubWith(t: TestContext, home: string) {
 test('through the Hub: the bound session only, posts linked, and no file, Hub row, event or log is written', async t => {
   const { home, row } = await fixture(t);
   row('user', [text('other member conversation')], { session: OTHER });
-  row('assistant', [mcpCall('mcp__orrery__send_message', '{"messageId":"own-post","deliveredTo":[]}')]);
+  row('assistant', [mcpCall('mcp__baryc__send_message', '{"messageId":"own-post","deliveredTo":[]}')]);
   const { store, hub, member } = hubWith(t, home);
   store.insertCluster({ id: 'group', name: 'Group', category: '', createdAt: startedAt }, [member('member', 'group', SESSION)]);
   store.insertMessage({ id: 'own-post', clusterId: 'group', from: 'member', body: 'post', mentions: [], replyTo: null,
@@ -277,7 +277,7 @@ test('through the Hub: the bound session only, posts linked, and no file, Hub ro
   for (const name of ['log', 'info', 'warn', 'error', 'debug'] as const) t.mock.method(console, name, (...args: unknown[]) => logged.push(args));
   const result = await hub.memberTranscript('member');
   assert.equal(result.status, 'ok');
-  assert.deepEqual(result.items.map(i => [i.kind, i.messageId]), [['tool_call', undefined], ['orrery_post', 'own-post']]);
+  assert.deepEqual(result.items.map(i => [i.kind, i.messageId]), [['tool_call', undefined], ['baryc_post', 'own-post']]);
   assert.ok(result.items.every(i => !i.source && !i.text?.includes('other member')));
   assert.deepEqual(fingerprint(home), files);
   assert.equal(store.lastEventSeq(), events);
@@ -299,7 +299,7 @@ test('through the Hub: wait output links to deliveries really made to this membe
   deliver('m1', 'body of m1', 'member');
   deliver('m2', 'body of m2', 'stranger', 'other');
   deliver('d1', 'a direct message', 'member', 'group', true);
-  const envelope = (id: string, cluster = 'Group clusterId=group') => `[orrery] cluster=${cluster} from=sender messageId=${id} hop=0 to=all\nrendered body`;
+  const envelope = (id: string, cluster = 'Group clusterId=group') => `[baryc] cluster=${cluster} from=sender messageId=${id} hop=0 to=all\nrendered body`;
   const delivery = (task: string, output: string, command = commandFor(SESSION)) => {
     row('assistant', [background(task, command)]);
     row('assistant', [read(outputPath(task), numbered(output))], { task });
@@ -313,9 +313,9 @@ test('through the Hub: wait output links to deliveries really made to this membe
   const pair = [['tool_call', null], ['tool_result', null]];
   assert.deepEqual(items.map(i => [i.kind, i.parts?.map(p => [p.messageId, p.from, p.body]) ?? null]), [
     ['user', null],
-    ...pair, ['tool_call', null], ['orrery_delivery', [['m1', 'sender', 'body of m1']]],
+    ...pair, ['tool_call', null], ['baryc_delivery', [['m1', 'sender', 'body of m1']]],
     ...pair, ...pair,
-    ...pair, ['tool_call', null], ['orrery_delivery', [['d1', 'sender', 'a direct message']]],
+    ...pair, ['tool_call', null], ['baryc_delivery', [['d1', 'sender', 'a direct message']]],
     ...pair, ...pair,
   ]);
   assert.equal(items[0]!.text, envelope('m1'));

@@ -27,7 +27,7 @@ function rleBomb(blocks: number): Buffer {
 }
 
 async function fixture(t: TestContext) {
-  const dir = await mkdtemp(join(tmpdir(), 'orrery-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'baryc-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const root = join(dir, 'sessions');
   await mkdir(root);

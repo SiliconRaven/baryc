@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-export const LOCK_NAME = 'orrery-npm-test.lock';
+export const LOCK_NAME = 'baryc-npm-test.lock';
 export const DEFAULT_TIMEOUT_MS = 15 * 60 * 1000;
 export const DEFAULT_POLL_MS = 1000;
-export const NO_QUEUE_ENV = 'ORRERY_TEST_NO_QUEUE';
-export const TIMEOUT_ENV = 'ORRERY_TEST_QUEUE_TIMEOUT_MS';
+export const NO_QUEUE_ENV = 'BARYC_TEST_NO_QUEUE';
+export const TIMEOUT_ENV = 'BARYC_TEST_QUEUE_TIMEOUT_MS';
 /** An empty or half-written lock file is not proof the writer died: wait this long before taking it over. */
 const BROKEN_LOCK_GRACE_MS = 5000;
 /** A takeover marker left by a process that died while clearing a stale lock is ignored after this long. */
@@ -44,7 +44,7 @@ export interface AcquiredTestQueue {
 }
 
 export class TestQueueTimeoutError extends Error {
-  readonly code = 'ORRERY_TEST_QUEUE_TIMEOUT';
+  readonly code = 'BARYC_TEST_QUEUE_TIMEOUT';
 }
 
 type Env = Record<string, string | undefined>;
@@ -55,7 +55,7 @@ export function defaultLockPath(): string {
   return join(tmpdir(), LOCK_NAME);
 }
 
-/** Full runs queue unless ORRERY_TEST_NO_QUEUE=1 asks to skip it. */
+/** Full runs queue unless BARYC_TEST_NO_QUEUE=1 asks to skip it. */
 export function shouldQueue(env: Env = process.env): boolean {
   return env[NO_QUEUE_ENV] !== '1';
 }
@@ -193,7 +193,7 @@ function timeoutError(lockPath: string, timeoutMs: number, holder: TestQueueHold
     : `the lock ${lockPath} is held by another process`;
   return new TestQueueTimeoutError(
     `timed out after ${formatDuration(timeoutMs)} waiting for the full test queue: ${running}. `
-    + 'No second test run was started. Wait for it to finish, or raise ORRERY_TEST_QUEUE_TIMEOUT_MS.',
+    + 'No second test run was started. Wait for it to finish, or raise BARYC_TEST_QUEUE_TIMEOUT_MS.',
   );
 }
 

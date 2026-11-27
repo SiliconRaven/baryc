@@ -482,7 +482,7 @@ export function readExternalPlugins(home: string, known: readonly string[] = [])
       const item = object(value);
       fullTrust = item.trust === 'full';
       if (item.trust !== undefined) {
-        // A full-trust registration names its manifest and nothing else: no grants, the plugin has orrery's own power.
+        // A full-trust registration names its manifest and nothing else: no grants, the plugin has baryc's own power.
         keys(item, ['manifest', 'trust']);
         if (item.trust !== 'full') throw new Error('trust must be "full" when given');
         manifestPath = text(item.manifest, 'manifest path', 4096);

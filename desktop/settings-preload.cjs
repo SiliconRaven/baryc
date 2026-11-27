@@ -7,7 +7,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const id = (v) => (typeof v === 'string' ? v : '');
 
-contextBridge.exposeInMainWorld('orrery', {
+contextBridge.exposeInMainWorld('baryc', {
   onState: (callback) => ipcRenderer.on('settings:state', (_event, state) => callback(state)),
   onUpdateState: (callback) => ipcRenderer.on('settings:update-state', (_event, state) => callback(state)),
   detect: (app) => ipcRenderer.send('settings:detect', id(app)),

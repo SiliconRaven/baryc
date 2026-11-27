@@ -92,7 +92,7 @@ test('conversation matrix: columns follow the sidebar: pinned, the Hub group ord
 test('conversation matrix: view choice from storage; the page draws it and keeps coordinators from the snapshot and events', () => {
   assert.equal(cm.viewFromStored('matrix'), 'matrix');
   for (const v of [null, '', 'list', 'grid']) assert.equal(cm.viewFromStored(v), 'list', String(v));
-  assert.equal(cm.CONVERSATIONS_VIEW_KEY, 'orrery.conversationsView');
+  assert.equal(cm.CONVERSATIONS_VIEW_KEY, 'baryc.conversationsView');
   assert.deepEqual(cm.STATUS_WORD, { busy: '忙', idle: '在线', offline: '离线' });
 
   const app = readFileSync(join(REPO_ROOT, 'src/web/public/app.js'), 'utf8');

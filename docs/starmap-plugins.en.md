@@ -1,6 +1,6 @@
 # Embedding Plugins into Star Map (Developer Tutorial)
 
-Starting with Orrery `0.10.0-beta.4` (Star Map `2.0.0`), Star Map is a **full-screen workspace**: built-in official plugins (`tasks`, `coordinator`, `bookmarks`) and your own third-party plugins all plug into the exact same **HUD Plugin Dock + floating window host**—with zero hard-coded privileges.
+Starting with Baryc `0.10.0-beta.4` (Star Map `2.0.0`), Star Map is a **full-screen workspace**: built-in official plugins (`tasks`, `coordinator`, `bookmarks`) and your own third-party plugins all plug into the exact same **HUD Plugin Dock + floating window host**—with zero hard-coded privileges.
 
 This guide walks through both supported integration paths with runnable examples, including live theme adaptation across **Luna**, **Astra**, and **Sol**.
 
@@ -8,13 +8,13 @@ This guide walks through both supported integration paths with runnable examples
 
 ## 1. Choose the Right Integration Path
 
-Orrery enforces two plugin trust tiers, each with a matching Star Map integration surface:
+Baryc enforces two plugin trust tiers, each with a matching Star Map integration surface:
 
 | Dimension | Option A: Restricted plugin `positions: ["starmap"]` (Recommended default) | Option B: Full-trust plugin `panel` slot |
 |---|---|---|
 | **Best for** | 95% of third-party plugins: counters, dashboards, log viewers, CI/deploy widgets, search panels | Deep extensions that share same-page host helpers or need a `global` panel across all clusters |
 | **Rendering host** | Sandboxed `<iframe sandbox="allow-scripts">` (opaque origin, strict CSP, no cookies or storage) | Same-page DOM inside `.smw-panel`, inheriting CSS tokens and `panelCtx` |
-| **Theme sync** | Receives all 14 standard color tokens + `theme.starmap.theme` via `orrery.init` & `orrery.theme` | Inherits `--starmap-*` plus remapped `--bg` / `--surface` / `--accent` tokens, plus `panelCtx.onThemeChange` |
+| **Theme sync** | Receives all 14 standard color tokens + `theme.starmap.theme` via `baryc.init` & `baryc.theme` | Inherits `--starmap-*` plus remapped `--bg` / `--surface` / `--accent` tokens, plus `panelCtx.onThemeChange` |
 | **Scope** | Per-cluster grant (appears in clusters where the user granted `starmap`) | `scope: 'cluster'` (inside a cluster) or `scope: 'global'` (universe / galaxy / cluster) |
 | **Security boundary** | `postMessage` ↔ Hub ↔ plugin process; non-removable "Third-party plugin" badge in window chrome | Same-page & Hub-equivalent trust (explicit user confirmation in Settings → Plugins); still badged as third-party |
 | **Runnable example** | [`examples/hub-plugins/ui-demo/`](../examples/hub-plugins/ui-demo/) | [`examples/hub-plugins/trusted-demo/`](../examples/hub-plugins/trusted-demo/) |
@@ -27,7 +27,7 @@ Orrery enforces two plugin trust tiers, each with a matching Star Map integratio
 
 A restricted plugin only needs 3 small changes to appear in the Star Map HUD Dock.
 
-### Step 1: Declare `"starmap"` in `orrery-plugin.json`
+### Step 1: Declare `"starmap"` in `baryc-plugin.json`
 
 Include `"ui.show"` in `permissions` and add `"starmap"` to `ui.positions`:
 
@@ -50,12 +50,12 @@ Include `"ui.show"` in `permissions` and add `"starmap"` to `ui.positions`:
 
 ### Step 2: Grant `"starmap"` in User Configuration
 
-Users explicitly grant `"starmap"` in the install dialog or in `ORRERY_HOME/external-plugins.json` (**previously installed plugins never receive `"starmap"` automatically**):
+Users explicitly grant `"starmap"` in the install dialog or in `BARYC_HOME/external-plugins.json` (**previously installed plugins never receive `"starmap"` automatically**):
 
 ```json
 {
   "plugins": [{
-    "manifest": "C:/plugins/ui-demo/orrery-plugin.json",
+    "manifest": "C:/plugins/ui-demo/baryc-plugin.json",
     "permissions": ["ui.show"],
     "ui": ["titlebar", "workbench", "starmap"],
     "clusterIds": ["<full-cluster-id>"]
@@ -65,7 +65,7 @@ Users explicitly grant `"starmap"` in the install dialog or in `ORRERY_HOME/exte
 
 After restarting the Hub, Settings → Plugins displays **Star Map panel** as granted, and the plugin's master UI switch immediately toggles it on or off.
 
-### Step 3: Handle `orrery.init` and `orrery.theme` in `ui/app.js`
+### Step 3: Handle `baryc.init` and `baryc.theme` in `ui/app.js`
 
 Star Map reuses the exact same `postMessage` protocol as `titlebar` and `workbench`:
 
@@ -83,18 +83,18 @@ function applyTheme(theme) {
 addEventListener('message', (event) => {
   if (event.source !== parent) return;
   const msg = event.data;
-  if (msg?.type === 'orrery.init') {
+  if (msg?.type === 'baryc.init') {
     applyTheme(msg.theme);
-    parent.postMessage({ type: 'orrery.request', id: 'init-1', data: { action: 'get' } }, '*');
-  } else if (msg?.type === 'orrery.theme') {
+    parent.postMessage({ type: 'baryc.request', id: 'init-1', data: { action: 'get' } }, '*');
+  } else if (msg?.type === 'baryc.theme') {
     // Pushed live whenever the user switches Luna / Astra / Sol in Star Map
     applyTheme(msg.theme);
-  } else if (msg?.type === 'orrery.push') {
+  } else if (msg?.type === 'baryc.push') {
     renderCount(msg.data.count);
   }
 });
 
-parent.postMessage({ type: 'orrery.ready' }, '*');
+parent.postMessage({ type: 'baryc.ready' }, '*');
 ```
 
 As long as your `ui/style.css` consumes the 14 standard CSS tokens (`--bg`, `--surface`, `--surface-2`, `--line`, `--text`, `--muted`, `--accent`, `--accent-soft`, `--on-accent`, `--running`, `--done`, `--failed`, `--warn-bg`, `--warn-text`), your panel adapts automatically to all three Star Map themes.
@@ -188,13 +188,13 @@ See [`examples/hub-plugins/trusted-demo/`](../examples/hub-plugins/trusted-demo/
 ## 4. Security & Troubleshooting Checklist
 
 1. **Restricted plugin does not show up in the Star Map Dock?**
-   - Confirm `permissions` includes `"ui.show"` and `ui.positions` includes `"starmap"` in `orrery-plugin.json`;
+   - Confirm `permissions` includes `"ui.show"` and `ui.positions` includes `"starmap"` in `baryc-plugin.json`;
    - Confirm the user grant (`external-plugins.json` or install wizard) explicitly includes `"starmap"` and the current cluster ID;
    - Confirm the plugin's UI master switch is ON in Settings → Plugins and its runtime state is `ready`;
    - Fly into a cluster (star system level)—per-cluster restricted panels only appear inside their granted clusters.
 2. **Iframe stays blank or times out?**
    - Ensure `ui/index.html` exists inside the plugin directory and loads no external network assets (strict CSP blocks remote scripts/images);
-   - Ensure your script posts `{ type: 'orrery.ready' }` to `parent` after registering its `message` listener.
+   - Ensure your script posts `{ type: 'baryc.ready' }` to `parent` after registering its `message` listener.
 3. **Full-trust `panel` slot was rejected?**
    - Check the browser console: `plugin-slots.js` validates every field synchronously (no unknown keys, valid lowercase `id`, unique `id`, whitelisted sprite `icon`, `scope` in `['cluster', 'global']`, no Promise return values);
    - Build DOM with `host.ui.h()` rather than `innerHTML`, and release listeners/timers in both `unmount()` and `host.onDispose()`;

@@ -146,7 +146,7 @@ async function mcpCall(app: TestHub, name: string, args: Record<string, unknown>
   const res = await fetch(`${app.url}/mcp`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-      'x-orrery-bridge': JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8')).secret, 'x-orrery-harness': 'mock', 'x-orrery-session': session },
+      'x-baryc-bridge': JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8')).secret, 'x-baryc-harness': 'mock', 'x-baryc-session': session },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
   });
   const result = (await res.json()).result;
@@ -160,12 +160,12 @@ test('cluster list: a rename shows in listings, MCP cluster choices, sessions an
     const { cluster: two } = await app.hub.createCluster('second', [{ harness: 'mock', mode: 'native', sessionId: 's1', name: 'B' }]);
     app.hub.sendFromUser(cluster.id, '@A before');
     await waitFor(() => app.native.delivered.length === 1, 'first delivery');
-    assert.match(app.native.delivered[0].text, new RegExp(`^\\[orrery\\] cluster=old-name clusterId=${cluster.id} `));
+    assert.match(app.native.delivered[0].text, new RegExp(`^\\[baryc\\] cluster=old-name clusterId=${cluster.id} `));
 
     await patch(app, cluster.id, { name: '新的 名字' });
     app.hub.sendFromUser(cluster.id, '@A after');
     await waitFor(() => app.native.delivered.length === 2, 'second delivery');
-    assert.match(app.native.delivered[1].text, new RegExp(`^\\[orrery\\] cluster=新的 名字 clusterId=${cluster.id} `), 'the next envelope reads the new name');
+    assert.match(app.native.delivered[1].text, new RegExp(`^\\[baryc\\] cluster=新的 名字 clusterId=${cluster.id} `), 'the next envelope reads the new name');
     assert.match(app.native.delivered[0].text, /cluster=old-name /, 'what was delivered stays as it was');
 
     assert.equal(app.hub.listClusters().find((c) => c.id === cluster.id)!.name, '新的 名字');

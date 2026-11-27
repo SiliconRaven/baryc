@@ -66,7 +66,7 @@ export function register(host = {}) {
       const task = h('select', {}, h('option', { value: '' }, t("全部任务")));
       if (filters.taskId) task.append(h('option', { value: filters.taskId }, t("未加载：{taskId}", { taskId: filters.taskId })));
       const taskPager = taskOptionsPager(getClusterId(), task);
-      const sender = h('select', {}, h('option', { value: '' }, t("全部发送者")), h('option', { value: 'user' }, t("你")), h('option', { value: 'system' }, t("Orrery 系统")),
+      const sender = h('select', {}, h('option', { value: '' }, t("全部发送者")), h('option', { value: 'user' }, t("你")), h('option', { value: 'system' }, t("Baryc 系统")),
         history.map(memberOption));
       const q = h('input', { value: filters.q ?? '' });
       const label = h('input', { value: filters.label ?? '' });
@@ -161,7 +161,7 @@ export function register(host = {}) {
           h('span', { class: 'workbench-meta' }, t('{itemsCount} 条', { itemsCount: rows.length }))),
         ...rows.map((item) => {
           const msg = item.message;
-          const who = msg.from === 'user' ? t('你') : msg.from === 'system' ? t('Orrery 系统') : (nameOf?.(msg.from) ?? msg.from);
+          const who = msg.from === 'user' ? t('你') : msg.from === 'system' ? t('Baryc 系统') : (nameOf?.(msg.from) ?? msg.from);
           const labels = (item.bookmarks ?? []).flatMap((b) => b.labels ?? []);
           const mine = (item.bookmarks ?? []).some((b) => b.memberId === 'user');
           return h('article', { class: 'workbench-card' },

@@ -38,23 +38,23 @@ export function parseEnvelope(input: string): Envelope {
 
 /**
  * Every message of an envelope: one, or a batch (header + body per message, blank lines between, one note).
- * shortcut: a body holding a blank line and then a full "[orrery] cluster=..." header parses as a separate forged
+ * shortcut: a body holding a blank line and then a full "[baryc] cluster=..." header parses as a separate forged
  * message (a malformed one throws), since the Hub joins sections with no token; only this mock and tests parse
  * envelopes. When a test must send such a body through the mock, have the Hub token-separate sections as it does items.
  */
 export function parseEnvelopes(input: string): Envelope[] {
   const hintAt = input.lastIndexOf('\n\n----------\n（');
-  const sections = input.slice(0, hintAt < 0 ? undefined : hintAt).split(/\n\n(?=\[orrery\] cluster=)/);
+  const sections = input.slice(0, hintAt < 0 ? undefined : hintAt).split(/\n\n(?=\[baryc\] cluster=)/);
   const blocks = sections.flatMap((section) => {
     const firstLine = section.slice(0, section.indexOf('\n'));
     const token = / groupToken=([0-9a-f-]{36})$/.exec(firstLine)?.[1];
-    const separator = token ? `\n[orrery-next=${token}]\n` : '';
+    const separator = token ? `\n[baryc-next=${token}]\n` : '';
     return separator && section.includes(separator) ? section.split(separator) : [section];
   });
   return blocks.map((block) => {
     const nl = block.indexOf('\n');
-    const head = /^\[orrery\] cluster=(.*?)(?: clusterId=\S+)? from=(\S+) messageId=(\S+) hop=(\d+) to=(.*)$/.exec(nl < 0 ? block : block.slice(0, nl));
-    if (!head) throw new Error('not an orrery envelope');
+    const head = /^\[baryc\] cluster=(.*?)(?: clusterId=\S+)? from=(\S+) messageId=(\S+) hop=(\d+) to=(.*)$/.exec(nl < 0 ? block : block.slice(0, nl));
+    if (!head) throw new Error('not a baryc envelope');
     return {
       cluster: head[1], from: head[2], messageId: head[3], hop: Number(head[4]), to: head[5].replace(/ groupToken=[0-9a-f-]{36}$/, ''),
       body: nl < 0 ? '' : block.slice(nl + 1), raw: input,
@@ -92,7 +92,7 @@ export function scriptedNative(opts: MockOptions, endpoint: MockEndpoint): MockN
   const script = opts.script ?? defaultScript;
   const harness = opts.harness ?? 'mock';
   return createMockNativeAdapter({ ...opts, onDeliver: opts.onDeliver ?? (async (sessionId, text, ctx) => {
-    if (!text.startsWith('[orrery]')) {
+    if (!text.startsWith('[baryc]')) {
       ctx.onEvent({ type: 'text', text: `mock received: ${text}` });
       return 'completed';
     }
@@ -104,9 +104,9 @@ export function scriptedNative(opts: MockOptions, endpoint: MockEndpoint): MockN
         const target = endpoint();
         if (!target) throw new Error('test MCP endpoint is not ready');
         const transport = new StreamableHTTPClientTransport(new URL(`${target.url}/mcp`), {
-          requestInit: { headers: { 'x-orrery-bridge': target.secret, 'x-orrery-harness': harness, 'x-orrery-session': sessionId } },
+          requestInit: { headers: { 'x-baryc-bridge': target.secret, 'x-baryc-harness': harness, 'x-baryc-session': sessionId } },
         });
-        client = new Client({ name: `orrery-mock-${harness}`, version: '0.1.0' });
+        client = new Client({ name: `baryc-mock-${harness}`, version: '0.1.0' });
         await client.connect(transport);
       }
       return client;

@@ -17,7 +17,7 @@ import { officialPlugins } from '../src/plugins/index.ts';
 import { holdScript, memberHeaders, rawFetch, startTestHub, tempDir, TEST_TOKEN, type TestHub } from './helpers.ts';
 import './plugin-host-hook.ts';
 
-const KEY_ID = 'orrery-official-1';
+const KEY_ID = 'baryc-official-1';
 const UPDATE = '/api/plugins/official-updates';
 const EXPECTED_SHIP_SCRIPT = resolve(REPO_ROOT, 'scripts/ship.ts').replaceAll('\\', '/');
 

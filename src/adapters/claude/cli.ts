@@ -57,7 +57,7 @@ function defaultClaudeDir(): string {
 }
 
 /**
- * The environment of every CLI process orrery starts: the allowlist, plus
+ * The environment of every CLI process baryc starts: the allowlist, plus
  * - CLAUDE_CONFIG_DIR when the adapter uses a non-default config dir (unset otherwise, see defaultClaudeDir);
  * - CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 (the CLI's documented switch for telemetry, error reporting,
  *   auto-update checks and other nonessential traffic); the native quota's get_usage drops it (see native.ts).

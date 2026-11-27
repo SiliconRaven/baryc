@@ -203,7 +203,7 @@ export interface CoordinatorView {
 /** One message of a delivery envelope, with what a plugin adds around the core's lines. */
 export interface EnvelopeItem {
   message: Message;
-  /** Appended to the [orrery] header line. */
+  /** Appended to the [baryc] header line. */
   header?: string;
   /** Between the header line and the body. */
   lead?: string;

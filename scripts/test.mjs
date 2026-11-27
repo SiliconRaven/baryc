@@ -23,7 +23,7 @@ function sweepOldTestTemp() {
 
 function run() {
   sweepOldTestTemp();
-  const verbose = process.argv.includes('--verbose') || process.env.ORRERY_TEST_VERBOSE === '1';
+  const verbose = process.argv.includes('--verbose') || process.env.BARYC_TEST_VERBOSE === '1';
   const tscBin = join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
   const tsc = spawnSync(process.execPath, [tscBin, '--noEmit'], { cwd: ROOT, stdio: 'inherit' });
   if (tsc.status !== 0) return tsc.status ?? 1;
@@ -66,7 +66,7 @@ async function main() {
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   main().catch((error) => {
-    if (error?.code === 'ORRERY_TEST_QUEUE_TIMEOUT') console.error(error.message);
+    if (error?.code === 'BARYC_TEST_QUEUE_TIMEOUT') console.error(error.message);
     else console.error(error);
     process.exit(1);
   });

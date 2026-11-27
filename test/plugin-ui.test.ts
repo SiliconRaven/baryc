@@ -27,12 +27,12 @@ function prepare(dir: string, plugins: Plugin[] = [{ id: 'ui-probe' }]) {
   const entries = plugins.map(({ id, grant, manifest }) => {
     const folder = join(dir, 'plugins', id);
     cpSync(FIXTURE, folder, { recursive: true });
-    const m = JSON.parse(readFileSync(join(folder, 'orrery-plugin.json'), 'utf8'));
+    const m = JSON.parse(readFileSync(join(folder, 'baryc-plugin.json'), 'utf8'));
     m.id = id;
     manifest?.(m);
-    writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify(m));
+    writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify(m));
     folders[id] = folder;
-    return { manifest: join(folder, 'orrery-plugin.json'), permissions: ['ui.show'], ui: ['titlebar', 'workbench'], clusterIds: ['c1', 'c2'], ...grant };
+    return { manifest: join(folder, 'baryc-plugin.json'), permissions: ['ui.show'], ui: ['titlebar', 'workbench'], clusterIds: ['c1', 'c2'], ...grant };
   });
   writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: entries }));
   return folders;
@@ -159,7 +159,7 @@ test('ui files: served from ui/ only, every answer carries the frame policy, no 
     }
     // A cookie or token makes no difference, a missing one neither; an opaque origin's CORS request is answered.
     const index = (await raw(app.url, `${base}index.html`)).body;
-    const variants: Record<string, string>[] = [{ cookie: `orrery_${new URL(app.url).port}=${TEST_TOKEN}` }, bearer(TEST_TOKEN), { cookie: 'orrery_1=wrong' }, { origin: 'null' }];
+    const variants: Record<string, string>[] = [{ cookie: `baryc_${new URL(app.url).port}=${TEST_TOKEN}` }, bearer(TEST_TOKEN), { cookie: 'baryc_1=wrong' }, { origin: 'null' }];
     for (const headers of variants) {
       const res = await raw(app.url, `${base}index.html`, headers);
       assert.equal(res.status, 200, JSON.stringify(headers));
@@ -183,7 +183,7 @@ test('ui files: served from ui/ only, every answer carries the frame policy, no 
     assert.equal((await raw(app.url, `${base}sub/ok.js`)).status, 200, 'a sub-folder is fine');
     // `..` that stays inside the prefix is resolved as a browser would (URL parsing), and stays inside ui/.
     assert.equal((await raw(app.url, `${base}sub/../index.html`)).body, index);
-    for (const path of ['../orrery-plugin.json', '..%2forrery-plugin.json', '%2e%2e/secret.js', '%2e%2e%2fsecret.js', '..%5csecret.js',
+    for (const path of ['../baryc-plugin.json', '..%2fbaryc-plugin.json', '%2e%2e/secret.js', '%2e%2e%2fsecret.js', '..%5csecret.js',
       'sub%5c..%5c..%5csecret.js', 'C:%5cWindows%5cwin.ini', '%2fetc%2fpasswd', 'index.html%00', 'index.html.', 'index.html::$DATA',
       'notes.txt', '.hidden.js', 'big.js', 'main.mjs', '', 'sub/', 'con.js', 'INDEX~1.HTM', 'index.html%3fx=1', 'sub/../../secret.js']) {
       const res = await raw(app.url, base + path);

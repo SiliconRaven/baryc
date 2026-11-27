@@ -1,7 +1,7 @@
 // A third-party plugin's card in the real page (headless, test/browser.ts; docs/external-plugins.md「生命周期」): stop,
 // start and restart from its buttons; a stop made elsewhere (the HTTP API) reaches the open card through the stream
 // without a reload; the automatic restart switch is saved. Uses the shared profile slots, like the other browser tests;
-// a supported browser must be installed unless ORRERY_REQUIRE_BROWSER=1.
+// a supported browser must be installed unless BARYC_REQUIRE_BROWSER=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { findBrowser, launchBrowser, type Browser } from './browser.ts';
 import { startTestHub, tempDir, TEST_TOKEN } from './helpers.ts';
 
 const found = findBrowser();
-const skip = found.path === null && process.env.ORRERY_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
+const skip = found.path === null && process.env.BARYC_REQUIRE_BROWSER !== '1' ? `no supported browser: ${found.reason}` : false;
 
 const script = `
 import { createInterface } from 'node:readline';
@@ -24,15 +24,15 @@ createInterface({input:process.stdin}).on('line', (line) => {
 `;
 
 test('browser: the plugin card stops, starts and restarts its plugin, and follows a stop made elsewhere', { skip, timeout: 120_000 }, async () => {
-  assert.ok(found.path, 'ORRERY_REQUIRE_BROWSER=1 but no supported browser');
+  assert.ok(found.path, 'BARYC_REQUIRE_BROWSER=1 but no supported browser');
   const dir = tempDir();
   const folder = join(dir, 'plugins', 'card-demo');
   mkdirSync(folder, { recursive: true });
   mkdirSync(join(dir, 'home'));
   writeFileSync(join(folder, 'main.mjs'), script);
-  writeFileSync(join(folder, 'orrery-plugin.json'), JSON.stringify({ id: 'card-demo', version: '1.0.0', name: '卡片示例', apiVersion: 1,
+  writeFileSync(join(folder, 'baryc-plugin.json'), JSON.stringify({ id: 'card-demo', version: '1.0.0', name: '卡片示例', apiVersion: 1,
     entry: 'main.mjs', permissions: [], commands: [{ id: 'pid', title: 'pid', clusterScoped: false }] }));
-  writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(folder, 'orrery-plugin.json') }] }));
+  writeFileSync(join(dir, 'home', 'external-plugins.json'), JSON.stringify({ plugins: [{ manifest: join(folder, 'baryc-plugin.json') }] }));
   const app = await startTestHub({ dir });
   let browser: Browser | null = null;
   let step = 'setup';

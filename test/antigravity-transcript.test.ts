@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { createAntigravityNativeAdapter } from '../src/adapters/antigravity/native.ts';
+import { sanitizeToolArgs } from '../src/adapters/antigravity/transcript.ts';
 import { TRANSCRIPT_TEXT_BYTES } from '../src/core/native-transcript.ts';
 import { Hub } from '../src/core/hub.ts';
 import { Store, type NewMember } from '../src/core/store.ts';
@@ -25,7 +26,7 @@ function writeAgLogs(geminiHome: string, sessionId: string, opts: { full?: strin
 }
 
 function adapterFixture(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'orrery-test-ag-transcript-'));
+  const dir = mkdtempSync(join(tmpdir(), 'baryc-test-ag-transcript-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const geminiHome = join(dir, 'gemini-home');
   const dataDir = join(geminiHome, 'antigravity');
@@ -38,7 +39,7 @@ function adapterFixture(t: TestContext) {
   return { dir, geminiHome, adapter, read: adapter.transcript };
 }
 
-test('Antigravity prefers transcript_full.jsonl, falls back to transcript.jsonl, redacts thinking & orreryCaller, paginates, and resets', async (t) => {
+test('Antigravity prefers transcript_full.jsonl, falls back to transcript.jsonl, redacts thinking & barycCaller, paginates, and resets', async (t) => {
   const { geminiHome, read } = adapterFixture(t);
   const callerSecret1 = `${S1}.${'ab'.repeat(32)}`;
   const callerSecret2 = `${S1}.${'cd'.repeat(32)}`;
@@ -59,28 +60,28 @@ test('Antigravity prefers transcript_full.jsonl, falls back to transcript.jsonl,
         {
           name: 'call_mcp_tool',
           args: {
-            ServerName: '"orrery"',
+            ServerName: '"baryc"',
             ToolName: '"list_agents"',
-            Arguments: JSON.stringify({ clusterId: 'c1', orreryCaller: callerSecret1 }),
+            Arguments: JSON.stringify({ clusterId: 'c1', barycCaller: callerSecret1 }),
           },
         },
         {
           name: 'call_mcp_tool',
           args: {
-            ServerName: 'orrery',
+            ServerName: 'baryc',
             ToolName: 'read_messages',
-            Arguments: { clusterId: 'c1', orreryCaller: callerSecret2 },
+            Arguments: { clusterId: 'c1', barycCaller: callerSecret2 },
           },
         },
         {
-          name: 'mcp_orrery_ack_messages',
-          args: { messageIds: ['m1'], orreryCaller: callerSecret3 },
+          name: 'mcp_baryc_ack_messages',
+          args: { messageIds: ['m1'], barycCaller: callerSecret3 },
         },
       ],
     },
     { step_index: 3, source: 'MODEL', type: 'GENERIC', status: 'DONE', created_at: TIME_ISO, content: '[]' },
     { step_index: 4, source: 'MODEL', type: 'GENERIC', status: 'DONE', created_at: TIME_ISO, content: '[]' },
-    { step_index: 5, source: 'MODEL', type: 'GENERIC', status: 'DONE', created_at: TIME_ISO, content: `{"acknowledged":["m1"]}\nEchoed x-orrery-bridge: bridge-echo-secret ${callerSecret1}` },
+    { step_index: 5, source: 'MODEL', type: 'GENERIC', status: 'DONE', created_at: TIME_ISO, content: `{"acknowledged":["m1"]}\nEchoed x-baryc-bridge: bridge-echo-secret ${callerSecret1}` },
     { step_index: 6, source: 'SYSTEM', type: 'ERROR_MESSAGE', status: 'DONE', error: `Rate limit hit (${callerSecret2})`, created_at: TIME_ISO, content: 'Rate limit hit' },
     { step_index: 7, source: 'SYSTEM', type: 'FUTURE_STEP', status: 'DONE', created_at: TIME_ISO, payload: 'x' },
   ) + '{"step_index":8,"source":"USER_EXPLICIT","type":"USER_INPUT","status":"DONE","content":"half';
@@ -103,9 +104,9 @@ test('Antigravity prefers transcript_full.jsonl, falls back to transcript.jsonl,
     ['user', undefined],
     ['thinking', undefined],
     ['assistant', undefined],
-    ['tool_call', 'mcp:orrery/list_agents'],
-    ['tool_call', 'mcp:orrery/read_messages'],
-    ['tool_call', 'mcp_orrery_ack_messages'],
+    ['tool_call', 'mcp:baryc/list_agents'],
+    ['tool_call', 'mcp:baryc/read_messages'],
+    ['tool_call', 'mcp_baryc_ack_messages'],
     ['tool_result', undefined],
     ['tool_result', undefined],
     ['tool_result', undefined],
@@ -114,10 +115,16 @@ test('Antigravity prefers transcript_full.jsonl, falls back to transcript.jsonl,
   assert.equal(earlier.items[3].callId, 'ag:step:3');
   assert.equal(earlier.items[4].callId, 'ag:step:4');
   assert.equal(earlier.items[5].callId, 'ag:step:5');
-  assert.doesNotMatch(JSON.stringify({ tail, earlier }), /private-ag-thinking-secret|compact-should-not-win|orreryCaller|bridge-echo-secret/);
+  assert.doesNotMatch(JSON.stringify({ tail, earlier }), /private-ag-thinking-secret|compact-should-not-win|barycCaller|bridge-echo-secret/);
   for (const tag of [callerSecret1, callerSecret2, callerSecret3]) {
     assert.ok(!JSON.stringify({ tail, earlier }).includes(tag), 'HMAC tag must be stripped across args, tool_result, and errors');
   }
+  const legacySanitized = JSON.stringify(sanitizeToolArgs({
+    orreryCaller: 'legacy-caller-secret',
+    'x-orrery-bridge': 'legacy-bridge-secret',
+    arguments: JSON.stringify({ orreryCaller: 'nested-legacy-caller', note: 'x-orrery-bridge: inline-legacy-secret' }),
+  }));
+  assert.doesNotMatch(legacySanitized, /legacy-caller-secret|legacy-bridge-secret|nested-legacy-caller|inline-legacy-secret/);
 
   const fullFile = join(logs1, 'transcript_full.jsonl');
   appendFileSync(fullFile, ' line"}\n');
@@ -222,8 +229,8 @@ test('Antigravity rejects invalid UUIDs, hardlinks, and junctions without fallin
 
 test('Hub attributes Antigravity SYSTEM_MESSAGE deliveries and aligned call_mcp_tool/mcp posts without writes', async (t) => {
   const { dir, geminiHome, adapter } = adapterFixture(t);
-  const dbDir = mkdtempSync(join(tmpdir(), 'orrery-test-ag-db-'));
-  const store = new Store(join(dbDir, 'orrery-test.db'));
+  const dbDir = mkdtempSync(join(tmpdir(), 'baryc-test-ag-db-'));
+  const store = new Store(join(dbDir, 'baryc-test.db'));
   const group = 'cluster-1';
   const other = 'cluster-2';
   const member = (id: string, clusterId: string, workerSessionId: string): NewMember => ({
@@ -261,10 +268,10 @@ test('Hub attributes Antigravity SYSTEM_MESSAGE deliveries and aligned call_mcp_
   deliver(dDirect, dDirect.id);
 
   insert('post-quoted', 'Sent via quoted call_mcp_tool', group, 'ag-reader', 'ag-peer');
-  insert('post-flat', 'Sent via flat mcp_orrery_send_message', group, 'ag-reader', 'ag-peer');
+  insert('post-flat', 'Sent via flat mcp_baryc_send_message', group, 'ag-reader', 'ag-peer');
   insert('other-post', 'Peer post', group, 'ag-peer', 'ag-reader');
 
-  const realEnv = `[orrery] cluster=Cluster One clusterId=${group} from=ag-peer messageId=${dBatch.messageId} hop=0 to=@ag-reader\nAG group message`;
+  const realEnv = `[baryc] cluster=Cluster One clusterId=${group} from=ag-peer messageId=${dBatch.messageId} hop=0 to=@ag-reader\nAG group message`;
   const sysMsg = (sender: string, priority: string, body: string) => ({
     step_index: 0,
     source: 'SYSTEM',
@@ -292,7 +299,7 @@ test('Hub attributes Antigravity SYSTEM_MESSAGE deliveries and aligned call_mcp_
       { ...sysMsg(`${S1}/task-10`, 'MESSAGE_PRIORITY_HIGH', realEnv), step_index: 2 },
       { ...sysMsg('system', 'MESSAGE_PRIORITY_LOW', realEnv), step_index: 3 },
       { step_index: 4, source: 'USER_EXPLICIT', type: 'USER_INPUT', status: 'DONE', created_at: TIME_ISO, content: realEnv },
-      // Multi-tool PLANNER_RESPONSE (view_file returning fake JSON + error send_message + quoted call_mcp_tool + flat mcp_orrery_send_message):
+      // Multi-tool PLANNER_RESPONSE (view_file returning fake JSON + error send_message + quoted call_mcp_tool + flat mcp_baryc_send_message):
       {
         step_index: 5,
         source: 'MODEL',
@@ -301,14 +308,14 @@ test('Hub attributes Antigravity SYSTEM_MESSAGE deliveries and aligned call_mcp_
         created_at: TIME_ISO,
         tool_calls: [
           { name: 'view_file', args: { AbsolutePath: 'fake.json' } },
-          { name: 'call_mcp_tool', args: { ServerName: 'orrery', ToolName: 'send_message', Arguments: { body: 'fail', orreryCaller: tag1 } } },
-          { name: 'call_mcp_tool', args: { ServerName: '"orrery"', ToolName: '"send_message"', Arguments: JSON.stringify({ body: 'Sent via quoted call_mcp_tool', orreryCaller: tag1 }) } },
-          { name: 'mcp_orrery_send_message', args: { body: 'Sent via flat mcp_orrery_send_message', orreryCaller: tag2 } },
+          { name: 'call_mcp_tool', args: { ServerName: 'baryc', ToolName: 'send_message', Arguments: { body: 'fail', barycCaller: tag1 } } },
+          { name: 'call_mcp_tool', args: { ServerName: '"baryc"', ToolName: '"send_message"', Arguments: JSON.stringify({ body: 'Sent via quoted call_mcp_tool', barycCaller: tag1 }) } },
+          { name: 'mcp_baryc_send_message', args: { body: 'Sent via flat mcp_baryc_send_message', barycCaller: tag2 } },
         ],
       },
       { step_index: 6, source: 'MODEL', type: 'GENERIC', status: 'DONE', created_at: TIME_ISO, content: JSON.stringify({ messageId: 'post-quoted', deliveredTo: [] }) },
       { step_index: 7, source: 'MODEL', type: 'GENERIC', status: 'ERROR', error: 'timeout', created_at: TIME_ISO, content: JSON.stringify({ messageId: 'post-quoted', deliveredTo: [] }) },
-      genericDone(8, { messageId: 'post-quoted', deliveredTo: ['ag-peer'] }, 'orrery：你有 1 条未读，方便时用 read_messages 查看'),
+      genericDone(8, { messageId: 'post-quoted', deliveredTo: ['ag-peer'] }, 'baryc：你有 1 条未读，方便时用 read_messages 查看'),
       genericDone(9, { messageId: 'post-flat', deliveredTo: ['ag-peer'] }),
     ),
   });
@@ -319,15 +326,15 @@ test('Hub attributes Antigravity SYSTEM_MESSAGE deliveries and aligned call_mcp_
   const tail2 = await hub.memberTranscript('ag-reader', { limit: 2 });
   assert.equal(tail2.status, 'ok');
   assert.deepEqual(tail2.items.map((i) => [i.kind, i.messageId]), [
-    ['orrery_post', 'post-quoted'],
-    ['orrery_post', 'post-flat'],
+    ['baryc_post', 'post-quoted'],
+    ['baryc_post', 'post-flat'],
   ]);
 
   const full = await hub.memberTranscript('ag-reader', { limit: 32 });
   assert.equal(full.status, 'ok');
   assert.deepEqual(full.items.map((i) => [i.kind, i.messageId]), [
-    ['orrery_delivery', undefined],
-    ['orrery_delivery', undefined],
+    ['baryc_delivery', undefined],
+    ['baryc_delivery', undefined],
     ['system', undefined],
     ['system', undefined],
     ['user', undefined],
@@ -337,14 +344,14 @@ test('Hub attributes Antigravity SYSTEM_MESSAGE deliveries and aligned call_mcp_
     ['tool_call', undefined],
     ['tool_result', undefined],
     ['tool_result', undefined],
-    ['orrery_post', 'post-quoted'],
-    ['orrery_post', 'post-flat'],
+    ['baryc_post', 'post-quoted'],
+    ['baryc_post', 'post-flat'],
   ]);
   assert.deepEqual(full.items[0].parts, [{ messageId: dBatch.messageId, from: 'ag-peer', kind: 'chat', body: 'AG group message' }]);
   assert.deepEqual(full.items[1].parts, [{ messageId: dDirect.messageId, from: 'user', kind: 'chat', body: 'AG direct message' }]);
-  assert.equal(full.items[7].name, 'mcp:orrery/send_message');
-  assert.equal(full.items[8].name, 'mcp_orrery_send_message');
-  assert.doesNotMatch(JSON.stringify(full), /orreryCaller/);
+  assert.equal(full.items[7].name, 'mcp:baryc/send_message');
+  assert.equal(full.items[8].name, 'mcp_baryc_send_message');
+  assert.doesNotMatch(JSON.stringify(full), /barycCaller/);
   assert.ok(!JSON.stringify(full).includes(tag1) && !JSON.stringify(full).includes(tag2));
   assert.ok(full.items.every((i) => !('source' in i)));
   assert.equal(store.lastEventSeq(), eventsBefore);

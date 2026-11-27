@@ -46,7 +46,7 @@ const MAX_BODY = 1_000_000;
  * API token every /api/* request must carry (docs/security.md), with the name of the cookie the page keeps it in.
  */
 export interface WebControl {
-  health(): { app: 'orrery'; pid: number; instance: string; state: 'running' | 'stopping'; home: string; db: string; executable: string };
+  health(): { app: 'baryc'; pid: number; instance: string; state: 'running' | 'stopping'; home: string; db: string; executable: string };
   shutdown?: () => void;
   auth: { token: string; cookie: string };
   bridgeSettings?: {
@@ -201,16 +201,16 @@ function servePluginUi(control: WebControl, req: IncomingMessage, path: string, 
 const UI_STATUS: Record<string, number> = { INVALID_REQUEST: 400, UNKNOWN_PLUGIN: 404, FRAME_CLOSED: 410, TOO_LARGE: 413, RATE_LIMITED: 429,
   BUSY: 429, UI_TIMEOUT: 504 };
 
-/** POST /api/files?cluster=<id>, raw body, name in x-orrery-filename (URI-encoded). */
+/** POST /api/files?cluster=<id>, raw body, name in x-baryc-filename (URI-encoded). */
 async function upload(hub: Hub, url: URL, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const cluster = url.searchParams.get('cluster');
   if (!cluster) throw new Error('cluster is required');
-  const raw = req.headers['x-orrery-filename'];
+  const raw = req.headers['x-baryc-filename'];
   let name: string;
   try {
     name = decodeURIComponent(typeof raw === 'string' ? raw : '');
   } catch {
-    throw new Error('x-orrery-filename must be URI-encoded');
+    throw new Error('x-baryc-filename must be URI-encoded');
   }
   if (Number(req.headers['content-length']) > MAX_FILE_BYTES) {
     res.writeHead(413, { 'content-type': 'application/json', connection: 'close' });
@@ -222,13 +222,13 @@ async function upload(hub: Hub, url: URL, req: IncomingMessage, res: ServerRespo
 
 /**
  * POST /api/extensions/skills/install (docs/files.md「安装 skill」). JSON { fromApp, skill, source?, overwrite? } or
- * { fromPath, overwrite? }; or the raw bytes of a ZIP (application/octet-stream, its name in x-orrery-filename,
+ * { fromPath, overwrite? }; or the raw bytes of a ZIP (application/octet-stream, its name in x-baryc-filename,
  * ?overwrite=1), at most INSTALL_LIMITS.zipBytes. A refusal answers its code (409 for `exists`, else 400).
  */
 async function installSkill(extensions: AppExtensions, url: URL, req: IncomingMessage, res: ServerResponse): Promise<void> {
   try {
     if ((req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() === 'application/octet-stream') {
-      const raw = req.headers['x-orrery-filename'];
+      const raw = req.headers['x-baryc-filename'];
       let name = '';
       try { name = decodeURIComponent(typeof raw === 'string' ? raw : ''); } catch { /* no name: the archive's folder or SKILL.md names it */ }
       const tooLarge = () => {
@@ -365,12 +365,12 @@ function sinceParam(url: URL, req: IncomingMessage): number {
 }
 
 /**
- * `X-Orrery-Seq`: the newest event seq, read in the same tick as the rows of the answer (no await in between, and only
+ * `X-Baryc-Seq`: the newest event seq, read in the same tick as the rows of the answer (no await in between, and only
  * this process writes the database), so the rows contain every event up to it and none after. The page replays the
  * events after it that it already streamed onto these rows.
  */
 function seqHeader(hub: Hub): Record<string, string> {
-  return { 'x-orrery-seq': String(hub.store.lastEventSeq()) };
+  return { 'x-baryc-seq': String(hub.store.lastEventSeq()) };
 }
 
 /**

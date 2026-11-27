@@ -1,6 +1,6 @@
 // Native DeepSeek Harness without DSH or a model (docs/adapters/deepseek.md, "测试和验收" items 3-5):
 // the session store over fictional projection-cache fixtures, the adapter against a fake BridgePort, and the real
-// plugin (plugins/dsh-orrery) loaded into this process with a fake Cordis ctx, talking to a real test Hub.
+// plugin (plugins/dsh-baryc) loaded into this process with a fake Cordis ctx, talking to a real test Hub.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
@@ -14,7 +14,7 @@ import { REPO_ROOT } from '../src/main.ts';
 import type { BridgePort, Member, NativeDeliverContext } from '../src/core/types.ts';
 import { startTestHub, tempDir, waitFor, writeRegistry, type TestHub } from './helpers.ts';
 
-const PLUGIN_DIR = join(REPO_ROOT, 'plugins', 'dsh-orrery');
+const PLUGIN_DIR = join(REPO_ROOT, 'plugins', 'dsh-baryc');
 const plugin = await import(pathToFileURL(join(PLUGIN_DIR, 'lib', 'index.js')).href);
 const DSH_HOME = join(REPO_ROOT, 'test', 'fixtures', 'deepseek');
 const S1 = '11111111-1111-4111-8111-111111111111';   // /work/alpha, titled, prompted later
@@ -164,16 +164,16 @@ function fakeDsh(onPrompt: (p: Prompt) => Promise<unknown> = async () => ({ acce
   };
   return {
     ctx, tools, prompts, logs, listeners, postExecutes, emit, turn,
-    /** Starts the plugin with `registry` as its ORRERY_REGISTRY (a test Hub's, or a fixture's). */
+    /** Starts the plugin with `registry` as its BARYC_REGISTRY (a test Hub's, or a fixture's). */
     start: (registry: string, retryMs = RETRY_MS, turnWaitMs?: number, activityHeartbeatMs?: number) =>
-      plugin.start(ctx, { env: { ORRERY_REGISTRY: registry }, retryMs, turnWaitMs, activityHeartbeatMs }),
+      plugin.start(ctx, { env: { BARYC_REGISTRY: registry }, retryMs, turnWaitMs, activityHeartbeatMs }),
     dispose() {
       for (const d of disposers.reverse()) d();
       disposers = [];
     },
     /** A tool call as the DSH agent of `sessionId` makes it. Resolves with the text, rejects with the error text. */
     call: (tool: string, args: unknown, sessionId?: string, signal: AbortSignal | undefined = new AbortController().signal) =>
-      tools.get(`mcp__orrery__${tool}`).execute(args, { agent: sessionId === undefined ? undefined : { id: sessionId }, signal }),
+      tools.get(`mcp__baryc__${tool}`).execute(args, { agent: sessionId === undefined ? undefined : { id: sessionId }, signal }),
   };
 }
 
@@ -304,7 +304,7 @@ test('dsh plugin: tool names and DSH subset preserve Hub validation; package is 
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     const res = await fetch(`${app.url}/mcp`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-orrery-bridge': secret, 'x-orrery-session': S1, 'x-orrery-harness': 'deepseek' },
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-baryc-bridge': secret, 'x-baryc-session': S1, 'x-baryc-harness': 'deepseek' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
     });
     const hubTools = (await res.json()).result.tools;
@@ -333,10 +333,10 @@ test('dsh plugin: tool names and DSH subset preserve Hub validation; package is 
     const asHub = (t: any) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema });
     assert.deepEqual(plugin.TOOLS.map(asHub), hubTools.map(asHub), 'the plugin retains the Hub schemas');
     assert.deepEqual(
-      registered.map((d) => ({ name: d.name.replace(/^mcp__orrery__/, ''), description: d.description, inputSchema: d.parameters })).sort((a, b) => a.name.localeCompare(b.name)),
+      registered.map((d) => ({ name: d.name.replace(/^mcp__baryc__/, ''), description: d.description, inputSchema: d.parameters })).sort((a, b) => a.name.localeCompare(b.name)),
       hubTools.map((t: any) => ({ ...asHub(t), inputSchema: plugin.projectToolParameters(t.inputSchema) })).sort((a: any, b: any) => a.name.localeCompare(b.name)),
     );
-    const params = (name: string) => dsh.tools.get(`mcp__orrery__${name}`).parameters;
+    const params = (name: string) => dsh.tools.get(`mcp__baryc__${name}`).parameters;
     assert.equal(params('get_batch').properties.batchId.type, 'string');
     assert.ok(params('manage_batch').properties.action.enum.includes('merge'));
     assert.deepEqual(params('task_action').properties.gitBranch.oneOf, [
@@ -351,7 +351,7 @@ test('dsh plugin: tool names and DSH subset preserve Hub validation; package is 
     assert.equal(params('send_message').properties.attachments.maxItems, undefined);
     assert.equal(hubTools.find((t: any) => t.name === 'send_message').inputSchema.properties.attachments.maxItems, 10);
     await assert.rejects(dsh.call('send_message', { body: 'too many', attachments: Array(11).fill('x') }, S1), /attachments|10|too big/i);
-    assert.ok(registered.every((d) => d.name.startsWith('mcp__orrery__')), 'DSH itself holds send_message and list_agents');
+    assert.ok(registered.every((d) => d.name.startsWith('mcp__baryc__')), 'DSH itself holds send_message and list_agents');
   } finally {
     dsh.dispose();
     await app.close();
@@ -359,18 +359,18 @@ test('dsh plugin: tool names and DSH subset preserve Hub validation; package is 
 
   // The package: a DSH bundle with its own metadata, no dependencies, and nothing imported from outside its folder.
   const pkg = JSON.parse(readFileSync(join(PLUGIN_DIR, 'package.json'), 'utf8'));
-  assert.equal(pkg.name, 'dsh-orrery');
+  assert.equal(pkg.name, 'dsh-baryc');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.match(pkg.engines.dsh, /^>=0\.2\.1-rc\.2 /);
   for (const k of ['dependencies', 'peerDependencies', 'optionalDependencies']) assert.equal(pkg[k], undefined, k);
-  assert.match(readFileSync(join(PLUGIN_DIR, 'cordis.patch.yml'), 'utf8'), /^- insert:\n {4}- id: dsh-orrery\n {6}name: dsh-orrery$/m);
+  assert.match(readFileSync(join(PLUGIN_DIR, 'cordis.patch.yml'), 'utf8'), /^- insert:\n {4}- id: dsh-baryc\n {6}name: dsh-baryc$/m);
   for (const lang of ['en', 'zh']) assert.ok(JSON.parse(readFileSync(join(PLUGIN_DIR, 'locale', `${lang}.json`), 'utf8')).meta.title);
   const code = readFileSync(join(PLUGIN_DIR, 'lib', 'index.js'), 'utf8');
   const imports = [...code.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
   // Its own copy of the shared discovery module (test/hub-discovery-client.test.ts checks it), else Node built-ins.
   assert.deepEqual(imports.filter((s) => !s.startsWith('node:')), ['./hub-discovery.mjs'], 'Node built-ins only');
   assert.doesNotMatch(code, /\bfetch\(/, 'no fetch: it would honour NODE_USE_ENV_PROXY and send the secret to a proxy');
-  assert.deepEqual([plugin.name, plugin.inject], ['dsh-orrery', ['sessionController', 'tools']]);
+  assert.deepEqual([plugin.name, plugin.inject], ['dsh-baryc', ['sessionController', 'tools']]);
 });
 
 test('dsh plugin: a delivery becomes a queued prompt with requestId = deliveryId and is acked; a prompt error fails it', async () => {
@@ -431,8 +431,8 @@ test('dsh plugin: the tools speak as the calling session; no session id or no me
     assert.deepEqual(own.acknowledgements.map((ack: any) => ack.member), ['D2'], 'the sender sees who acknowledged it');
     assert.equal(JSON.parse(await dsh.call('read_messages', { history: true, limit: 1 }, S1)).length, 1);
 
-    await assert.rejects(dsh.call('send_message', { body: 'x' }, S4), { message: '这个对话还不是任何 orrery 集群的成员' });
-    await assert.rejects(dsh.call('send_message', { body: 'x' }, a.workerSessionId), /不是任何 orrery 集群的成员/, 'a mock member is no deepseek session');
+    await assert.rejects(dsh.call('send_message', { body: 'x' }, S4), { message: '这个对话还不是任何 baryc 集群的成员' });
+    await assert.rejects(dsh.call('send_message', { body: 'x' }, a.workerSessionId), /不是任何 baryc 集群的成员/, 'a mock member is no deepseek session');
     await assert.rejects(dsh.call('send_message', { body: 'x' }), /拿不到调用方会话的 ID/);
     await assert.rejects(dsh.call('send_message', {}, S1), (e: Error) => /body/.test(e.message), 'the Hub validates the arguments');
   } finally {
@@ -549,12 +549,12 @@ test('dsh plugin: retrying while the Hub is down does not pile up abort listener
 
 // ───────────── busy sessions: the Hub waits for the turn end, so messages arriving meanwhile come together ─────────────
 
-const headers = (p: Prompt) => (p.content[0].text.match(/^\[orrery\] /gm) ?? []).length;
+const headers = (p: Prompt) => (p.content[0].text.match(/^\[baryc\] /gm) ?? []).length;
 const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const post = (app: TestHub, clusterId: string, body: string) => app.api('POST', `/api/clusters/${clusterId}/messages`, { body });
 async function bridgePost(app: TestHub, path: string, body: unknown, secret?: string) {
   const s = secret ?? JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8')).secret;
-  const res = await fetch(`${app.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-orrery-bridge': s }, body: JSON.stringify(body) });
+  const res = await fetch(`${app.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-baryc-bridge': s }, body: JSON.stringify(body) });
   return { status: res.status, body: await res.json() };
 }
 
@@ -855,10 +855,10 @@ test('dsh plugin usage: the model calls of the delivery\'s turn are summed and s
     await waitFor(() => app.settled(cluster.id), 'done');
     const r = await waitFor(async () => {
       const u = await app.api('GET', `/api/usage?cluster=${cluster.id}`);
-      return u.members.find((m: any) => m.memberId === d1.id).viaOrrery ? u : null;
+      return u.members.find((m: any) => m.memberId === d1.id).viaBaryc ? u : null;
     }, 'recorded');
-    assert.deepEqual(r.members.find((m: any) => m.memberId === d1.id).viaOrrery, { totals: { input: 107, cachedInput: 5000, cacheWrite: 0, output: 11, reasoning: 4 }, turns: 1 });
-    assert.equal(r.members.find((m: any) => m.memberId === d2.id).viaOrrery, null);
+    assert.deepEqual(r.members.find((m: any) => m.memberId === d1.id).viaBaryc, { totals: { input: 107, cachedInput: 5000, cacheWrite: 0, output: 11, reasoning: 4 }, turns: 1 });
+    assert.equal(r.members.find((m: any) => m.memberId === d2.id).viaBaryc, null);
     assert.deepEqual(r.quotas.find((q: any) => q.harness === 'deepseek'), { harness: 'deepseek', supported: false, snapshot: null });
   } finally {
     dsh.dispose();

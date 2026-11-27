@@ -1,5 +1,5 @@
 // The hourly fallback cap for batches of only system notifications (docs/collaboration.md): 300 per conversation and
-// hour by default (ORRERY_MAX_NOTICE_BATCHES_PER_HOUR), counted separately from the member turn cap. At the cap the
+// hour by default (BARYC_MAX_NOTICE_BATCHES_PER_HOUR), counted separately from the member turn cap. At the cap the
 // system notices stay queued and are retried by the recheck; a batch with a member or user message still counts one
 // turn and never enters this count.
 import { test } from 'node:test';
@@ -150,14 +150,14 @@ test('system-only batches do not use the ordinary hourly turn cap', async () => 
   } finally { await f.app.close(); }
 });
 
-test('ORRERY_MAX_NOTICE_BATCHES_PER_HOUR overrides the cap and its guard number', async () => {
-  const env = { ORRERY_MAX_NOTICE_BATCHES_PER_HOUR: '2' };
-  const limit = intEnv(env, 'ORRERY_MAX_NOTICE_BATCHES_PER_HOUR');
+test('BARYC_MAX_NOTICE_BATCHES_PER_HOUR overrides the cap and its guard number', async () => {
+  const env = { BARYC_MAX_NOTICE_BATCHES_PER_HOUR: '2' };
+  const limit = intEnv(env, 'BARYC_MAX_NOTICE_BATCHES_PER_HOUR');
   assert.equal(limit, 2);
-  assert.equal(intEnv({}, 'ORRERY_MAX_NOTICE_BATCHES_PER_HOUR'), undefined, 'unset counts as unset');
+  assert.equal(intEnv({}, 'BARYC_MAX_NOTICE_BATCHES_PER_HOUR'), undefined, 'unset counts as unset');
   for (const bad of ['abc', '-1', '1.5']) {
-    assert.throws(() => intEnv({ ORRERY_MAX_NOTICE_BATCHES_PER_HOUR: bad }, 'ORRERY_MAX_NOTICE_BATCHES_PER_HOUR'),
-      /ORRERY_MAX_NOTICE_BATCHES_PER_HOUR must be a non-negative integer/);
+    assert.throws(() => intEnv({ BARYC_MAX_NOTICE_BATCHES_PER_HOUR: bad }, 'BARYC_MAX_NOTICE_BATCHES_PER_HOUR'),
+      /BARYC_MAX_NOTICE_BATCHES_PER_HOUR must be a non-negative integer/);
   }
   assert.equal(DEFAULT_LIMITS.maxNoticeBatchesPerHour, 300, 'the default is 300');
 

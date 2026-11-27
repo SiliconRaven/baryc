@@ -28,7 +28,7 @@ test('every tool result carries a changed unread hint, except read_messages and 
     app.hub.sendFromUser(cluster.id, '@A hello');
     const first = await call('list_agents', {});
     assert.equal(first.length, 2, 'the hint is an extra content block');
-    assert.equal(first[1], 'orrery：未读 2：点名你 2，方便时用 read_messages 查看');
+    assert.equal(first[1], 'baryc：未读 2：点名你 2，方便时用 read_messages 查看');
     const second = await call('list_agents', {});
     assert.equal(second.length, 1, 'the same count is not repeated');
     const read = await call('read_messages', {});
@@ -58,7 +58,7 @@ async function withBound(fn: (ctx: {
     const { secret } = JSON.parse(readFileSync(join(app.home, 'hub.json'), 'utf8'));
     const hint = async (session = 's1', harness = 'mock') => {
       const r = await fetch(`${app.url}/bridge/unread-hint`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-orrery-bridge': secret }, body: JSON.stringify({ harness, session }),
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-baryc-bridge': secret }, body: JSON.stringify({ harness, session }),
       });
       return { status: r.status, body: await r.json() };
     };
@@ -88,14 +88,14 @@ test('POST /bridge/unread-hint: only a bound conversation gets content, and one 
     assert.deepEqual(hintEvents(app), [], 'nobody was told, nothing recorded');
 
     const wrongKey = await fetch(`${app.url}/bridge/unread-hint`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-orrery-bridge': 'wrong' }, body: JSON.stringify({ harness: 'mock', session: 's1' }),
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-baryc-bridge': 'wrong' }, body: JSON.stringify({ harness: 'mock', session: 's1' }),
     });
     assert.equal(wrongKey.status, 401);
     assert.deepEqual(await wrongKey.json(), { error: 'unauthorized' });
     assert.equal((await hint('')).status, 400);
 
     const got = await hint();
-    assert.deepEqual(got, { status: 200, body: { hint: 'orrery：未读 2：点名你 2，方便时用 read_messages 查看' } });
+    assert.deepEqual(got, { status: 200, body: { hint: 'baryc：未读 2：点名你 2，方便时用 read_messages 查看' } });
     assert.doesNotMatch(got.body.hint, /\n|secret body/);
     assert.ok(!got.body.hint.includes(member.id));
     assert.deepEqual(hintEvents(app).map((e) => [e.memberId, e.payload]), [[member.id, { count: 2 }]], 'the event has only member and count');
@@ -157,9 +157,9 @@ test('unread hint: a conversation in two clusters gets one line and each member 
     unread({ app, cluster: one.cluster, member: one.members[0] }, 2);
     unread({ app, cluster: two.cluster, member: two.members[0] }, 1);
     app.hub.collaboration.command({ kind: 'user' }, two.cluster.id, { action: 'cluster.pause', operationId: 'p', paused: true });
-    assert.equal(app.hub.unreadHintFor('mock', 's1'), 'orrery：未读 2：点名你 2，方便时用 read_messages 查看');
+    assert.equal(app.hub.unreadHintFor('mock', 's1'), 'baryc：未读 2：点名你 2，方便时用 read_messages 查看');
     app.hub.collaboration.command({ kind: 'user' }, two.cluster.id, { action: 'cluster.pause', operationId: 'r', paused: false });
-    assert.equal(app.hub.unreadHintFor('mock', 's1'), 'orrery：未读 3：点名你 3，方便时用 read_messages 查看，分布在 2 个群');
+    assert.equal(app.hub.unreadHintFor('mock', 's1'), 'baryc：未读 3：点名你 3，方便时用 read_messages 查看，分布在 2 个群');
     assert.equal(app.hub.unreadHintFor('mock', 's1'), '');
     assert.deepEqual(hintEvents(app).map((e) => [e.memberId, e.payload]), [
       [one.members[0].id, { count: 2 }], [one.members[0].id, { count: 2 }], [two.members[0].id, { count: 1 }],
@@ -213,7 +213,7 @@ test('unread hint: a listener that throws costs neither the other records nor th
     app.hub.subscribe((e) => { if (e.kind === 'unread_hint') throw new Error('listener failed'); });
     const heard: unknown[] = [];
     app.hub.subscribe((e) => { if (e.kind === 'unread_hint') heard.push(e.memberId); });
-    assert.equal(app.hub.unreadHintFor('mock', 's1'), 'orrery：未读 2：点名你 2，方便时用 read_messages 查看，分布在 2 个群');
+    assert.equal(app.hub.unreadHintFor('mock', 's1'), 'baryc：未读 2：点名你 2，方便时用 read_messages 查看，分布在 2 个群');
     const both = [one.members[0].id, two.members[0].id];
     assert.deepEqual(app.store.listEvents(0).filter((e) => e.kind === 'unread_hint').map((e) => e.memberId), both, 'both records are saved');
     assert.deepEqual(heard, both, 'the listener after the failing one hears both');

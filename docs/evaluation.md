@@ -4,7 +4,7 @@
 
 运行 `npm run --silent bench:collaboration`，或直接运行 `node scripts/bench-collaboration.ts`。需要项目现有的 Node 24 和依赖。`--silent` 避免 npm 自己的命令说明混入 JSON。
 
-脚本依次运行三个固定的 mock 场景。每个场景使用独立临时目录、数据库和回环端口，端口避开用户的 4317。复用 `test/helpers.ts` 的测试 Hub、mock worker 和手动释放的等待轮次，Hub 在场景结束时关闭，进程退出时由 helper 清理临时文件。`ORRERY_KEEP_TEST_TEMP=1` 可保留临时现场。
+脚本依次运行三个固定的 mock 场景。每个场景使用独立临时目录、数据库和回环端口，端口避开用户的 4317。复用 `test/helpers.ts` 的测试 Hub、mock worker 和手动释放的等待轮次，Hub 在场景结束时关闭，进程退出时由 helper 清理临时文件。`BARYC_KEEP_TEST_TEMP=1` 可保留临时现场。
 
 | 场景 | 固定步骤与行为断言 |
 |---|---|

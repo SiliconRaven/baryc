@@ -1,5 +1,5 @@
 import { TEST_HUB_ID } from './helpers.ts';
-// Masking orrery's reusable wait tickets in transcript text (src/adapters/shared/wait-ticket.ts).
+// Masking baryc's reusable wait tickets in transcript text (src/adapters/shared/wait-ticket.ts).
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { maskDrafts, maskTickets, TICKET_MASK } from '../src/adapters/shared/wait-ticket.ts';

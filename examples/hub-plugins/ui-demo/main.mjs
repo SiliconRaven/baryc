@@ -1,4 +1,4 @@
-// Standalone: copy this whole directory anywhere. No Orrery source imports or npm dependencies.
+// Standalone: copy this whole directory anywhere. No Baryc source imports or npm dependencies.
 // One counter per cluster, kept in memory. The page (ui/) asks for it and adds one with `ui.request`; after each change
 // the plugin pushes the new value to every open frame of that cluster (`host.ui.push`), shows it on its title bar
 // chip (`host.ui.chip`) and, where `marks` is granted, puts small marks (`host.ui.mark`) on the first three members,
@@ -20,7 +20,7 @@ const call = (method, params) => new Promise((resolve, reject) => {
 
 /**
  * The count as marks: a mark per target, one line of text and a state, and a tip shown when the user hovers or focuses
- * it. Orrery draws them; the plugin gives data only. Each call is checked on its own (a refusal skips that mark).
+ * it. Baryc draws them; the plugin gives data only. Each call is checked on its own (a refusal skips that mark).
  */
 async function showMarks(clusterId, count) {
   const tip = `界面示例插件：本群计数 ${count}`;

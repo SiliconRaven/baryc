@@ -4,7 +4,7 @@ import { t, language } from './i18n.js';
 // is this viewer's own choice, kept in localStorage. Nothing here sends, delivers or wakes anything.
 
 /** localStorage key of the dismissed hints: { [memberId]: stalledKey }. */
-export const STALLED_DISMISSED_KEY = 'orrery.stalledDismissed';
+export const STALLED_DISMISSED_KEY = 'baryc.stalledDismissed';
 
 /**
  * One member, one set of tasks, one silence: a new activity or a task change gives a new key (`since` moves). A
